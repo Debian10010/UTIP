@@ -29,5 +29,8 @@
     "vite": "latest",
     "xlsx": "^0.18.5",
     "zod": "^4.6.7"
+  },
+  "allowScripts": {
+    "core-js@3.51.0": true
   }
 }
