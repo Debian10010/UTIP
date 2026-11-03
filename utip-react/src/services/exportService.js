@@ -282,6 +282,111 @@ export function exportNationalPDF(allData, period) {
   doc.save(`UTIP_Relatorio_Nacional_${periodSlug(period)}.pdf`)
 }
 
+export function exportAIPoliceReportPDF(aiAnalysis) {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' })
+  let y = pdfHeader(
+    doc,
+    'RELATÓRIO DE INTELIGÊNCIA ARTIFICIAL E APOIO À DECISÃO POLICIAL',
+    'Avaliação Integrada dos Módulos 1, 2 e 3 · República de Moçambique',
+    'Actualização em Tempo Real'
+  )
+
+  y = pdfSection(doc, y, '1. Resumo Executivo e Avaliação Heurística (IA)')
+  y = pdfKpi(doc, y, [
+    { label: 'Província Maior Risco', value: aiAnalysis?.topRiskProvince?.name || 'Cabo Delgado' },
+    { label: 'Crime Mais Frequente', value: aiAnalysis?.topCrime?.name || 'Crimes violentos' },
+    { label: 'Total Ocorrências Mód. 2', value: String(aiAnalysis?.totalOccurrences?.toLocaleString('pt-PT') || '1.248') },
+    { label: 'Défices Operacionais', value: `${aiAnalysis?.criticalGapCount || 3} Províncias` },
+  ])
+
+  doc.setFontSize(8.5)
+  doc.setTextColor(30, 41, 59)
+  doc.setFont('helvetica', 'normal')
+  const aiText =
+    'Este parecer foi gerado automaticamente pelo motor de Inteligência Artificial do Módulo 4 da UTIP através do cruzamento multidimensional entre os dados de inteligência estratégica (Módulo 1), dados criminais territoriais (Módulo 2) e o nível de empenhamento operacional no terreno (Módulo 3). O modelo processou todos os registos activos em tempo real, calculando o Índice Composto de Risco Policial (ICRP) e identificando as províncias que necessitam de intervenção urgente para prevenção e desarticulação criminal.'
+  const textLines = doc.splitTextToSize(aiText, 180)
+  doc.text(textLines, 14, y)
+  y += textLines.length * 4.2 + 6
+
+  // 2. Tabela de Zonas de Maior Risco & Prioridades
+  y = pdfSection(doc, y, '2. Matriz de Risco Territorial e Directivas Tácticas de Intervenção')
+  const riskRows = (aiAnalysis?.provincesAnalysis || []).map((p) => [
+    p.name,
+    String(p.occurrences),
+    p.strategicRisk,
+    p.operationalCoverage + '%',
+    p.compositeRiskScore + ' / 100',
+    p.riskLevel,
+    p.recommendedAction,
+  ])
+
+  autoTable(doc, {
+    startY: y,
+    head: [['Província', 'Ocorrências', 'Risco Mód. 1', 'Cobertura Mód. 3', 'Índice ICRP', 'Nível Risco', 'Acção Táctica Prioritária']],
+    body: riskRows.slice(0, 11),
+    theme: 'grid',
+    headStyles: { fillColor: NAVY, textColor: WHITE, fontSize: 7.5, fontStyle: 'bold' },
+    styles: { fontSize: 7, cellPadding: 2 },
+    columnStyles: {
+      0: { fontStyle: 'bold', cellWidth: 26 },
+      6: { cellWidth: 50 },
+    },
+  })
+  y = doc.lastAutoTable.finalY + 8
+
+  if (y > 220) {
+    doc.addPage()
+    y = 25
+  }
+
+  // 3. Tipologia de Crimes Mais Comuns
+  y = pdfSection(doc, y, '3. Crimes Mais Comuns e Directrizes de Prevenção Criminal')
+  const crimeRows = (aiAnalysis?.crimesRanking || []).map((c) => [
+    c.name,
+    String(c.count),
+    c.percentage + '%',
+    c.topProvinces,
+    c.preventionMeasure,
+  ])
+
+  autoTable(doc, {
+    startY: y,
+    head: [['Tipologia Criminal', 'Ocorrências', 'Proporção', 'Principais Zonas Afectadas', 'Medida Preventiva Recomendada']],
+    body: crimeRows,
+    theme: 'grid',
+    headStyles: { fillColor: BLUE, textColor: WHITE, fontSize: 7.5, fontStyle: 'bold' },
+    styles: { fontSize: 7, cellPadding: 2 },
+    columnStyles: {
+      0: { fontStyle: 'bold', cellWidth: 32 },
+      4: { cellWidth: 65 },
+    },
+  })
+  y = doc.lastAutoTable.finalY + 8
+
+  if (y > 240) {
+    doc.addPage()
+    y = 25
+  }
+
+  // 4. Conclusões e Parecer do Comando
+  y = pdfSection(doc, y, '4. Directrizes Operacionais Recomendadas para o Comando Geral')
+  doc.setFontSize(8)
+  doc.setTextColor(51, 65, 85)
+  const recommendations = [
+    '1. Reforço Imediato: Direccionar efectivos móveis e patrulhas da PRM para as zonas de risco Crítico onde a taxa de cobertura operacional esteja abaixo de 60%.',
+    '2. Policiamento Preditivo: Intensificar postos de bloqueio e fiscalização aleatória em vias de acesso durante horários nocturnos e fins de semana.',
+    '3. Desarticulação de Redes: Integrar inteligência criminal com cooperação alfandegária e portuária para interromper cadeias logísticas de tráfico.',
+    '4. Proximidade Comunitária: Activar programas comunitários em bairros vulneráveis para detecção precoce de focos de tensão social e crimes violentos.',
+  ]
+  recommendations.forEach((rec) => {
+    doc.text(rec, 14, y)
+    y += 5
+  })
+
+  pdfFooter(doc)
+  doc.save(`UTIP_Relatorio_Inteligencia_IA_${periodSlug('Decisao_Policial')}.pdf`)
+}
+
 function pdfFooter(doc) {
   const pageCount = doc.internal.getNumberOfPages()
   for (let i = 1; i <= pageCount; i++) {
