@@ -13,6 +13,8 @@ import AllRecordsView from './components/records/AllRecordsView'
 import MapsView from './components/maps/MapsView'
 import ReportsView from './components/reports/ReportsView'
 import GovernanceView from './components/governance/GovernanceView'
+import AlertsView from './components/alerts/AlertsView'
+import UsersView from './components/users/UsersView'
 import RecordModal from './components/common/RecordModal'
 import { exportNationalPDF } from './services/exportService'
 import { CheckCircle2, AlertCircle, Info } from 'lucide-react'
@@ -206,7 +208,7 @@ function AppContent() {
               />
             )}
 
-            {(currentPage === 'records' || currentPage === 'alerts') && (
+            {currentPage === 'records' && (
               <AllRecordsView
                 allData={allData}
                 onOpenModal={openRecordModal}
@@ -216,11 +218,15 @@ function AppContent() {
               />
             )}
 
+            {currentPage === 'alerts' && <AlertsView />}
+
             {currentPage === 'maps' && <MapsView allData={allData} />}
 
             {currentPage === 'reports' && <ReportsView allData={allData} />}
 
-            {(currentPage === 'governance' || currentPage === 'settings' || currentPage === 'users') && (
+            {currentPage === 'users' && <UsersView />}
+
+            {(currentPage === 'governance' || currentPage === 'settings') && (
               <GovernanceView onResetDemo={resetDemo} onClearAll={clearAll} />
             )}
           </main>

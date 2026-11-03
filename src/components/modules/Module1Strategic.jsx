@@ -269,9 +269,12 @@ export default function Module1Strategic({
             <div className="lg:col-span-5 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
               <div>
                 <div className="border-b border-slate-100 pb-2 mb-2">
-                  <div className="text-xs font-black text-[#163A5F] uppercase">1. VISÃO GERAL</div>
+                  <div className="text-xs font-black text-[#163A5F] uppercase flex items-center justify-between">
+                    <span>1. VISÃO GERAL — MAPA DE MOÇAMBIQUE (11 PROVÍNCIAS)</span>
+                    <span className="text-[10px] font-bold text-[#C6A45C]">🇲🇿 PRM · UTIP</span>
+                  </div>
                   <p className="text-[10.5px] text-slate-500 leading-snug">
-                    Síntese da situação estratégica de segurança pública em Moçambique, com base na recolha e validação dos dados do Módulo 1.
+                    Cartografia estratégica e síntese da situação de segurança pública nas 11 províncias de Moçambique.
                   </p>
                 </div>
 

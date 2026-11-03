@@ -61,7 +61,7 @@ export default function MapsView({ allData }) {
           </div>
           <h1 className="text-xl md:text-2xl font-black text-white flex items-center gap-2">
             <MapPinned size={24} className="text-[#C6A45C]" />
-            Mapas e Georreferência Nacional
+            <span>🇲🇿</span> Mapa Oficial de Moçambique & Georreferência Nacional
           </h1>
           <p className="text-xs text-slate-300 font-medium">
             Visualização cartográfica das 11 províncias de Moçambique com camadas multi-módulo

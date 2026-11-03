@@ -283,9 +283,9 @@ export default function Module3Operational({
             <div className="flex items-center justify-between pb-2 border-b border-slate-100 mb-2">
               <h3 className="text-xs font-black text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
                 <MapPin size={15} className="text-[#10b981]" />
-                Mapa de Operações e Presença Territorial
+                <span>🇲🇿</span> Mapa de Moçambique — Operações e Presença Territorial
               </h3>
-              <span className="text-[10px] text-slate-400">Últimos 30 dias</span>
+              <span className="text-[10px] text-slate-400">11 Províncias</span>
             </div>
 
             <MozambiqueMap

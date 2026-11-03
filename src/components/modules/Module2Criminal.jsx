@@ -172,7 +172,9 @@ export default function Module2Criminal({
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col justify-between">
           <div>
             <div className="text-xs font-bold text-[#163A5F] uppercase border-b border-slate-100 pb-2 mb-2 flex items-center justify-between">
-              <span>1. Distribuição Territorial das Ocorrências</span>
+              <span className="flex items-center gap-1.5 font-black text-slate-800">
+                <span>🇲🇿</span> 1. Mapa de Moçambique — Distribuição Territorial do Crime
+              </span>
               <span className="text-[10px] font-semibold text-[#C94A4A]">{records.length} registos</span>
             </div>
             <MozambiqueMap
