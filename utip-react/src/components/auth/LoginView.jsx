@@ -36,9 +36,12 @@ export default function LoginView() {
   }
 
   return (
-    <div className="min-h-screen w-full flex flex-col lg:grid lg:grid-cols-12 font-sans overflow-hidden bg-white">
+    <div
+      className="w-screen h-screen min-h-screen max-w-none m-0 p-0 flex flex-col lg:grid lg:grid-cols-12 font-sans overflow-x-hidden overflow-y-auto lg:overflow-hidden bg-[#F8FAFC]"
+      style={{ width: '100vw', minHeight: '100vh' }}
+    >
       {/* ── LEFT COLUMN: INSTITUTIONAL BRANDING (5 COLS) ─────────────────────── */}
-      <div className="lg:col-span-5 bg-gradient-to-br from-[#163A5F] via-[#102A43] to-[#0A1929] p-8 md:p-12 lg:p-16 text-white flex flex-col justify-between relative overflow-hidden min-h-[380px] lg:min-h-screen shadow-2xl z-10">
+      <div className="w-full lg:col-span-5 h-full min-h-[380px] lg:min-h-screen bg-gradient-to-br from-[#163A5F] via-[#102A43] to-[#0A1929] p-8 md:p-12 lg:p-14 xl:p-16 text-white flex flex-col justify-between relative overflow-hidden z-10">
         {/* Subtle Decorative Background Cartographic Nodes */}
         <div className="absolute inset-0 pointer-events-none opacity-15">
           <div className="absolute -top-32 -left-32 w-80 h-80 rounded-full bg-[#245B8F] blur-3xl"></div>
@@ -100,7 +103,7 @@ export default function LoginView() {
       </div>
 
       {/* ── RIGHT COLUMN: AUTHENTICATION FORM (7 COLS — FULL HEIGHT) ──────────── */}
-      <div className="lg:col-span-7 bg-[#F8FAFC] p-8 md:p-14 lg:p-16 flex flex-col justify-between min-h-screen overflow-y-auto">
+      <div className="w-full lg:col-span-7 h-full min-h-[500px] lg:min-h-screen bg-[#F8FAFC] p-6 sm:p-10 md:p-12 lg:p-14 xl:p-16 flex flex-col justify-between overflow-y-auto">
         <div className="w-full max-w-md mx-auto my-auto py-6">
           <div className="flex items-center justify-between pb-4 border-b border-slate-200 mb-6">
             <div>
