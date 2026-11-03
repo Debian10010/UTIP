@@ -86,19 +86,19 @@ export default function Sidebar({
       icon: FileBarChart,
     },
     {
-      id: 'records',
+      id: 'alerts',
       label: 'Alertas e Notificações',
       icon: Bell,
       badge: 12,
       badgeRed: true,
     },
     {
-      id: 'governance',
+      id: 'users',
       label: 'Gestão de Utilizadores',
       icon: Users,
     },
     {
-      id: 'governance',
+      id: 'settings',
       label: 'Configurações',
       icon: Settings,
     },

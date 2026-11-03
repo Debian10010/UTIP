@@ -87,8 +87,11 @@ function AppContent() {
     operational: 'Módulo 3 — Inteligência Operacional e Territorial',
     digital: 'Módulo 4 — Inteligência Digital, Dados e IA',
     records: 'Centro de Registos Integrados',
+    alerts: 'Alertas e Notificações de Segurança',
     maps: 'Mapa de Moçambique & Georreferência',
     reports: 'Relatórios Integrados',
+    users: 'Gestão de Utilizadores & Perfis',
+    settings: 'Configurações do Sistema',
     governance: 'Configurações & Governação de Dados',
   }
 
@@ -203,7 +206,7 @@ function AppContent() {
               />
             )}
 
-            {currentPage === 'records' && (
+            {(currentPage === 'records' || currentPage === 'alerts') && (
               <AllRecordsView
                 allData={allData}
                 onOpenModal={openRecordModal}
@@ -217,7 +220,7 @@ function AppContent() {
 
             {currentPage === 'reports' && <ReportsView allData={allData} />}
 
-            {currentPage === 'governance' && (
+            {(currentPage === 'governance' || currentPage === 'settings' || currentPage === 'users') && (
               <GovernanceView onResetDemo={resetDemo} onClearAll={clearAll} />
             )}
           </main>
