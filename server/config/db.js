@@ -1,49 +1,83 @@
 import mongoose from 'mongoose'
-import { MongoMemoryServer } from 'mongodb-memory-server'
+import fs from 'fs'
+import path from 'path'
+import { spawn } from 'child_process'
 
-let mongoMemoryServer = null
+let mongodProcess = null
 
-export async function connectDB() {
-  const uri = process.env.MONGODB_URI
+function getLocalMongodPath() {
+  const userHome = process.env.USERPROFILE || process.env.HOME || ''
+  const candidates = [
+    path.join(userHome, '.cache/mongodb-binaries/mongod-x64-win32-7.0.24.exe'),
+    'C:\\data\\mongod.exe',
+  ]
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c
+  }
+  return null
+}
 
-  if (uri && uri.trim().length > 0 && !uri.includes('your-atlas-uri-here')) {
-    try {
-      console.log('🔄 Conectando ao MongoDB Atlas...')
-      const conn = await mongoose.connect(uri, {
-        serverSelectionTimeoutMS: 5000,
-      })
-      console.log(`✅ MongoDB Atlas Conectado: ${conn.connection.host}`)
-      return { type: 'atlas', host: conn.connection.host }
-    } catch (err) {
-      console.warn(`⚠️ Falha ao conectar ao MongoDB Atlas (${err.message}). Ativando modo resiliente em memória...`)
-    }
-  } else {
-    console.log('ℹ️ MONGODB_URI não configurada. Inicializando base de dados em memória para desenvolvimento e testes...')
+async function startLocalMongodDaemon() {
+  const exePath = getLocalMongodPath()
+  if (!exePath) return false
+
+  const dbPath = 'C:\\data\\utip-db'
+  if (!fs.existsSync(dbPath)) {
+    fs.mkdirSync(dbPath, { recursive: true })
   }
 
-  // Fallback Resiliente: MongoMemoryServer usando binário 7.0.24 já disponível em cache local
+  console.log('🔄 Inicializando processo local do MongoDB a partir do cache institucional...')
+  mongodProcess = spawn(exePath, ['--dbpath', dbPath, '--port', '27017', '--bind_ip', '127.0.0.1'], {
+    detached: true,
+    stdio: 'ignore',
+  })
+  mongodProcess.unref()
+
+  // Aguarda 2 segundos para o socket abrir
+  await new Promise((res) => setTimeout(res, 2000))
+  return true
+}
+
+export async function connectDB() {
+  const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/utip_db'
+
   try {
-    mongoMemoryServer = await MongoMemoryServer.create({
-      binary: {
-        version: '7.0.24',
-        downloadDir: `${process.env.USERPROFILE || process.env.HOME}/.cache/mongodb-binaries`,
-        skipMD5: true,
-      },
+    console.log(`🔄 Conectando ao MongoDB (${uri.includes('atlas') ? 'Atlas Remoto' : 'Instância Local'})...`)
+    const conn = await mongoose.connect(uri, {
+      serverSelectionTimeoutMS: 4000,
     })
-    const memUri = mongoMemoryServer.getUri()
-    const conn = await mongoose.connect(memUri)
-    console.log(`✅ MongoDB Em Memória Conectado com Sucesso: ${conn.connection.host}`)
-    return { type: 'memory', host: conn.connection.host, uri: memUri }
-  } catch (memErr) {
-    console.error('❌ Erro crítico ao iniciar base de dados em memória:', memErr.message)
-    throw memErr
+    console.log(`✅ MongoDB Conectado com Sucesso: ${conn.connection.host}`)
+    return { type: 'connected', host: conn.connection.host }
+  } catch (err) {
+    console.warn(`⚠️ Não foi possível conectar de imediato (${err.message}). Tentando iniciar base de dados local...`)
+
+    const started = await startLocalMongodDaemon()
+    if (started) {
+      try {
+        const conn = await mongoose.connect('mongodb://127.0.0.1:27017/utip_db', {
+          serverSelectionTimeoutMS: 5000,
+        })
+        console.log(`✅ MongoDB Local Conectado com Sucesso: ${conn.connection.host}`)
+        return { type: 'local_daemon', host: conn.connection.host }
+      } catch (retryErr) {
+        console.error('❌ Falha na reconexão após iniciar mongod:', retryErr.message)
+        throw retryErr
+      }
+    } else {
+      console.error('❌ Binário mongod local não encontrado em cache. Verifique MONGODB_URI no .env.')
+      throw err
+    }
   }
 }
 
 export async function disconnectDB() {
   await mongoose.disconnect()
-  if (mongoMemoryServer) {
-    await mongoMemoryServer.stop()
+  if (mongodProcess) {
+    try {
+      mongodProcess.kill()
+    } catch {
+      // non-blocking
+    }
   }
   console.log('🛑 Conexão à base de dados terminada com segurança.')
 }

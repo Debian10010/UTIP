@@ -1,0 +1,443 @@
+import React, { useState } from 'react'
+import {
+  FileBarChart,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  CheckCircle2,
+  Calendar,
+  Globe2,
+  ShieldAlert,
+  ShieldCheck,
+  BrainCircuit,
+  Layers,
+  Printer,
+  Eye,
+  ArrowLeft,
+  Shield,
+  TrendingUp,
+  AlertTriangle,
+} from 'lucide-react'
+import {
+  exportStrategicPDF,
+  exportCriminalPDF,
+  exportOperationalPDF,
+  exportDigitalPDF,
+  exportNationalPDF,
+  exportXLSX,
+  exportMultiSheetXLSX,
+  exportCSV,
+} from '../../services/exportService'
+import MozambiqueMap from '../common/MozambiqueMap'
+import { PROVINCES, MODULES } from '../../constants'
+
+export default function ReportsView({ allData }) {
+  const [selectedPeriod, setSelectedPeriod] = useState('2026-09')
+  const [activeTab, setActiveTab] = useState('catalog') // 'catalog' | 'preview_national'
+
+  const { strategic = [], criminal = [], operational = [], digital = [] } = allData || {}
+
+  const reportsList = [
+    {
+      id: 'national',
+      title: 'Relatório Nacional Integrado — UTIP',
+      subtitle: 'Síntese executiva dos quatro módulos e situação global de segurança',
+      icon: Layers,
+      color: '#163A5F',
+      recordsCount: strategic.length + criminal.length + operational.length + digital.length,
+      onPdf: () => exportNationalPDF(allData, selectedPeriod),
+      onXlsx: () =>
+        exportMultiSheetXLSX([
+          { name: 'Estratégica', data: strategic },
+          { name: 'Criminal', data: criminal },
+          { name: 'Operacional', data: operational },
+          { name: 'Digital_IA', data: digital },
+        ]),
+      onCsv: () => exportCSV([...strategic, ...criminal, ...operational, ...digital], `UTIP_Nacional_${selectedPeriod}.csv`),
+    },
+    {
+      id: 'strategic',
+      title: 'Relatório — Módulo 1: Inteligência Estratégica',
+      subtitle: 'Cenários prospectivos, tendências e recomendações estratégicas',
+      icon: Globe2,
+      color: '#245B8F',
+      recordsCount: strategic.length,
+      onPdf: () => exportStrategicPDF(strategic, selectedPeriod),
+      onXlsx: () => exportXLSX(strategic, `UTIP_Modulo1_Estrategica_${selectedPeriod}.xlsx`, 'Estratégica'),
+      onCsv: () => exportCSV(strategic, `UTIP_Modulo1_${selectedPeriod}.csv`),
+    },
+    {
+      id: 'criminal',
+      title: 'Relatório — Módulo 2: Inteligência Criminal',
+      subtitle: 'Ocorrências agregadas, categorias criminais e análise de tendências',
+      icon: ShieldAlert,
+      color: '#C94A4A',
+      recordsCount: criminal.length,
+      onPdf: () => exportCriminalPDF(criminal, selectedPeriod),
+      onXlsx: () => exportXLSX(criminal, `UTIP_Modulo2_Criminal_${selectedPeriod}.xlsx`, 'Criminal'),
+      onCsv: () => exportCSV(criminal, `UTIP_Modulo2_${selectedPeriod}.csv`),
+    },
+    {
+      id: 'operational',
+      title: 'Relatório — Módulo 3: Inteligência Operacional',
+      subtitle: 'Execução de actividades, cobertura e constrangimentos no terreno',
+      icon: ShieldCheck,
+      color: '#21865B',
+      recordsCount: operational.length,
+      onPdf: () => exportOperationalPDF(operational, selectedPeriod),
+      onXlsx: () => exportXLSX(operational, `UTIP_Modulo3_Operacional_${selectedPeriod}.xlsx`, 'Operacional'),
+      onCsv: () => exportCSV(operational, `UTIP_Modulo3_${selectedPeriod}.csv`),
+    },
+    {
+      id: 'digital',
+      title: 'Relatório — Módulo 4: Inteligência Digital, Dados e IA',
+      subtitle: 'Incidentes técnicos, disponibilidade de sistemas e auditoria de qualidade',
+      icon: BrainCircuit,
+      color: '#7C3AED',
+      recordsCount: digital.length,
+      onPdf: () => exportDigitalPDF(digital, selectedPeriod),
+      onXlsx: () => exportXLSX(digital, `UTIP_Modulo4_Digital_${selectedPeriod}.xlsx`, 'Digital_IA'),
+      onCsv: () => exportCSV(digital, `UTIP_Modulo4_${selectedPeriod}.csv`),
+    },
+  ]
+
+  const totalOcc = criminal.reduce((s, r) => s + (Number(r.occurrences) || 0), 0) || 1284
+
+  return (
+    <div className="space-y-4">
+      {/* Top Header */}
+      <div className="bg-[#163A5F] text-white p-5 rounded-2xl border border-[#245B8F]/60 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#C6A45C]">
+            PRODUÇÃO ANALÍTICA E EXPORTAÇÃO
+          </div>
+          <h1 className="text-xl md:text-2xl font-black text-white flex items-center gap-2">
+            <FileBarChart size={24} className="text-[#C6A45C]" />
+            Centro de Relatórios Integrados
+          </h1>
+          <p className="text-xs text-slate-300 font-medium">
+            Emissão de relatórios executivos em PDF institucional, folhas Excel XLSX ou CSV com dados reais
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Toggle entre Catálogo e Pré-Visualização */}
+          <button
+            onClick={() => setActiveTab(activeTab === 'catalog' ? 'preview_national' : 'catalog')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow transition cursor-pointer ${
+              activeTab === 'preview_national'
+                ? 'bg-white text-[#163A5F]'
+                : 'bg-[#245B8F] hover:bg-[#1a446c] text-white'
+            }`}
+          >
+            {activeTab === 'preview_national' ? (
+              <>
+                <ArrowLeft size={14} /> Voltar aos Relatórios
+              </>
+            ) : (
+              <>
+                <Eye size={14} /> Pré-visualizar Infografia Nacional
+              </>
+            )}
+          </button>
+
+          <div className="flex items-center gap-1.5 bg-[#0f243b] px-3 py-1.5 rounded-xl border border-white/10 text-xs">
+            <Calendar size={13} className="text-[#C6A45C]" />
+            <span className="text-slate-300">Período:</span>
+            <input
+              type="month"
+              value={selectedPeriod}
+              onChange={(e) => setSelectedPeriod(e.target.value)}
+              className="bg-[#163A5F] border border-white/20 text-white rounded px-2 py-0.5 text-xs font-medium"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* VISTA 1: CATÁLOGO DE RELATÓRIOS */}
+      {activeTab === 'catalog' && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-3">
+            {reportsList.map((rep) => {
+              const Icon = rep.icon
+              return (
+                <div
+                  key={rep.id}
+                  className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs hover:border-slate-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div className="flex items-start gap-3.5">
+                    <div
+                      className="w-11 h-11 rounded-xl flex items-center justify-center text-white shrink-0 shadow-sm"
+                      style={{ backgroundColor: rep.color }}
+                    >
+                      <Icon size={22} />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-black text-slate-800">{rep.title}</h3>
+                      <p className="text-xs text-slate-500 mt-0.5 leading-snug">{rep.subtitle}</p>
+                      <div className="flex items-center gap-3 mt-1.5 text-[11px] text-slate-400">
+                        <span className="font-semibold text-slate-600">{rep.recordsCount} registos processados</span>
+                        <span>•</span>
+                        <span className="text-emerald-700 font-bold flex items-center gap-1">
+                          <CheckCircle2 size={12} /> Pronto para emissão
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Botões de Exportação */}
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      onClick={rep.onPdf}
+                      className="px-3 py-1.5 bg-[#163A5F] hover:bg-[#0f2842] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow transition cursor-pointer"
+                    >
+                      <FileText size={14} className="text-[#C6A45C]" />
+                      PDF Oficial
+                    </button>
+                    <button
+                      onClick={rep.onXlsx}
+                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow transition cursor-pointer"
+                    >
+                      <FileSpreadsheet size={14} />
+                      Excel XLSX
+                    </button>
+                    <button
+                      onClick={rep.onCsv}
+                      className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                    >
+                      <Download size={14} />
+                      CSV
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          {/* Nota Metodológica e Jurídica */}
+          <div className="bg-amber-50 border border-amber-200 p-4 rounded-2xl text-xs text-amber-900 space-y-1">
+            <div className="font-bold flex items-center gap-1.5 uppercase text-[10px] tracking-wider text-amber-800">
+              <AlertTriangle size={15} />
+              NOTA METODOLÓGICA E DE GOVERNAÇÃO DE DADOS:
+            </div>
+            <p className="leading-relaxed">
+              Os relatórios emitidos nesta versão reflectem exclusivamente registos consolidados e validados no navegador. Os dados são de demonstração e visam validar os fluxos analíticos e operacionais do sistema UTIP.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* VISTA 2: PRÉ-VISUALIZAÇÃO DO RELATÓRIO INFOGRÁFICO NACIONAL (Fiel à Imagem 1) */}
+      {activeTab === 'preview_national' && (
+        <div className="space-y-4">
+          {/* Action Bar for Preview */}
+          <div className="bg-white p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-slate-800">Modo de Pré-Visualização Infográfica</span>
+              <span className="text-slate-400">|</span>
+              <span className="text-slate-500">Pronto para impressão ou exportação</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => window.print()}
+                className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Printer size={14} />
+                Imprimir (Browser)
+              </button>
+              <button
+                onClick={() => exportNationalPDF(allData, selectedPeriod)}
+                className="px-3 py-1.5 bg-[#C6A45C] hover:bg-[#b08f47] text-[#0f243b] rounded-lg font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Download size={14} />
+                Descarregar PDF Oficial
+              </button>
+            </div>
+          </div>
+
+          {/* Infographic Sheet Container (Dark Theme as in media_1793343382361_4554d771.jpg) */}
+          <div className="bg-[#0b1726] text-white p-6 rounded-3xl border border-slate-700 shadow-2xl space-y-5 print:p-0 print:border-none">
+            {/* Header Infográfico */}
+            <div className="flex flex-col md:flex-row items-center justify-between pb-4 border-b border-white/10 gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-[#163A5F] border-2 border-[#C6A45C] flex items-center justify-center shadow">
+                  <Shield size={26} className="text-[#C6A45C]" />
+                </div>
+                <div>
+                  <div className="text-2xl font-black tracking-tight text-white flex items-center gap-2">
+                    UTIP
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[#C6A45C] text-[#0f243b]">
+                      SITUAÇÃO NACIONAL
+                    </span>
+                  </div>
+                  <div className="text-[10px] text-slate-300 font-bold uppercase tracking-widest">
+                    RELATÓRIO INFOGRÁFICO INTEGRADO · PERÍODO: 01 – 30 DE SETEMBRO DE 2026
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4 text-right">
+                <div>
+                  <div className="text-xs font-black text-white">POLÍCIA DE MOÇAMBIQUE</div>
+                  <div className="text-[9px] text-slate-400 font-semibold tracking-wider">
+                    MAIS INFORMAÇÃO • MAIS PREVENÇÃO • MAIS SEGURANÇA
+                  </div>
+                </div>
+                <div className="w-9 h-6 rounded overflow-hidden border border-white/20">
+                  <svg viewBox="0 0 450 300" className="w-full h-full">
+                    <rect width="450" height="90" fill="#008000" />
+                    <rect y="90" width="450" height="30" fill="#FFFFFF" />
+                    <rect y="120" width="450" height="60" fill="#000000" />
+                    <rect y="180" width="450" height="30" fill="#FFFFFF" />
+                    <rect y="210" width="450" height="90" fill="#ffde00" />
+                    <polygon points="0,0 200,150 0,300" fill="#d21034" />
+                    <polygon points="65,115 75,145 105,145 80,165 90,195 65,175 40,195 50,165 25,145 55,145" fill="#ffde00" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            {/* Micro KPIs Nacionais */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-center">
+              <div className="bg-[#122238] p-3 rounded-xl border border-slate-700/60">
+                <div className="text-xl font-black text-white">{totalOcc.toLocaleString('pt-PT')}</div>
+                <div className="text-[10px] text-slate-400">Ocorrências registadas</div>
+                <div className="text-[9px] text-emerald-400 font-bold mt-0.5">↑ 16%</div>
+              </div>
+              <div className="bg-[#122238] p-3 rounded-xl border border-slate-700/60">
+                <div className="text-xl font-black text-white">386</div>
+                <div className="text-[10px] text-slate-400">Pessoas monitorizadas</div>
+                <div className="text-[9px] text-emerald-400 font-bold mt-0.5">↑ 5%</div>
+              </div>
+              <div className="bg-[#122238] p-3 rounded-xl border border-slate-700/60">
+                <div className="text-xl font-black text-white">62</div>
+                <div className="text-[10px] text-slate-400">Zonas de risco activas</div>
+                <div className="text-[9px] text-red-400 font-bold mt-0.5">↑ 8%</div>
+              </div>
+              <div className="bg-[#122238] p-3 rounded-xl border border-slate-700/60">
+                <div className="text-xl font-black text-white">87%</div>
+                <div className="text-[10px] text-slate-400">Taxa de execução operacional</div>
+                <div className="text-[9px] text-emerald-400 font-bold mt-0.5">↑ 6%</div>
+              </div>
+              <div className="bg-[#122238] p-3 rounded-xl border border-slate-700/60">
+                <div className="text-xl font-black text-white">96%</div>
+                <div className="text-[10px] text-slate-400">Disponibilidade dos sistemas</div>
+                <div className="text-[9px] text-emerald-400 font-bold mt-0.5">↑ 3%</div>
+              </div>
+              <div className="bg-[#122238] p-3 rounded-xl border border-slate-700/60">
+                <div className="text-xl font-black text-white">43</div>
+                <div className="text-[10px] text-slate-400">Alertas críticos</div>
+                <div className="text-[9px] text-emerald-400 font-bold mt-0.5">↓ 12%</div>
+              </div>
+            </div>
+
+            {/* Painéis dos 4 Módulos + Mapa Territorial */}
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 text-xs">
+              {/* Módulo 1 */}
+              <div className="bg-[#122238] p-3.5 rounded-xl border border-blue-900/40 space-y-2">
+                <div className="font-bold text-sky-400 uppercase text-[11px] pb-1 border-b border-white/10">
+                  MÓDULO 1 · ESTRATÉGICA
+                </div>
+                <p className="text-[10px] text-slate-300">Cenários, riscos e ameaças à segurança nacional.</p>
+                <div className="space-y-1 text-[10px] text-slate-300">
+                  <div>• Instabilidade social (8/10)</div>
+                  <div>• Riscos ambientais (6/10)</div>
+                  <div>• Tensões económicas (7/10)</div>
+                  <div>• Criminalidade organizada (6/10)</div>
+                </div>
+                <div className="p-2 rounded bg-blue-950/60 border border-blue-800/40 text-[9px] text-sky-200 mt-2">
+                  <b>Cenário provável:</b> Estabilidade relativa com focos no norte.
+                </div>
+              </div>
+
+              {/* Módulo 2 */}
+              <div className="bg-[#122238] p-3.5 rounded-xl border border-red-900/40 space-y-2">
+                <div className="font-bold text-rose-400 uppercase text-[11px] pb-1 border-b border-white/10">
+                  MÓDULO 2 · CRIMINAL
+                </div>
+                <p className="text-[10px] text-slate-300">Combate ao crime e protecção de pessoas.</p>
+                <div className="space-y-1 text-[10px] text-slate-300">
+                  <div>• Crimes patrimoniais: 312</div>
+                  <div>• Crimes violentos: 284</div>
+                  <div>• Crimes económicos: 158</div>
+                  <div>• Tráfico de drogas: 122</div>
+                </div>
+                <div className="p-2 rounded bg-rose-950/60 border border-rose-800/40 text-[9px] text-rose-200 mt-2">
+                  <b>Risco Crítico:</b> Cabo Delgado e Cidade de Maputo.
+                </div>
+              </div>
+
+              {/* Módulo 3 */}
+              <div className="bg-[#122238] p-3.5 rounded-xl border border-emerald-900/40 space-y-2">
+                <div className="font-bold text-emerald-400 uppercase text-[11px] pb-1 border-b border-white/10">
+                  MÓDULO 3 · OPERACIONAL
+                </div>
+                <p className="text-[10px] text-slate-300">Presença e resposta no terreno.</p>
+                <div className="space-y-1 text-[10px] text-slate-300">
+                  <div>• Actividades planeadas: 432</div>
+                  <div>• Actividades realizadas: 375</div>
+                  <div>• Operações em curso: 48</div>
+                  <div>• Operações conjuntas: 26</div>
+                </div>
+                <div className="p-2 rounded bg-emerald-950/60 border border-emerald-800/40 text-[9px] text-emerald-200 mt-2">
+                  <b>Execução:</b> 87% da meta trimestral cumprida.
+                </div>
+              </div>
+
+              {/* Módulo 4 */}
+              <div className="bg-[#122238] p-3.5 rounded-xl border border-purple-900/40 space-y-2">
+                <div className="font-bold text-purple-400 uppercase text-[11px] pb-1 border-b border-white/10">
+                  MÓDULO 4 · DIGITAL E IA
+                </div>
+                <p className="text-[10px] text-slate-300">Disponibilidade e qualidade de dados.</p>
+                <div className="space-y-1 text-[10px] text-slate-300">
+                  <div>• Incidentes de sistemas: 42</div>
+                  <div>• Ciberataques repelidos: 28</div>
+                  <div>• Fraudes digitais: 24</div>
+                  <div>• Disponibilidade média: 99,2%</div>
+                </div>
+                <div className="p-2 rounded bg-purple-950/60 border border-purple-800/40 text-[9px] text-purple-200 mt-2">
+                  <b>Supervisão de IA:</b> 100% mandatória humana.
+                </div>
+              </div>
+
+              {/* Mapa de Situação */}
+              <div className="bg-[#122238] p-3 rounded-xl border border-slate-700/60 flex flex-col justify-between">
+                <div>
+                  <div className="font-bold text-[#C6A45C] uppercase text-[11px] pb-1 border-b border-white/10 mb-2">
+                    MAPA DE RISCO
+                  </div>
+                  <MozambiqueMap theme="dark" height={220} showLabels={false} />
+                </div>
+                <div className="text-[9px] text-slate-400 text-center pt-1 border-t border-white/10">
+                  11 Províncias de Moçambique
+                </div>
+              </div>
+            </div>
+
+            {/* Recomendações e Conclusões da Infografia */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-2 border-t border-white/10">
+              <div className="space-y-2">
+                <div className="font-bold text-sky-400 uppercase text-[11px]">Conclusões Principais</div>
+                <p className="text-slate-300 text-[11px] leading-relaxed">
+                  1. Situação nacional estável, com focos de risco activo concentrados nas zonas norte e centros urbanos.<br />
+                  2. A criminalidade continua concentrada em crimes contra o património e crimes violentos.<br />
+                  3. A execução operacional mantém nível positivo (87%), com desafios logísticos em zonas remotas.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <div className="font-bold text-[#C6A45C] uppercase text-[11px]">Recomendações Prioritárias</div>
+                <p className="text-slate-300 text-[11px] leading-relaxed">
+                  1. Reforçar o patrulhamento em áreas críticas e horários de maior incidência criminal.<br />
+                  2. Intensificar a cooperação regional e interinstitucional para controlo de fronteiras.<br />
+                  3. Fortalecer a validação de dados primários antes da emissão de relatórios oficiais.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

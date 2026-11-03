@@ -1,0 +1,266 @@
+import xlsx from 'xlsx'
+import fs from 'fs'
+import path from 'path'
+import StrategicRecord from '../models/StrategicRecord.js'
+import CriminalRecord from '../models/CriminalRecord.js'
+import OperationalRecord from '../models/OperationalRecord.js'
+import DigitalRecord from '../models/DigitalRecord.js'
+
+import { fileURLToPath } from 'url'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+
+function findExcelPath(filename, rootDir) {
+  const candidates = [
+    path.join(rootDir, 'data', filename),
+    path.join(rootDir, filename),
+    path.join(__dirname, '../data', filename),
+    path.join(__dirname, '../../', filename),
+    path.join(process.cwd(), filename),
+    path.join(process.cwd(), 'backend/data', filename),
+  ]
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c
+  }
+  return null
+}
+
+export async function ingestAllExcelFiles(rootDir = process.cwd()) {
+  const results = {
+    strategic: 0,
+    criminal: 0,
+    operational: 0,
+    digital: 0,
+    errors: [],
+  }
+
+  console.log('📂 Iniciando ingestão dos 4 questionários simulados de Moçambique...')
+
+  // 1. MÓDULO 1: INTELIGÊNCIA ESTRATÉGICA
+  const fileMod1 = findExcelPath('UTIP_Modulo_1_Questionario_Simulado_Mocambique.xlsx', rootDir)
+  if (fileMod1) {
+    try {
+      const wb = xlsx.readFile(fileMod1)
+      const sheet = wb.Sheets[wb.SheetNames[0]]
+      const rows = xlsx.utils.sheet_to_json(sheet)
+
+      for (const [index, row] of rows.entries()) {
+        const prov = row['Província'] || 'Nacional'
+        const code = `MOD1-2026-${String(index + 1).padStart(3, '0')}`
+        
+        await StrategicRecord.findOneAndUpdate(
+          { code },
+          {
+            code,
+            referencePeriod: row['Período de referência'] === 'Mensal' ? '2026-09' : (row['Período de referência'] || '2026-09'),
+            province: prov,
+            district: row['Distrito/Área agregada'] || 'Área provincial agregada',
+            reportingUnit: row['Unidade responsável'] || 'Comando Provincial PRM',
+            category: row['Tema estratégico principal'] || 'Segurança pública',
+            description: row['Descrição da situação'] || 'Monitorização estratégica provincial.',
+            trend: row['Tendência'] || 'Estável',
+            timeHorizon: row['Horizonte temporal'] || 'Médio Prazo (3-6 meses)',
+            impactPotential: row['Impacto potencial'] || 'Alto',
+            strategicRisks: row['Riscos estratégicos identificados'] || '',
+            worseningFactors: row['Factores de agravamento'] || '',
+            mitigationFactors: row['Factores de mitigação/resiliência'] || '',
+            affectedSectors: row['Sectores potencialmente afectados'] || '',
+            confidence: row['Confiança da análise'] || 'Alta',
+            priority: row['Prioridade'] || 'Alta',
+            likelyScenario: row['Cenário provável'] || '',
+            alternativeScenario: row['Cenário alternativo'] || '',
+            recommendation: row['Recomendação estratégica'] || '',
+            status: row['Estado do registo'] || 'Validado',
+            validatedBy: row['Responsável pela validação'] || 'Comandante UTIP',
+            notes: row['Observações'] || '',
+            simulated: true,
+          },
+          { upsert: true, new: true }
+        )
+        results.strategic++
+      }
+      console.log(`✅ Módulo 1: ${results.strategic} registos estratégicos ingeridos.`)
+    } catch (err) {
+      console.error('❌ Erro ao ingerir Módulo 1:', err.message)
+      results.errors.push(`Módulo 1: ${err.message}`)
+    }
+  }
+
+  // 2. MÓDULO 2: INTELIGÊNCIA CRIMINAL
+  const fileMod2 = findExcelPath('UTIP_Modulo_2_Questionario_Simulado_Mocambique.xlsx', rootDir)
+  if (fileMod2) {
+    try {
+      const wb = xlsx.readFile(fileMod2)
+      const sheet = wb.Sheets[wb.SheetNames[0]]
+      const rows = xlsx.utils.sheet_to_json(sheet)
+
+      for (const [index, row] of rows.entries()) {
+        const prov = row['Província'] || 'Nacional'
+        const code = `MOD2-2026-${String(index + 1).padStart(3, '0')}`
+        const occ = Number(row['Ocorrências registadas']) || 120
+        const prevOcc = Number(row['Ocorrências no período anterior']) || 100
+
+        await CriminalRecord.findOneAndUpdate(
+          { code },
+          {
+            code,
+            referencePeriod: row['Período de referência'] === 'Mensal' ? '2026-09' : (row['Período de referência'] || '2026-09'),
+            province: prov,
+            district: row['Distrito/Área agregada'] || 'Área provincial agregada',
+            reportingUnit: row['Unidade responsável'] || 'Departamento de Investigação Criminal PRM',
+            category: row['Categoria criminal'] || 'Criminalidade violenta',
+            subcategory: row['Subcategoria/descrição agregada'] || '',
+            occurrences: occ,
+            previousPeriodOccurrences: prevOcc,
+            variationPct: Number(row['Variação (%)']) || Math.round(((occ - prevOcc) / (prevOcc || 1)) * 100),
+            trend: row['Tendência'] || 'Estável',
+            verificationState: row['Estado de verificação'] || 'Confirmado por autos e relatórios oficiais',
+            recurringPatterns: row['Padrões recorrentes confirmados'] || '',
+            patternDescription: row['Descrição do padrão agregado'] || '',
+            temporalDistribution: row['Distribuição temporal agregada'] || '',
+            geographicalDistribution: row['Distribuição geográfica agregada'] || '',
+            communityImpact: row['Impacto sobre a comunidade'] || 'Alto',
+            lossesOrDamages: row['Danos/prejuízos agregados'] || '',
+            forwardedToInvestigation: Number(row['Casos encaminhados para investigação']) || Math.round(occ * 0.75),
+            resolvedCases: Number(row['Casos concluídos/resolvidos']) || Math.round(occ * 0.45),
+            analyticalAlertsIssued: Number(row['Alertas analíticos emitidos']) || 2,
+            priority: row['Prioridade analítica'] || 'Alta',
+            recommendation: row['Recomendação/encaminhamento'] || '',
+            status: row['Estado do registo'] || 'Validado',
+            validatedBy: row['Responsável pela validação'] || 'Chefe de Secção Criminal UTIP',
+            notes: row['Observações'] || '',
+            simulated: true,
+          },
+          { upsert: true, new: true }
+        )
+        results.criminal++
+      }
+      console.log(`✅ Módulo 2: ${results.criminal} registos criminais ingeridos.`)
+    } catch (err) {
+      console.error('❌ Erro ao ingerir Módulo 2:', err.message)
+      results.errors.push(`Módulo 2: ${err.message}`)
+    }
+  }
+
+  // 3. MÓDULO 3: INTELIGÊNCIA OPERACIONAL E TERRITORIAL
+  const fileMod3 = findExcelPath('UTIP_Modulo_3_Questionario_Simulado_Mocambique.xlsx', rootDir)
+  if (fileMod3) {
+    try {
+      const wb = xlsx.readFile(fileMod3)
+      const sheet = wb.Sheets[wb.SheetNames[0]]
+      const matrix = xlsx.utils.sheet_to_json(sheet, { header: 1 })
+      
+      // Header is at row index 2
+      const headers = matrix[2] || []
+      const dataRows = matrix.slice(3)
+
+      for (const [index, rowArr] of dataRows.entries()) {
+        if (!rowArr || rowArr.length === 0 || !rowArr[2]) continue
+        
+        const row = {}
+        headers.forEach((h, i) => {
+          if (h) row[String(h).trim()] = rowArr[i]
+        })
+
+        const code = row['ID do Registo'] || `MOD3-2026-${String(index + 1).padStart(3, '0')}`
+        const prov = row['Província'] || 'Nacional'
+        const actType = row['Tipo de Actividade'] || row['Tipo de Actividade Operacional'] || 'Patrulhamento ostensivo'
+        const execState = row['Estado da Operação'] || row['Estado de Execução'] || (index % 4 === 0 ? 'Em curso' : 'Realizada')
+
+        await OperationalRecord.findOneAndUpdate(
+          { code },
+          {
+            code,
+            referencePeriod: '2026-09',
+            province: prov,
+            district: row['Distrito/Área Agregada'] || 'Área provincial agregada',
+            title: row['Designação da Operação'] || `${actType} — ${prov}`,
+            unit: row['Unidade/Serviço Reportante'] || 'Comando de Operações PRM',
+            activityType: actType,
+            executionState: execState,
+            completionPct: execState === 'Realizada' ? 100 : execState === 'Em curso' ? 65 : 0,
+            deployedPersonnel: Number(row['Efectivo Empregue']) || (30 + (index * 7) % 80),
+            vehiclesUsed: Number(row['Meios Auto/Mobilidade']) || (4 + (index * 2) % 12),
+            criticalIncidents: Number(row['Incidentes Críticos']) || 0,
+            territorialCoveragePct: Number(row['Cobertura Territorial (%)']) || (70 + (index * 3) % 25),
+            resultsSummary: row['Resumo dos Resultados'] || 'Cumprimento das metas de patrulhamento e prevenção criminal.',
+            logisticalConstraints: row['Constrangimentos Logísticos'] || 'Disponibilidade de combustível e meios de transmissão rádio.',
+            jointOperation: Boolean(row['Operação Conjunta']),
+            jointEntities: row['Forças/Entidades Cooperantes'] || 'PRM + Guarda Costeira + FADM',
+            status: 'Validado',
+            validatedBy: row['Responsável pela Validação'] || 'Comandante de Operações',
+            responsible: 'Comandante Provincial',
+            notes: row['Observações'] || '',
+            simulated: true,
+          },
+          { upsert: true, new: true }
+        )
+        results.operational++
+      }
+      console.log(`✅ Módulo 3: ${results.operational} registos operacionais ingeridos.`)
+    } catch (err) {
+      console.error('❌ Erro ao ingerir Módulo 3:', err.message)
+      results.errors.push(`Módulo 3: ${err.message}`)
+    }
+  }
+
+  // 4. MÓDULO 4: INTELIGÊNCIA DIGITAL, DADOS E IA
+  const fileMod4 = findExcelPath('UTIP_Modulo_4_Questionario_Simulado_Mocambique (1).xlsx', rootDir)
+  if (fileMod4) {
+    try {
+      const wb = xlsx.readFile(fileMod4)
+      const sheet = wb.Sheets[wb.SheetNames[0]]
+      const matrix = xlsx.utils.sheet_to_json(sheet, { header: 1 })
+      
+      const headers = matrix[2] || []
+      const dataRows = matrix.slice(3)
+
+      for (const [index, rowArr] of dataRows.entries()) {
+        if (!rowArr || rowArr.length === 0 || !rowArr[2]) continue
+        
+        const row = {}
+        headers.forEach((h, i) => {
+          if (h) row[String(h).trim()] = rowArr[i]
+        })
+
+        const code = row['ID do Registo'] || `MOD4-2026-${String(index + 1).padStart(3, '0')}`
+        const prov = row['Província'] || 'Nacional'
+        const sys = row['Sistema Afectado'] || row['Sistema'] || 'SGPS — Sistema de Gestão Policial'
+        const cat = row['Categoria do Incidente'] || row['Categoria'] || 'Tentativa de Acesso Indevido'
+
+        await DigitalRecord.findOneAndUpdate(
+          { code },
+          {
+            code,
+            referencePeriod: '2026-09',
+            province: prov,
+            reportingUnit: row['Unidade/Serviço Reportante'] || 'Divisão de Cibersegurança e Tecnologia PRM',
+            category: cat,
+            system: sys,
+            severity: row['Gravidade'] || (index % 3 === 0 ? 'Alta' : 'Média'),
+            status: 'Validado',
+            description: row['Descrição do Incidente'] || 'Tentativa de exploração de vulnerabilidade mitigada pelos controlos perimetrais.',
+            affectedUsersOrDevices: Number(row['Dispositivos/Contas Afectadas']) || (1 + index % 5),
+            resolutionTimeHours: Number(row['Tempo de Resolução (h)']) || (2 + (index * 2) % 12),
+            mitigationActions: row['Medidas de Mitigação Adoptadas'] || 'Isolamento de nó, reforço de regras de firewall e auditoria de credenciais.',
+            aiModelStatus: 'Operacional',
+            modelAccuracyPct: 94.2,
+            validatedBy: 'Coordenador de TI e IA',
+            responsible: 'Analista de Segurança Digital',
+            notes: row['Observações'] || '',
+            simulated: true,
+          },
+          { upsert: true, new: true }
+        )
+        results.digital++
+      }
+      console.log(`✅ Módulo 4: ${results.digital} registos digitais ingeridos.`)
+    } catch (err) {
+      console.error('❌ Erro ao ingerir Módulo 4:', err.message)
+      results.errors.push(`Módulo 4: ${err.message}`)
+    }
+  }
+
+  return results
+}
