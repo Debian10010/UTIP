@@ -42,15 +42,16 @@ export function DataProvider({ children }) {
   // Inicializar com demo data se for primeira vez
   useEffect(() => {
     async function init() {
-      const initialized = await getSetting('demo-loaded')
+      const initialized = await getSetting('demo-loaded-v3')
       if (!initialized) {
+        await clearStore(STORES.strategic)
         await Promise.all([
           ...demoStrategic.map((r) => dbSave(STORES.strategic, r)),
           ...demoCriminal.map((r) => dbSave(STORES.criminal, r)),
           ...demoOperational.map((r) => dbSave(STORES.operational, r)),
           ...demoDigital.map((r) => dbSave(STORES.digital, r)),
         ])
-        await setSetting('demo-loaded', true)
+        await setSetting('demo-loaded-v3', true)
       }
       await loadAll()
     }

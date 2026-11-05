@@ -240,123 +240,341 @@ export default function RecordModal({
 
         {/* Form Body */}
         <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
-          {/* MÓDULO 1: INTELIGÊNCIA ESTRATÉGICA */}
+          {/* MÓDULO 1: INTELIGÊNCIA ESTRATÉGICA — 29 CAMPOS OFICIAIS (GRUPOS A A F) */}
           {module === 'strategic' && (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="space-y-5">
+              {/* Grupo A — Identificação e localização */}
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="text-[11px] font-bold text-[#163A5F] uppercase tracking-wider flex items-center justify-between border-b border-slate-200 pb-1.5">
+                  <span>Grupo A — Identificação e Localização (Campos 1 a 6)</span>
+                  <span className="text-[10px] text-[#C6A45C]">Georreferência Oficial</span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">1. Código de Identificação (ID)</label>
+                    <input
+                      {...register('code')}
+                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-mono font-bold text-slate-800"
+                    />
+                    {errors.code && <p className="text-xs text-red-500">{errors.code.message}</p>}
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">2. Periodicidade de Recolha</label>
+                    <select {...register('periodicity')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white">
+                      {STRATEGIC_PERIODICITIES.map((p) => (
+                        <option key={p} value={p}>{p}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">2b. Período de Referência</label>
+                    <input
+                      {...register('period')}
+                      placeholder="Ex: Outubro 2026"
+                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-medium"
+                    />
+                    {errors.period && <p className="text-xs text-red-500">{errors.period.message}</p>}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">3. Província (11 Unidades)</label>
+                    <select {...register('province')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-bold text-[#163A5F]">
+                      {PROVINCES.map((p) => (
+                        <option key={p} value={p}>{p}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">4. Distrito / Área Agregada</label>
+                    <input
+                      {...register('district')}
+                      placeholder="Ex: Área provincial agregada"
+                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">5. Data de Recolha</label>
+                    <input
+                      type="date"
+                      {...register('collectionDate')}
+                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                    />
+                    {errors.collectionDate && <p className="text-xs text-red-500">{errors.collectionDate.message}</p>}
+                  </div>
+                </div>
+
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Código</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">6. Unidade Responsável</label>
                   <input
-                    {...register('code')}
-                    className="w-full px-3 py-1.5 border rounded-lg text-sm bg-slate-50 font-mono"
+                    {...register('reportingUnit')}
+                    placeholder="Ex: Unidade Provincial UTIP / Comando Provincial PRM"
+                    className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
                   />
-                  {errors.code && <p className="text-xs text-red-500">{errors.code.message}</p>}
                 </div>
+              </div>
+
+              {/* Grupo B — Situação estratégica */}
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="text-[11px] font-bold text-[#163A5F] uppercase tracking-wider flex items-center justify-between border-b border-slate-200 pb-1.5">
+                  <span>Grupo B — Situação Estratégica (Campos 7 a 11)</span>
+                  <span className="text-[10px] text-[#C6A45C]">Classificação Analítica</span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">7. Tema Estratégico Principal</label>
+                    <select {...register('category')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-medium">
+                      {STRATEGIC_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">9. Tendência da Situação</label>
+                    <select {...register('trend')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-bold">
+                      {STRATEGIC_TRENDS.map((t) => (
+                        <option key={t} value={t}>{t}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">10. Horizonte Temporal</label>
+                    <select {...register('timeHorizon')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white">
+                      {STRATEGIC_TIME_HORIZONS.map((h) => (
+                        <option key={h} value={h}>{h}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">11. Impacto Potencial</label>
+                    <select {...register('impactPotential')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-bold">
+                      {STRATEGIC_IMPACTS.map((i) => (
+                        <option key={i} value={i}>{i}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Período</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">8. Descrição da Situação</label>
+                  <textarea
+                    {...register('description')}
+                    rows={2}
+                    placeholder="Descrição analítica circunstanciada da situação estratégica observada..."
+                    className="w-full px-3 py-2 border rounded-lg text-xs bg-white"
+                  />
+                  {errors.description && <p className="text-xs text-red-500">{errors.description.message}</p>}
+                </div>
+              </div>
+
+              {/* Grupo C — Análise de riscos */}
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="text-[11px] font-bold text-[#163A5F] uppercase tracking-wider flex items-center justify-between border-b border-slate-200 pb-1.5">
+                  <span>Grupo C — Análise de Riscos e Factores (Campos 12 a 16)</span>
+                  <span className="text-[10px] text-[#C6A45C]">Dinâmica de Risco</span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">12. Riscos Estratégicos Identificados</label>
+                    <input
+                      {...register('strategicRisks')}
+                      placeholder="Ex: 2, ou descrição de vulnerabilidade"
+                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">16. Mudanças Face ao Período Anterior</label>
+                    <input
+                      {...register('changesFromPreviousPeriod')}
+                      placeholder="Ex: Sem alteração significativa, Aumento de fluxo"
+                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">13. Factores de Agravamento</label>
+                    <input
+                      {...register('worseningFactors')}
+                      placeholder="Ex: Limitações logísticas, pressão sobre serviços"
+                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">14. Factores de Mitigação / Resiliência</label>
+                    <input
+                      {...register('mitigationFactors')}
+                      placeholder="Ex: Coordenação interinstitucional, canais comunitários"
+                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">15. Sectores Potencialmente Afectados</label>
                   <input
-                    type="month"
-                    {...register('period')}
-                    className="w-full px-3 py-1.5 border rounded-lg text-sm"
+                    {...register('affectedSectors')}
+                    placeholder="Ex: Serviços públicos, mobilidade, infra-estruturas"
+                    className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
                   />
-                  {errors.period && <p className="text-xs text-red-500">{errors.period.message}</p>}
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Província</label>
-                  <select {...register('province')} className="w-full px-3 py-1.5 border rounded-lg text-sm">
-                    {PROVINCES.map((p) => (
-                      <option key={p} value={p}>{p}</option>
-                    ))}
-                  </select>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Categoria Temática</label>
-                  <select {...register('category')} className="w-full px-3 py-1.5 border rounded-lg text-sm">
-                    {STRATEGIC_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
+              {/* Grupo D — Evidências e credibilidade */}
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="text-[11px] font-bold text-[#163A5F] uppercase tracking-wider flex items-center justify-between border-b border-slate-200 pb-1.5">
+                  <span>Grupo D — Evidências e Credibilidade (Campos 17 a 19)</span>
+                  <span className="text-[10px] text-[#C6A45C]">Rigor & Fontes</span>
                 </div>
+
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Indicador / Medida</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">17. Evidências e Fontes Autorizadas</label>
                   <input
-                    {...register('indicator')}
-                    placeholder="Ex: Nível de risco, Tensão social"
-                    className="w-full px-3 py-1.5 border rounded-lg text-sm"
+                    {...register('evidenceSources')}
+                    placeholder="Ex: Relatórios administrativos agregados, síntese documental autorizada"
+                    className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">18. Estado de Verificação</label>
+                    <select {...register('verificationStatus')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-medium">
+                      {STRATEGIC_VERIFICATION_STATES.map((v) => (
+                        <option key={v} value={v}>{v}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">19. Confiança da Análise</label>
+                    <select {...register('confidence')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-medium">
+                      {STRATEGIC_CONFIDENCE_LEVELS.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Grupo E — Planeamento e recomendações */}
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="text-[11px] font-bold text-[#163A5F] uppercase tracking-wider flex items-center justify-between border-b border-slate-200 pb-1.5">
+                  <span>Grupo E — Planeamento Prospectivo e Decisão (Campos 20 a 25)</span>
+                  <span className="text-[10px] text-[#C6A45C]">Cenários & Acção</span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">20. Prioridade Institucional</label>
+                    <select {...register('priority')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-bold">
+                      {STRATEGIC_PRIORITIES.map((p) => (
+                        <option key={p} value={p}>{p}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">25. Produto de Inteligência Requerido</label>
+                    <select {...register('requiredProduct')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-medium">
+                      {STRATEGIC_PRODUCTS.map((prod) => (
+                        <option key={prod} value={prod}>{prod}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">21. Cenário Provável</label>
+                    <textarea
+                      {...register('likelyScenario')}
+                      rows={2}
+                      placeholder="Projecção do cenário mais provável no horizonte temporal..."
+                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">22. Cenário Alternativo</label>
+                    <textarea
+                      {...register('alternativeScenario')}
+                      rows={2}
+                      placeholder="Projecção de cenários alternativos ou contingenciais..."
+                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">23. Lacunas de Informação</label>
+                    <input
+                      {...register('informationGaps')}
+                      placeholder="Ex: Séries temporais distritais comparáveis"
+                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">24. Recomendação Estratégica</label>
+                    <input
+                      {...register('recommendation')}
+                      placeholder="Directiva estratégica proposta para a liderança..."
+                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-medium"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Grupo F — Controlo e acompanhamento */}
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="text-[11px] font-bold text-[#163A5F] uppercase tracking-wider flex items-center justify-between border-b border-slate-200 pb-1.5">
+                  <span>Grupo F — Controlo, Validação e Auditoria (Campos 26 a 29)</span>
+                  <span className="text-[10px] text-[#C6A45C]">Governação</span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">26. Estado do Registo</label>
+                    <select {...register('status')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-bold text-[#163A5F]">
+                      {STRATEGIC_RECORD_STATES.map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">27. Responsável pela Validação</label>
+                    <input
+                      {...register('validatedBy')}
+                      placeholder="Ex: Comandante UTIP"
+                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">28. Data da Próxima Revisão</label>
+                    <input
+                      type="date"
+                      {...register('nextReviewDate')}
+                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">29. Observações Institucionais</label>
+                  <textarea
+                    {...register('notes')}
+                    rows={2}
+                    placeholder="Notas adicionais de validação, rastreabilidade ou ressalvas analíticas..."
+                    className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
                   />
                 </div>
               </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Valor / Classificação</label>
-                  <input
-                    {...register('value')}
-                    placeholder="Ex: Alto, Crítico, 72%"
-                    className="w-full px-3 py-1.5 border rounded-lg text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Tendência</label>
-                  <select {...register('trend')} className="w-full px-3 py-1.5 border rounded-lg text-sm">
-                    {TREND_OPTIONS.map((t) => (
-                      <option key={t} value={t}>{t}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Nível de Confiança</label>
-                  <select {...register('confidence')} className="w-full px-3 py-1.5 border rounded-lg text-sm">
-                    {CONFIDENCE_LEVELS.map((c) => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Descrição Analítica</label>
-                <textarea
-                  {...register('description')}
-                  rows={3}
-                  placeholder="Síntese da informação estratégica agregada..."
-                  className="w-full px-3 py-2 border rounded-lg text-sm"
-                />
-                {errors.description && <p className="text-xs text-red-500">{errors.description.message}</p>}
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Recomendação Estratégica</label>
-                <textarea
-                  {...register('recommendation')}
-                  rows={2}
-                  placeholder="Medidas prioritárias de prevenção e resposta..."
-                  className="w-full px-3 py-2 border rounded-lg text-sm"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Fonte da Informação</label>
-                  <input {...register('source')} className="w-full px-3 py-1.5 border rounded-lg text-sm" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Responsável</label>
-                  <input {...register('responsible')} className="w-full px-3 py-1.5 border rounded-lg text-sm" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Estado de Validação</label>
-                  <select {...register('status')} className="w-full px-3 py-1.5 border rounded-lg text-sm font-medium">
-                    {VALIDATION_STATES.map((s) => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </>
+            </div>
           )}
 
           {/* MÓDULO 2: INTELIGÊNCIA CRIMINAL */}

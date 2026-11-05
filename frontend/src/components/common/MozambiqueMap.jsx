@@ -1,346 +1,289 @@
 import React, { useState } from 'react'
-import mapMozambiqueImg from '../../assets/map-mozambique.png'
 
-// Metadados das 11 províncias de Moçambique com polígonos e centros ajustados à imagem oficial de referência (588 x 692)
+// Mapa SVG puro de Moçambique — 11 províncias
+// Coordenadas adaptadas à forma real do país (viewBox 0 0 500 700)
+// Cores baseadas na imagem de referência oficial
 const PROVINCES_DATA = [
   {
     id: 'Niassa',
     name: 'Niassa',
     region: 'Norte',
     capital: 'Lichinga',
-    risk: 'Baixo',
-    score: '2.1',
-    refColor: '#ea675a',
-    center: [335, 156],
-    pinPos: [335, 140],
-    labelPos: [335, 160],
-    polygon: '276,95 320,95 385,92 398,140 385,170 330,235 305,235 285,170 276,120',
+    refColor: '#e05a4e',
+    labelPos: [220, 148],
+    // Polígono Niassa — noroeste grande
+    polygon: '100,80 155,72 210,68 260,75 285,100 290,135 275,175 240,210 205,230 175,220 140,205 115,180 95,145 90,110',
   },
   {
     id: 'Cabo Delgado',
     name: 'Cabo Delgado',
     region: 'Norte',
     capital: 'Pemba',
-    risk: 'Crítico',
-    score: '3.8',
-    refColor: '#c075b6',
-    center: [428, 136],
-    pinPos: [428, 120],
-    labelPos: [505, 125],
-    polygon: '385,92 468,72 469,130 465,185 418,188 388,165',
+    refColor: '#a855c8',
+    labelPos: [355, 115],
+    // Polígono Cabo Delgado — nordeste
+    polygon: '285,100 310,80 345,65 385,60 415,70 425,95 420,130 405,165 375,180 345,175 310,155 290,135',
   },
   {
     id: 'Nampula',
     name: 'Nampula',
     region: 'Norte',
     capital: 'Nampula',
-    risk: 'Alto',
-    score: '3.6',
-    refColor: '#f5f2a6',
-    center: [420, 230],
-    pinPos: [420, 220],
-    labelPos: [420, 215],
-    polygon: '388,168 420,188 465,185 475,245 440,285 412,260 345,222 385,172',
+    refColor: '#d4c84e',
+    labelPos: [355, 225],
+    // Polígono Nampula — centro-norte costa
+    polygon: '290,135 310,155 345,175 375,180 405,165 420,195 415,235 390,265 355,275 320,265 295,245 275,220 270,195 275,175 290,165',
   },
   {
     id: 'Zambézia',
     name: 'Zambézia',
     region: 'Centro',
     capital: 'Quelimane',
-    risk: 'Alto',
-    score: '3.2',
-    refColor: '#edd97e',
-    center: [355, 285],
-    pinPos: [355, 275],
-    labelPos: [355, 280],
-    polygon: '330,235 385,175 412,260 440,285 415,350 350,345 320,310 290,280 290,250',
+    refColor: '#e8c040',
+    labelPos: [300, 318],
+    // Polígono Zambézia — centro-norte
+    polygon: '205,230 240,210 275,220 295,245 320,265 355,275 365,310 340,345 305,355 265,345 230,330 205,305 195,275 200,250',
   },
   {
     id: 'Tete',
     name: 'Tete',
     region: 'Centro',
     capital: 'Tete',
-    risk: 'Moderado',
-    score: '2.9',
-    refColor: '#e8bf41',
-    center: [210, 230],
-    pinPos: [210, 220],
-    labelPos: [205, 230],
-    polygon: '128,220 180,188 250,205 290,250 270,270 240,288 198,270 135,255',
+    refColor: '#d4a020',
+    labelPos: [160, 258],
+    // Polígono Tete — centro-oeste
+    polygon: '90,195 115,180 140,205 175,220 205,230 200,250 195,275 175,295 150,300 120,285 90,265 75,240 80,215',
   },
   {
     id: 'Manica',
     name: 'Manica',
     region: 'Centro',
     capital: 'Chimoio',
-    risk: 'Moderado',
-    score: '2.6',
-    refColor: '#c1ce93',
-    center: [230, 360],
-    pinPos: [230, 350],
-    labelPos: [175, 360],
-    polygon: '220,275 250,285 245,340 255,380 255,438 198,442 215,350 220,290',
+    refColor: '#c8d890',
+    labelPos: [165, 365],
+    // Polígono Manica — centro
+    polygon: '150,300 175,295 195,275 205,305 230,330 225,365 215,400 200,430 175,440 155,420 145,390 140,355 145,320',
   },
   {
     id: 'Sofala',
     name: 'Sofala',
     region: 'Centro',
     capital: 'Beira',
-    risk: 'Alto',
-    score: '3.1',
-    refColor: '#87dbb2',
-    center: [275, 360],
-    pinPos: [275, 350],
-    labelPos: [325, 385],
-    polygon: '250,285 290,285 320,310 318,360 275,428 255,438 245,350',
+    refColor: '#50c8a0',
+    labelPos: [255, 385],
+    // Polígono Sofala — centro-este costa
+    polygon: '230,330 265,345 305,355 320,380 310,420 285,445 255,455 230,445 215,420 215,400 225,365',
   },
   {
     id: 'Inhambane',
     name: 'Inhambane',
     region: 'Sul',
     capital: 'Inhambane',
-    risk: 'Baixo',
-    score: '2.3',
-    refColor: '#81e359',
-    center: [265, 495],
-    pinPos: [265, 485],
-    labelPos: [340, 495],
-    polygon: '258,430 285,450 300,520 290,555 260,550 245,520 225,440',
+    refColor: '#70d060',
+    labelPos: [290, 510],
+    // Polígono Inhambane — sul-este costa
+    polygon: '255,455 285,445 310,420 335,440 345,480 335,520 315,555 285,565 265,545 250,510 245,475',
   },
   {
     id: 'Gaza',
     name: 'Gaza',
     region: 'Sul',
     capital: 'Xai-Xai',
-    risk: 'Baixo',
-    score: '2.4',
-    refColor: '#6fd757',
-    center: [205, 510],
-    pinPos: [205, 500],
-    labelPos: [205, 510],
-    polygon: '198,442 255,438 225,440 245,520 260,550 220,572 165,535 170,470',
+    refColor: '#50c840',
+    labelPos: [195, 510],
+    // Polígono Gaza — sul interior
+    polygon: '175,440 200,430 215,445 245,475 250,510 245,540 220,565 195,570 170,555 155,525 155,490 160,460',
   },
   {
     id: 'Província de Maputo',
     name: 'Prov. Maputo',
     region: 'Sul',
     capital: 'Matola',
-    risk: 'Alto',
-    score: '3.0',
-    refColor: '#ea3ca5',
-    center: [200, 585],
-    pinPos: [198, 580],
-    labelPos: [250, 610],
-    polygon: '185,538 220,572 220,625 188,625 185,575',
+    refColor: '#e040a8',
+    labelPos: [195, 610],
+    // Polígono Maputo Província — sul
+    polygon: '175,555 195,570 220,565 230,585 225,620 205,630 180,620 165,595 165,575',
   },
   {
     id: 'Cidade de Maputo',
-    name: 'C. Maputo',
+    name: 'Cidade de Maputo',
     region: 'Sul',
     capital: 'Maputo',
-    risk: 'Crítico',
-    score: '3.9',
-    refColor: '#db2777',
-    center: [215, 608],
-    pinPos: [215, 606],
-    labelPos: [250, 630],
-    polygon: '208,600 225,600 225,616 208,616',
+    refColor: '#e82080',
+    labelPos: [255, 625],
+    // Polígono Cidade de Maputo — pequena área sul
+    polygon: '225,615 245,615 248,635 228,638',
   },
 ]
 
 const RISK_COLORS = {
-  'Crítico': '#ef4444',
-  'Alto': '#f97316',
-  'Moderado': '#eab308',
-  'Baixo': '#10b981',
+  Crítico: '#ef4444',
+  Alto: '#f97316',
+  Moderado: '#eab308',
+  Baixo: '#10b981',
+  'Não avaliado': '#94a3b8',
 }
 
 export default function MozambiqueMap({
   selectedProvince = null,
   onSelectProvince = () => {},
   showLabels = true,
-  theme = 'dark', // 'dark' | 'light'
+  theme = 'dark',
   customRiskMap = null,
-  height = 420,
+  height = 440,
   className = '',
 }) {
   const [hovered, setHovered] = useState(null)
-  const [viewMode, setViewMode] = useState('reference') // 'reference' (oficial com cores da imagem) | 'risk' (camada de risco)
 
   const isDark = theme === 'dark'
 
+  function getProvinceColor(prov) {
+    if (customRiskMap && customRiskMap[prov.id]) {
+      return RISK_COLORS[customRiskMap[prov.id]] || prov.refColor
+    }
+    return prov.refColor
+  }
+
+  function getRiskLabel(prov) {
+    if (customRiskMap && customRiskMap[prov.id]) return customRiskMap[prov.id]
+    return 'N/A'
+  }
+
   return (
     <div
-      className={`relative flex flex-col items-center justify-between p-3 rounded-2xl border transition-colors duration-200 select-none ${
+      className={`relative flex flex-col items-center rounded-2xl border transition-colors duration-200 select-none p-2 ${
         isDark
-          ? 'bg-[#0b1726] border-slate-700/60 text-white shadow-xl'
+          ? 'bg-[#0d1f38] border-slate-700/60 text-white shadow-xl'
           : 'bg-white border-slate-200 text-slate-800 shadow-sm'
       } ${className}`}
       style={{ minHeight: height }}
     >
-      {/* Barra de Controlo e Legenda Superior */}
-      <div className="w-full flex items-center justify-between gap-2 mb-2 z-20">
-        <div className="flex items-center gap-1.5 bg-black/30 backdrop-blur-md px-2.5 py-1 rounded-lg border border-white/10 text-[11px]">
-          <span className="text-[#C6A45C] font-bold uppercase tracking-wider">Modo:</span>
-          <button
-            onClick={() => setViewMode('reference')}
-            className={`px-2 py-0.5 rounded text-[10px] font-bold transition ${
-              viewMode === 'reference'
-                ? 'bg-[#245B8F] text-white shadow'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Oficial
-          </button>
-          <button
-            onClick={() => setViewMode('risk')}
-            className={`px-2 py-0.5 rounded text-[10px] font-bold transition ${
-              viewMode === 'risk'
-                ? 'bg-red-600 text-white shadow'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Risco
-          </button>
+      {/* Título */}
+      <div className="w-full flex items-center justify-between mb-1 px-1 z-10">
+        <div className="flex items-center gap-2">
+          <span className={`text-[11px] font-bold uppercase tracking-widest ${isDark ? 'text-[#C6A45C]' : 'text-slate-600'}`}>
+            Mapa de Moçambique
+          </span>
         </div>
-
-        {/* Legenda de Risco Compacta */}
-        <div className="flex items-center gap-2 bg-black/30 backdrop-blur-md px-2.5 py-1 rounded-lg border border-white/10 text-[10px]">
-          {Object.entries(RISK_COLORS).map(([lvl, color]) => (
-            <div key={lvl} className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: color }}></span>
-              <span className="text-slate-300 font-medium hidden sm:inline">{lvl}</span>
-            </div>
-          ))}
-        </div>
+        {selectedProvince && (
+          <button
+            onClick={() => onSelectProvince(null)}
+            className="text-[10px] text-slate-400 hover:text-white underline cursor-pointer"
+          >
+            Limpar filtro
+          </button>
+        )}
       </div>
 
-      {/* Contentor do Mapa (Imagem de Referência + Camada SVG Interactiva) */}
-      <div className="relative w-full flex-1 flex items-center justify-center overflow-hidden">
-        {/* Imagem de Referência Oficial */}
-        <div className="relative max-h-[380px] w-auto aspect-[588/692] flex items-center justify-center">
-          <img
-            src={mapMozambiqueImg}
-            alt="Mapa Oficial de Moçambique por Províncias"
-            className="w-full h-full object-contain pointer-events-none drop-shadow-2xl select-none"
-            style={{
-              filter: isDark
-                ? 'drop-shadow(0 10px 25px rgba(0,0,0,0.65)) contrast(1.05)'
-                : 'drop-shadow(0 10px 20px rgba(0,0,0,0.25))',
-            }}
-          />
+      {/* SVG do mapa */}
+      <div className="flex-1 w-full flex items-center justify-center overflow-hidden">
+        <svg
+          viewBox="60 55 390 605"
+          width="100%"
+          style={{ maxHeight: height - 60, display: 'block' }}
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <defs>
+            <filter id="moz-shadow" x="-10%" y="-10%" width="130%" height="130%">
+              <feDropShadow dx="3" dy="4" stdDeviation="4" floodColor="#000000" floodOpacity="0.5" />
+            </filter>
+            <filter id="moz-glow" x="-20%" y="-20%" width="150%" height="150%">
+              <feGaussianBlur stdDeviation="3" result="coloredBlur" />
+              <feMerge>
+                <feMergeNode in="coloredBlur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
 
-          {/* SVG Overlay Interactivo (Exactamente 588 x 692) */}
-          <svg
-            viewBox="0 0 588 692"
-            className="absolute inset-0 w-full h-full"
-            preserveAspectRatio="xMidYMid meet"
-          >
-            <defs>
-              <filter id="moz-glow" x="-30%" y="-30%" width="160%" height="160%">
-                <feGaussianBlur stdDeviation="5" result="blur" />
-                <feComposite in="SourceGraphic" in2="blur" operator="over" />
-              </filter>
-            </defs>
+          {/* Fundo escuro (oceano) */}
+          <rect x="60" y="55" width="390" height="605" fill={isDark ? '#0d1f38' : '#e8f4fc'} rx="12" />
 
-            {PROVINCES_DATA.map((prov) => {
-              const riskLevel = customRiskMap?.[prov.name] || prov.risk
-              const riskColor = RISK_COLORS[riskLevel] || '#64748b'
-              const isSelected = selectedProvince === prov.name || selectedProvince === prov.id
-              const isHover = hovered?.id === prov.id
+          {/* Províncias */}
+          {PROVINCES_DATA.map((prov) => {
+            const isSelected = selectedProvince === prov.id
+            const isHover = hovered?.id === prov.id
+            const fillColor = getProvinceColor(prov)
 
-              return (
-                <g
-                  key={prov.id}
-                  className="cursor-pointer transition-all duration-200"
-                  onClick={() => onSelectProvince(isSelected ? null : prov.name)}
-                  onMouseEnter={() => setHovered(prov)}
-                  onMouseLeave={() => setHovered(null)}
-                >
-                  {/* Polígono de Destaque / Máscara de Risco */}
+            return (
+              <g
+                key={prov.id}
+                onClick={() => onSelectProvince(isSelected ? null : prov.id)}
+                onMouseEnter={() => setHovered(prov)}
+                onMouseLeave={() => setHovered(null)}
+                style={{ cursor: 'pointer' }}
+                filter={isSelected ? 'url(#moz-glow)' : undefined}
+              >
+                <polygon
+                  points={prov.polygon}
+                  fill={fillColor}
+                  stroke={isSelected ? '#ffffff' : isDark ? '#1e3a5f' : '#ffffff'}
+                  strokeWidth={isSelected ? 2.5 : isHover ? 2 : 1.2}
+                  opacity={isHover || isSelected ? 1 : 0.88}
+                  style={{ transition: 'all 0.15s ease' }}
+                />
+                {/* Destaque hover */}
+                {isHover && (
                   <polygon
                     points={prov.polygon}
-                    fill={viewMode === 'risk' ? riskColor : isSelected ? '#ffffff' : prov.refColor}
-                    fillOpacity={
-                      viewMode === 'risk'
-                        ? isSelected
-                          ? 0.75
-                          : isHover
-                          ? 0.55
-                          : 0.35
-                        : isSelected
-                        ? 0.35
-                        : isHover
-                        ? 0.2
-                        : 0
-                    }
-                    stroke={
-                      isSelected
-                        ? '#ffffff'
-                        : isHover
-                        ? '#38bdf8'
-                        : viewMode === 'risk'
-                        ? riskColor
-                        : 'transparent'
-                    }
-                    strokeWidth={isSelected ? 3.5 : isHover ? 2.5 : 1}
-                    filter={isSelected ? 'url(#moz-glow)' : undefined}
-                    className="transition-all duration-150"
+                    fill="white"
+                    opacity={0.15}
+                    stroke="none"
+                    style={{ pointerEvents: 'none' }}
                   />
+                )}
+                {/* Label da província */}
+                {showLabels && (
+                  <text
+                    x={prov.labelPos[0]}
+                    y={prov.labelPos[1]}
+                    textAnchor="middle"
+                    fontSize={prov.id === 'Cidade de Maputo' ? '7' : prov.id === 'Província de Maputo' ? '8.5' : '10'}
+                    fontWeight="700"
+                    fill={isDark ? '#ffffff' : '#1e293b'}
+                    style={{
+                      pointerEvents: 'none',
+                      textShadow: '0 1px 3px rgba(0,0,0,0.8)',
+                      paintOrder: 'stroke',
+                    }}
+                    stroke={isDark ? '#0d1f38' : 'white'}
+                    strokeWidth="2.5"
+                    strokeLinejoin="round"
+                    paintOrder="stroke"
+                  >
+                    {prov.name}
+                  </text>
+                )}
+              </g>
+            )
+          })}
 
-                  {/* Pin / Marcador de Risco no Centro da Província */}
-                  <g transform={`translate(${prov.pinPos[0]}, ${prov.pinPos[1]})`}>
-                    {/* Anel de Pulso se seleccionado */}
-                    {isSelected && (
-                      <circle
-                        cx="0"
-                        cy="0"
-                        r="11"
-                        fill="none"
-                        stroke="#ffffff"
-                        strokeWidth="2"
-                        className="animate-ping opacity-75"
-                      />
-                    )}
-                    <circle
-                      cx="0"
-                      cy="0"
-                      r={isSelected ? 6 : isHover ? 5 : 3.5}
-                      fill={viewMode === 'risk' ? riskColor : '#ffffff'}
-                      stroke={isSelected ? '#ffffff' : '#0f172a'}
-                      strokeWidth={isSelected ? 2.5 : 1.5}
-                      className="transition-all duration-150 drop-shadow"
-                    />
-                  </g>
-
-                  {/* Nome da Província em modo interactivo extra */}
-                  {showLabels && isSelected && (
-                    <text
-                      x={prov.center[0]}
-                      y={prov.center[1] + 16}
-                      fill="#ffffff"
-                      fontSize="11"
-                      fontWeight="800"
-                      textAnchor="middle"
-                      className="pointer-events-none select-none"
-                      style={{
-                        textShadow:
-                          '0 2px 4px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.8)',
-                      }}
-                    >
-                      {prov.name}
-                    </text>
-                  )}
-                </g>
-              )
-            })}
-          </svg>
-        </div>
+          {/* Indicador de selecção */}
+          {selectedProvince && (() => {
+            const sel = PROVINCES_DATA.find((p) => p.id === selectedProvince)
+            if (!sel) return null
+            return (
+              <circle
+                cx={sel.labelPos[0]}
+                cy={sel.labelPos[1] - 16}
+                r="5"
+                fill="#ffffff"
+                stroke="#C6A45C"
+                strokeWidth="2"
+                className="animate-ping"
+                style={{ animationDuration: '1.5s' }}
+              />
+            )
+          })()}
+        </svg>
       </div>
 
-      {/* Tooltip Flutuante com Estatísticas e Risco */}
+      {/* Tooltip Flutuante */}
       {hovered && (
-        <div className="absolute bottom-12 left-4 bg-slate-900/95 text-white backdrop-blur-md px-3.5 py-2 rounded-xl border border-slate-700 text-xs shadow-2xl pointer-events-none z-30 min-w-[170px] animate-fade-in">
+        <div
+          className="absolute left-4 bottom-14 bg-slate-900/95 text-white backdrop-blur-md px-3 py-2 rounded-xl border border-slate-700 text-xs shadow-2xl pointer-events-none z-30 min-w-[160px]"
+          style={{ transition: 'opacity 0.15s' }}
+        >
           <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-1 mb-1">
             <span className="font-bold text-white text-[13px]">{hovered.name}</span>
             <span className="text-[10px] text-[#C6A45C] font-semibold">{hovered.region}</span>
@@ -350,48 +293,34 @@ export default function MozambiqueMap({
               <span className="text-slate-400">Capital:</span>
               <span className="font-medium text-slate-200">{hovered.capital}</span>
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-400">Nível de Risco:</span>
-              <span
-                className="font-bold flex items-center gap-1"
-                style={{ color: RISK_COLORS[hovered.risk] }}
-              >
+            {customRiskMap && customRiskMap[hovered.id] && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-400">Risco:</span>
                 <span
-                  className="w-2 h-2 rounded-full"
-                  style={{ backgroundColor: RISK_COLORS[hovered.risk] }}
-                ></span>
-                {hovered.risk} ({hovered.score})
-              </span>
-            </div>
+                  className="font-bold"
+                  style={{ color: RISK_COLORS[customRiskMap[hovered.id]] }}
+                >
+                  {customRiskMap[hovered.id]}
+                </span>
+              </div>
+            )}
           </div>
-          <div className="text-[9px] text-slate-400 mt-1.5 pt-1 border-t border-white/10 text-center">
-            Clique para filtrar dados no sistema
+          <div className="text-[9px] text-slate-400 mt-1 pt-1 border-t border-white/10 text-center">
+            Clique para filtrar dados
           </div>
         </div>
       )}
 
-      {/* Rodapé: Indicador de Província Seleccionada & Filtro */}
-      <div className="w-full flex items-center justify-between mt-2 pt-2 border-t border-white/10 text-xs z-20">
+      {/* Rodapé */}
+      <div className="w-full flex items-center justify-between mt-1 pt-1 border-t border-white/10 text-[10px] px-1">
         {selectedProvince ? (
-          <div className="flex items-center gap-2">
-            <span className="text-slate-400 text-[11px]">Província Seleccionada:</span>
-            <span className="font-bold text-[#C6A45C] bg-[#C6A45C]/15 px-2.5 py-0.5 rounded-md border border-[#C6A45C]/40 text-[11px]">
-              {selectedProvince}
-            </span>
-            <button
-              onClick={() => onSelectProvince(null)}
-              className="text-[11px] text-slate-400 hover:text-white underline cursor-pointer ml-1"
-            >
-              Limpar filtro
-            </button>
-          </div>
+          <span className="font-bold text-[#C6A45C]">▶ {selectedProvince}</span>
         ) : (
-          <span className="text-slate-400 text-[10px]">
-            Selecione uma província no mapa para filtrar os registos do sistema.
+          <span className={isDark ? 'text-slate-500' : 'text-slate-400'}>
+            Clique numa província para filtrar
           </span>
         )}
-
-        <div className="text-[10px] text-slate-400">11 Províncias • República de Moçambique</div>
+        <span className={isDark ? 'text-slate-500' : 'text-slate-400'}>11 Províncias · Moçambique</span>
       </div>
     </div>
   )
