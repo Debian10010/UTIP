@@ -23,6 +23,18 @@ import {
   CRIMINAL_REQUIRED_PRODUCTS,
   CRIMINAL_RECORD_STATES,
   OPERATIONAL_CATEGORIES,
+  OPERATIONAL_PERIODICITIES,
+  OPERATIONAL_INCIDENCE_AREAS,
+  OPERATIONAL_TRENDS,
+  OPERATIONAL_VERIFICATION_STATES,
+  OPERATIONAL_COORDINATION_LEVELS,
+  OPERATIONAL_AVAILABLE_RESOURCES,
+  OPERATIONAL_CONSTRAINTS,
+  OPERATIONAL_COMMUNITY_IMPACTS,
+  OPERATIONAL_PRIORITIES,
+  OPERATIONAL_RESPONSE_STATES,
+  OPERATIONAL_RECORD_STATES,
+  OPERATIONAL_REQUIRED_PRODUCTS,
   DIGITAL_CATEGORIES,
   EXECUTION_STATES,
   IMPACT_LEVELS,
@@ -97,21 +109,50 @@ const criminalSchema = z.object({
 })
 
 const operationalSchema = z.object({
-  code: z.string().min(2, 'Código obrigatório'),
-  title: z.string().min(3, 'Título obrigatório'),
-  description: z.string().min(5, 'Descrição obrigatória'),
-  unit: z.string().min(2, 'Unidade obrigatória'),
+  // Grupo A — Identificação
+  code: z.string().min(2, 'ID obrigatório'),
+  referencePeriod: z.string().min(2, 'Período obrigatório'),
   province: z.string().min(1, 'Província obrigatória'),
-  period: z.string().min(4, 'Período obrigatório'),
-  startDate: z.string().min(4, 'Data de início obrigatória'),
-  deadline: z.string().min(4, 'Prazo obrigatório'),
-  executionState: z.string().min(1, 'Estado de execução obrigatório'),
-  completionPct: z.coerce.number().min(0).max(100, 'Percentagem de 0 a 100'),
-  resources: z.string().optional(),
-  constraints: z.string().optional(),
-  corrective: z.string().optional(),
-  responsible: z.string().min(2, 'Responsável obrigatório'),
-  status: z.string().min(1, 'Estado obrigatório'),
+  district: z.string().default('Área provincial agregada'),
+  reportingUnit: z.string().min(2, 'Unidade reportante obrigatória'),
+  registrationDate: z.string().min(4, 'Data do registo obrigatória'),
+
+  // Grupo B — Actividades e execução
+  category: z.string().min(1, 'Categoria obrigatória'),
+  activityType: z.string().optional(),
+  incidenceArea: z.string().default('Mista'),
+  plannedActivities: z.coerce.number().min(0, 'Deve ser >= 0'),
+  realizedActivities: z.coerce.number().min(0, 'Deve ser >= 0'),
+  executionRate: z.coerce.number().optional(),
+
+  // Grupo C — Ocorrências e tendências
+  occurrences: z.coerce.number().min(0, 'Deve ser >= 0'),
+  previousOccurrences: z.coerce.number().min(0, 'Deve ser >= 0').optional(),
+  variationPct: z.coerce.number().optional(),
+  trend: z.string().default('Estável'),
+  verificationStatus: z.string().default('Verificado'),
+
+  // Grupo D — Coordenação e recursos
+  interinstitutionalCoordination: z.string().default('Adequada'),
+  availableResources: z.string().default('Adequados'),
+  constraints: z.string().default('Sem constrangimento reportado'),
+
+  // Grupo E — Impacto e resposta institucional
+  serviceCommunityImpact: z.string().default('Moderado'),
+  priorityLevel: z.string().default('Média'),
+  relevantAlertsSummary: z.string().optional(),
+  institutionalResponse: z.string().optional(),
+  responseStatus: z.string().default('Em curso'),
+
+  // Grupo F — Fontes, análise e controlo
+  authorizedSource: z.string().min(2, 'Fonte autorizada obrigatória'),
+  analyticalConfidence: z.string().default('Alta'),
+  informationGaps: z.string().optional(),
+  requiredProduct: z.string().default('Relatório de situação'),
+  recommendation: z.string().optional(),
+  status: z.string().default('Validado'),
+  validatedBy: z.string().optional(),
+  nextReviewDate: z.string().optional(),
   notes: z.string().optional(),
 })
 
@@ -196,22 +237,45 @@ export default function RecordModal({
         }
       case 'operational':
         return {
-          code: `MOD3-${Date.now().toString().slice(-4)}`,
-          title: '',
-          description: '',
-          unit: 'Comando Provincial',
+          code: `UTIP-OP-${Date.now().toString().slice(-4)}`,
+          referencePeriod: 'Outubro 2026',
           province: 'Cidade de Maputo',
-          period: currentMonth,
-          startDate: today,
-          deadline: today,
-          executionState: 'Em curso',
-          completionPct: 10,
-          resources: 'Efectivos e meios disponíveis',
-          constraints: '',
-          corrective: '',
-          responsible: 'Comandante Operacional',
-          status: 'Em validação',
-          notes: '',
+          district: 'Área provincial agregada',
+          reportingUnit: 'Unidade Provincial de Inteligência Operacional',
+          registrationDate: today,
+
+          category: OPERATIONAL_CATEGORIES[0] || 'Planeamento e coordenação',
+          activityType: 'Actividade agregada de patrulhamento e prevenção',
+          incidenceArea: 'Mista',
+          plannedActivities: 20,
+          realizedActivities: 18,
+          executionRate: 90,
+
+          occurrences: 12,
+          previousOccurrences: 10,
+          variationPct: 20,
+          trend: 'Estável',
+          verificationStatus: 'Verificado',
+
+          interinstitutionalCoordination: 'Adequada',
+          availableResources: 'Adequados',
+          constraints: 'Sem constrangimento reportado',
+
+          serviceCommunityImpact: 'Moderado',
+          priorityLevel: 'Média',
+          relevantAlertsSummary: 'Sem incidentes críticos registados no período.',
+          institutionalResponse: 'Reforço operacional e coordenação contínua.',
+          responseStatus: 'Em curso',
+
+          authorizedSource: 'Relatório Operacional Integrado',
+          analyticalConfidence: 'Alta',
+          informationGaps: 'Nenhuma lacuna crítica identificada.',
+          requiredProduct: 'Relatório de situação',
+          recommendation: 'Manter o dispositivo e monitorar pontos críticos.',
+          status: 'Validado',
+          validatedBy: 'Comandante de Operações',
+          nextReviewDate: today,
+          notes: 'SIMULAÇÃO DIDÁCTICA — sem dados tácticos ou individuais.',
         }
       case 'digital':
         return {
@@ -890,93 +954,298 @@ export default function RecordModal({
           {/* MÓDULO 3: INTELIGÊNCIA OPERACIONAL E TERRITORIAL */}
           {module === 'operational' && (
             <>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Código da Actividade</label>
-                  <input {...register('code')} className="w-full px-3 py-1.5 border rounded-lg text-sm font-mono bg-slate-50" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Província</label>
-                  <select {...register('province')} className="w-full px-3 py-1.5 border rounded-lg text-sm">
-                    {PROVINCES.map((p) => (
-                      <option key={p} value={p}>{p}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Unidade Responsável</label>
-                  <input {...register('unit')} className="w-full px-3 py-1.5 border rounded-lg text-sm" />
+              {/* Aviso de Segurança Institucional */}
+              <div className="bg-amber-950/40 border border-amber-500/40 rounded-xl p-3 flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+                <div className="text-xs text-amber-200/90 leading-relaxed">
+                  <span className="font-bold text-amber-300">AVISO DE SEGURANÇA E PROTECÇÃO DE DADOS (MÓDULO 3):</span>
+                  {' '}Registar apenas dados agregados e validados. <strong className="text-white">NÃO INSERIR</strong> nomes de agentes, informadores ou suspeitos, coordenadas exactas, itinerários, horários operacionais, planos tácticos ou informação operacional classificada.
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Título da Actividade</label>
-                <input {...register('title')} placeholder="Ex: Patrulhamento reforçado — Zona Centro" className="w-full px-3 py-1.5 border rounded-lg text-sm" />
-                {errors.title && <p className="text-xs text-red-500">{errors.title.message}</p>}
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Descrição</label>
-                <textarea {...register('description')} rows={2} className="w-full px-3 py-1.5 border rounded-lg text-sm" />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Data Início</label>
-                  <input type="date" {...register('startDate')} className="w-full px-3 py-1.5 border rounded-lg text-sm" />
+              {/* GRUPO A — IDENTIFICAÇÃO */}
+              <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60 space-y-3">
+                <div className="flex items-center gap-2 border-b border-slate-700/80 pb-2">
+                  <div className="w-2 h-2 rounded-full bg-[#1890FF]" />
+                  <h4 className="text-sm font-bold text-[#1890FF] uppercase tracking-wider">Grupo A — Identificação</h4>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Prazo / Término</label>
-                  <input type="date" {...register('deadline')} className="w-full px-3 py-1.5 border rounded-lg text-sm" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Estado Execução</label>
-                  <select {...register('executionState')} className="w-full px-3 py-1.5 border rounded-lg text-sm">
-                    {EXECUTION_STATES.map((s) => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">% Conclusão</label>
-                  <input type="number" min="0" max="100" {...register('completionPct')} className="w-full px-3 py-1.5 border rounded-lg text-sm font-bold" />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Recursos Administrativos / Meios</label>
-                  <input {...register('resources')} placeholder="Efectivos, viaturas, rádio..." className="w-full px-3 py-1.5 border rounded-lg text-sm" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Constrangimentos</label>
-                  <input {...register('constraints')} placeholder="Limitações logísticas, meteorologia..." className="w-full px-3 py-1.5 border rounded-lg text-sm" />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">1. ID do Registo *</label>
+                    <input {...register('code')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white font-mono" />
+                    {errors.code && <p className="text-xs text-red-400 mt-1">{errors.code.message}</p>}
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">2. Período de Referência *</label>
+                    <input {...register('referencePeriod')} placeholder="Ex: Outubro 2026" className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">3. Província *</label>
+                    <select {...register('province')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {PROVINCES.map((p) => (
+                        <option key={p} value={p}>{p}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">4. Distrito / Área Agregada</label>
+                    <input {...register('district')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">5. Unidade / Serviço Reportante *</label>
+                    <input {...register('reportingUnit')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">6. Data do Registo *</label>
+                    <input type="date" {...register('registrationDate')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Medidas Correctivas</label>
-                <input {...register('corrective')} placeholder="Acções correctivas aplicadas..." className="w-full px-3 py-1.5 border rounded-lg text-sm" />
+              {/* GRUPO B — ACTIVIDADES E EXECUÇÃO */}
+              <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60 space-y-3">
+                <div className="flex items-center gap-2 border-b border-slate-700/80 pb-2">
+                  <div className="w-2 h-2 rounded-full bg-emerald-400" />
+                  <h4 className="text-sm font-bold text-emerald-400 uppercase tracking-wider">Grupo B — Actividades e Execução</h4>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="md:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">7. Categoria Operacional *</label>
+                    <select {...register('category')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {OPERATIONAL_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">9. Área de Incidência (Geral)</label>
+                    <select {...register('incidenceArea')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {OPERATIONAL_INCIDENCE_AREAS.map((a) => (
+                        <option key={a} value={a}>{a}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="md:col-span-3">
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">8. Tipo de Actividade (Agregada)</label>
+                    <input {...register('activityType')} placeholder="Ex: Patrulhamento preventivo e visibilidade policial em áreas prioritárias" className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">10. N.º Actividades Planeadas</label>
+                    <input type="number" min="0" {...register('plannedActivities', {
+                      onChange: (e) => {
+                        const planned = Number(e.target.value) || 0;
+                        const real = Number(watch('realizedActivities')) || 0;
+                        const rate = planned > 0 ? Number(((real / planned) * 100).toFixed(1)) : 0;
+                        setValue('executionRate', rate);
+                      }
+                    })} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white font-bold" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">11. N.º Actividades Realizadas</label>
+                    <input type="number" min="0" {...register('realizedActivities', {
+                      onChange: (e) => {
+                        const real = Number(e.target.value) || 0;
+                        const planned = Number(watch('plannedActivities')) || 0;
+                        const rate = planned > 0 ? Number(((real / planned) * 100).toFixed(1)) : 0;
+                        setValue('executionRate', rate);
+                      }
+                    })} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white font-bold" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">12. Taxa de Execução (%) [Auto]</label>
+                    <input type="number" step="0.1" readOnly {...register('executionRate')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900/50 text-emerald-400 font-mono font-bold" />
+                  </div>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Responsável</label>
-                  <input {...register('responsible')} className="w-full px-3 py-1.5 border rounded-lg text-sm" />
+              {/* GRUPO C — OCORRÊNCIAS E TENDÊNCIAS */}
+              <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60 space-y-3">
+                <div className="flex items-center gap-2 border-b border-slate-700/80 pb-2">
+                  <div className="w-2 h-2 rounded-full bg-amber-400" />
+                  <h4 className="text-sm font-bold text-amber-400 uppercase tracking-wider">Grupo C — Ocorrências e Tendências</h4>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Estado de Validação</label>
-                  <select {...register('status')} className="w-full px-3 py-1.5 border rounded-lg text-sm">
-                    {VALIDATION_STATES.map((s) => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
-                  </select>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">13. N.º Ocorrências Actuais</label>
+                    <input type="number" min="0" {...register('occurrences', {
+                      onChange: (e) => {
+                        const cur = Number(e.target.value) || 0;
+                        const prev = Number(watch('previousOccurrences')) || 0;
+                        const calc = prev > 0 ? Number((((cur - prev) / prev) * 100).toFixed(1)) : 0;
+                        setValue('variationPct', calc);
+                      }
+                    })} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white font-bold" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">14. N.º Ocorrências Período Anterior</label>
+                    <input type="number" min="0" {...register('previousOccurrences', {
+                      onChange: (e) => {
+                        const prev = Number(e.target.value) || 0;
+                        const cur = Number(watch('occurrences')) || 0;
+                        const calc = prev > 0 ? Number((((cur - prev) / prev) * 100).toFixed(1)) : 0;
+                        setValue('variationPct', calc);
+                      }
+                    })} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">15. Variação (%) [Auto]</label>
+                    <input type="number" step="0.1" readOnly {...register('variationPct')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900/50 text-[#C6A45C] font-mono font-bold" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">16. Tendência Observada</label>
+                    <select {...register('trend')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {OPERATIONAL_TRENDS.map((t) => (
+                        <option key={t} value={t}>{t}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">17. Estado de Verificação</label>
+                    <select {...register('verificationStatus')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {OPERATIONAL_VERIFICATION_STATES.map((v) => (
+                        <option key={v} value={v}>{v}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* GRUPO D — COORDENAÇÃO E RECURSOS */}
+              <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60 space-y-3">
+                <div className="flex items-center gap-2 border-b border-slate-700/80 pb-2">
+                  <div className="w-2 h-2 rounded-full bg-blue-400" />
+                  <h4 className="text-sm font-bold text-blue-400 uppercase tracking-wider">Grupo D — Coordenação e Recursos</h4>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">18. Coordenação Interinstitucional</label>
+                    <select {...register('interinstitutionalCoordination')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {OPERATIONAL_COORDINATION_LEVELS.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">19. Recursos Disponíveis (Nível Geral)</label>
+                    <select {...register('availableResources')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {OPERATIONAL_AVAILABLE_RESOURCES.map((r) => (
+                        <option key={r} value={r}>{r}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">20. Constrangimentos (Categoria Geral)</label>
+                    <select {...register('constraints')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {OPERATIONAL_CONSTRAINTS.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* GRUPO E — IMPACTO E RESPOSTA INSTITUCIONAL */}
+              <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60 space-y-3">
+                <div className="flex items-center gap-2 border-b border-slate-700/80 pb-2">
+                  <div className="w-2 h-2 rounded-full bg-rose-400" />
+                  <h4 className="text-sm font-bold text-rose-400 uppercase tracking-wider">Grupo E — Impacto e Resposta Institucional</h4>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">21. Impacto no Serviço/Comunidade</label>
+                    <select {...register('serviceCommunityImpact')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {OPERATIONAL_COMMUNITY_IMPACTS.map((i) => (
+                        <option key={i} value={i}>{i}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">22. Nível de Prioridade</label>
+                    <select {...register('priorityLevel')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {OPERATIONAL_PRIORITIES.map((p) => (
+                        <option key={p} value={p}>{p}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">25. Estado da Resposta</label>
+                    <select {...register('responseStatus')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {OPERATIONAL_RESPONSE_STATES.map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="md:col-span-3">
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">23. Alertas / Incidentes Relevantes (Resumo Não Sensível)</label>
+                    <input {...register('relevantAlertsSummary')} placeholder="Ex: Sem incidentes críticos registados; necessidade de reforço em pontos focais" className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                  <div className="md:col-span-3">
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">24. Encaminhamento / Resposta Institucional</label>
+                    <input {...register('institutionalResponse')} placeholder="Ex: Reforço dos dispositivos móveis e coordenação com entidades locais" className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                </div>
+              </div>
+
+              {/* GRUPO F — FONTES, ANÁLISE E CONTROLO */}
+              <div className="bg-slate-900/60 p-4 rounded-xl border border-slate-700/60 space-y-3">
+                <div className="flex items-center gap-2 border-b border-slate-700/80 pb-2">
+                  <div className="w-2 h-2 rounded-full bg-[#C6A45C]" />
+                  <h4 className="text-sm font-bold text-[#C6A45C] uppercase tracking-wider">Grupo F — Fontes, Análise e Controlo</h4>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">26. Referência da Fonte Autorizada *</label>
+                    <input {...register('authorizedSource')} placeholder="Ex: Relatório Mensal de Operações" className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">27. Grau de Confiança Analítica</label>
+                    <select {...register('analyticalConfidence')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {['Alta', 'Média', 'Baixa', 'Não avaliada'].map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">29. Produto de Inteligência Pretendido</label>
+                    <select {...register('requiredProduct')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {OPERATIONAL_REQUIRED_PRODUCTS.map((p) => (
+                        <option key={p} value={p}>{p}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="md:col-span-3">
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">28. Lacunas de Informação</label>
+                    <input {...register('informationGaps')} placeholder="Ex: Desagregação temporal pendente de consolidação" className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                  <div className="md:col-span-3">
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">30. Recomendação / Medida Proposta</label>
+                    <input {...register('recommendation')} placeholder="Ex: Manter patrulhamento e consolidar partilha interinstitucional" className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">31. Estado do Registo</label>
+                    <select {...register('status')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white font-bold text-emerald-400">
+                      {OPERATIONAL_RECORD_STATES.map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">32. Responsável pela Validação</label>
+                    <input {...register('validatedBy')} placeholder="Ex: Comandante de Operações" className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">33. Data da Próxima Revisão</label>
+                    <input type="date" {...register('nextReviewDate')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                  <div className="md:col-span-3">
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">34. Observações (Não Inserir Detalhes Tácticos)</label>
+                    <textarea rows={2} {...register('notes')} placeholder="Ex: SIMULAÇÃO DIDÁCTICA — sem dados operacionais reais ou detalhes tácticos." className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
                 </div>
               </div>
             </>
           )}
 
-          {/* MÓDULO 4: DIGITAL, DADOS E IA */}
           {module === 'digital' && (
             <>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

@@ -143,7 +143,7 @@ export async function ingestAllExcelFiles(rootDir = process.cwd()) {
     }
   }
 
-  // 3. MÓDULO 3: INTELIGÊNCIA OPERACIONAL E TERRITORIAL
+  // 3. MÓDULO 3: INTELIGÊNCIA OPERACIONAL E TERRITORIAL (34 Campos Oficiais)
   const fileMod3 = path.join(rootDir, 'UTIP_Modulo_3_Questionario_Simulado_Mocambique.xlsx')
   if (fs.existsSync(fileMod3)) {
     try {
@@ -163,35 +163,68 @@ export async function ingestAllExcelFiles(rootDir = process.cwd()) {
           if (h) row[String(h).trim()] = rowArr[i]
         })
 
-        const code = row['ID do Registo'] || `MOD3-2026-${String(index + 1).padStart(3, '0')}`
+        const code = row['ID do Registo'] || `UTIP-OP-${String(index + 1).padStart(4, '0')}`
         const prov = row['Província'] || 'Nacional'
-        const actType = row['Tipo de Actividade'] || row['Tipo de Actividade Operacional'] || 'Patrulhamento ostensivo'
-        const execState = row['Estado da Operação'] || row['Estado de Execução'] || (index % 4 === 0 ? 'Em curso' : 'Realizada')
+        const planned = Number(row['N.º de Actividades Planeadas']) || 0
+        const realized = Number(row['N.º de Actividades Realizadas']) || 0
+        const execRate = planned > 0 ? Number(((realized / planned) * 100).toFixed(1)) : (Number(row['Taxa de Execução (%)']) || 0)
+        
+        const occ = Number(row['N.º de Ocorrências Operacionais Registadas']) || 0
+        const prevOcc = Number(row['N.º de Ocorrências no Período Anterior']) || 0
+        const varPct = prevOcc > 0 ? Number((((occ - prevOcc) / prevOcc) * 100).toFixed(1)) : 0
+
+        // Parse date helper
+        const parseDate = (d) => {
+          if (!d) return '2026-10-31'
+          if (typeof d === 'number') {
+            const date = new Date(Math.round((d - 25569) * 86400 * 1000))
+            return date.toISOString().split('T')[0]
+          }
+          return String(d)
+        }
 
         await OperationalRecord.findOneAndUpdate(
           { code },
           {
             code,
-            referencePeriod: '2026-09',
+            referencePeriod: row['Período de Referência'] || 'Outubro 2026',
             province: prov,
             district: row['Distrito/Área Agregada'] || 'Área provincial agregada',
-            title: row['Designação da Operação'] || `${actType} — ${prov}`,
-            unit: row['Unidade/Serviço Reportante'] || 'Comando de Operações PRM',
-            activityType: actType,
-            executionState: execState,
-            completionPct: execState === 'Realizada' ? 100 : execState === 'Em curso' ? 65 : 0,
-            deployedPersonnel: Number(row['Efectivo Empregue']) || (30 + (index * 7) % 80),
-            vehiclesUsed: Number(row['Meios Auto/Mobilidade']) || (4 + (index * 2) % 12),
-            criticalIncidents: Number(row['Incidentes Críticos']) || 0,
-            territorialCoveragePct: Number(row['Cobertura Territorial (%)']) || (70 + (index * 3) % 25),
-            resultsSummary: row['Resumo dos Resultados'] || 'Cumprimento das metas de patrulhamento e prevenção criminal.',
-            logisticalConstraints: row['Constrangimentos Logísticos'] || 'Disponibilidade de combustível e meios de transmissão rádio.',
-            jointOperation: Boolean(row['Operação Conjunta']),
-            jointEntities: row['Forças/Entidades Cooperantes'] || 'PRM + Guarda Costeira + FADM',
-            status: 'Validado',
+            reportingUnit: row['Unidade/Serviço Reportante'] || 'Unidade Provincial de Inteligência Operacional',
+            registrationDate: parseDate(row['Data do Registo']),
+
+            category: row['Categoria Operacional'] || 'Patrulhamento e vigilância territorial',
+            activityType: row['Tipo de Actividade (agregada)'] || 'Patrulhamento preventivo e visibilidade policial',
+            incidenceArea: row['Área de Incidência (geral)'] || 'Mista',
+            plannedActivities: planned,
+            realizedActivities: realized,
+            executionRate: execRate,
+
+            occurrences: occ,
+            previousOccurrences: prevOcc,
+            variationPct: varPct,
+            trend: row['Tendência Observada'] || 'Estável',
+            verificationStatus: row['Estado de Verificação'] || 'Verificado',
+
+            interinstitutionalCoordination: row['Coordenação Interinstitucional'] || 'Adequada',
+            availableResources: row['Recursos Disponíveis (nível geral)'] || 'Adequados',
+            constraints: row['Constrangimentos (categoria geral)'] || 'Nenhum relevante',
+
+            serviceCommunityImpact: row['Impacto no Serviço/Comunidade'] || 'Moderado',
+            priorityLevel: row['Nível de Prioridade'] || 'Média',
+            relevantAlertsSummary: row['Alertas/Incidentes Relevantes (resumo não sensível)'] || 'Sem incidentes críticos registados no período.',
+            institutionalResponse: row['Encaminhamento/Resposta Institucional'] || 'Reforço operacional e coordenação contínua.',
+            responseStatus: row['Estado da Resposta'] || 'Em curso',
+
+            authorizedSource: row['Referência da Fonte Autorizada'] || 'Relatório de Operações Integradas',
+            analyticalConfidence: row['Grau de Confiança Analítica'] || 'Alta',
+            informationGaps: row['Lacunas de Informação'] || 'Nenhuma lacuna crítica identificada.',
+            requiredProduct: row['Produto de Inteligência Pretendido'] || 'Relatório de Situação',
+            recommendation: row['Recomendação/Medida Proposta'] || 'Manter o dispositivo e monitorar pontos críticos.',
+            status: row['Estado do Registo'] || 'Validado',
             validatedBy: row['Responsável pela Validação'] || 'Comandante de Operações',
-            responsible: 'Comandante Provincial',
-            notes: row['Observações'] || '',
+            nextReviewDate: parseDate(row['Data da Próxima Revisão']),
+            notes: row['Observações'] || 'Dados agregados para inteligência operacional e territorial.',
             simulated: true,
           },
           { upsert: true, new: true }

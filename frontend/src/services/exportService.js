@@ -180,28 +180,38 @@ export function exportCriminalPDF(records, period) {
 
 export function exportOperationalPDF(records, period) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
-  let y = pdfHeader(doc, 'Relatório — Módulo 3: Inteligência Operacional e Territorial', 'Execução de actividades e cobertura territorial', period)
+  let y = pdfHeader(doc, 'Relatório — Módulo 3: Inteligência Operacional e Territorial', 'Execução de actividades, coordenação e cobertura territorial', period)
 
-  const done = records.filter((r) => r.executionState === 'Concluída').length
-  const inProgress = records.filter((r) => r.executionState === 'Em curso').length
-  const delayed = records.filter((r) => r.executionState === 'Atrasada').length
-  const execRate = records.length ? Math.round((done / records.length) * 100) : 0
+  const planned = records.reduce((s, r) => s + (Number(r.plannedActivities) || 0), 0)
+  const realized = records.reduce((s, r) => s + (Number(r.realizedActivities) || 0), 0)
+  const occ = records.reduce((s, r) => s + (Number(r.occurrences) || 0), 0)
+  const execRate = planned > 0 ? ((realized / planned) * 100).toFixed(1) + '%' : '0%'
 
-  y = pdfSection(doc, y, '1. Indicadores de execução')
+  y = pdfSection(doc, y, '1. Indicadores operacionais consolidados')
   y = pdfKpi(doc, y, [
-    { label: 'Planeadas', value: records.length },
-    { label: 'Concluídas', value: done },
-    { label: 'Em curso', value: inProgress },
-    { label: 'Taxa de execução', value: execRate + '%' },
+    { label: 'Registos', value: records.length },
+    { label: 'Act. Planeadas', value: planned.toLocaleString('pt-PT') },
+    { label: 'Act. Realizadas', value: realized.toLocaleString('pt-PT') },
+    { label: 'Taxa Execução', value: execRate },
   ])
 
-  y = pdfSection(doc, y, '2. Estado das actividades')
+  y = pdfSection(doc, y, '2. Actividades e ocorrências por província')
   autoTable(doc, {
     startY: y,
-    head: [['Código', 'Título', 'Província', 'Início', 'Prazo', 'Estado', '% Conclusão']],
-    body: records.map((r) => [r.code, r.title.slice(0, 35), r.province, r.startDate, r.deadline, r.executionState, r.completionPct + '%']),
-    styles: { fontSize: 7.5, cellPadding: 2 },
-    headStyles: { fillColor: [33, 134, 91], textColor: WHITE, fontStyle: 'bold' },
+    head: [['ID', 'Província', 'Categoria', 'Planeadas', 'Realizadas', 'Taxa (%)', 'Ocorrências', 'Tendência', 'Estado']],
+    body: records.map((r) => [
+      r.code || '',
+      r.province || '',
+      (r.category || '').slice(0, 25),
+      r.plannedActivities ?? 0,
+      r.realizedActivities ?? 0,
+      (r.executionRate ?? 0) + '%',
+      r.occurrences ?? 0,
+      r.trend || 'Estável',
+      r.status || 'Validado'
+    ]),
+    styles: { fontSize: 7, cellPadding: 2 },
+    headStyles: { fillColor: [24, 144, 255], textColor: WHITE, fontStyle: 'bold' },
     alternateRowStyles: { fillColor: LIGHT },
     margin: { left: 14, right: 14 },
   })

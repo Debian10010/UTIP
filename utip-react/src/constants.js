@@ -154,7 +154,7 @@ export const PRIORITY_OPTIONS = ['Normal', 'Prioritária', 'Urgente', 'Baixa', '
 export const IMPACT_LEVELS = ['Baixo', 'Moderado', 'Médio', 'Alto', 'Crítico', 'Não avaliado']
 
 // Módulo 3
-export const OPERATIONAL_CATEGORIES = [
+export const OPERATIONAL_CATEGORIES_LEGACY = [
   'Patrulhamento',
   'Operação específica',
   'Posto de controlo',
@@ -283,4 +283,118 @@ export const CRIMINAL_RECORD_STATES = [
   'Em análise',
   'Validado',
   'Rejeitado',
+]
+
+
+// Módulo 3 — Inteligência Operacional e Territorial (Oficial UTIP)
+export const OPERATIONAL_PERIODICITIES = [
+  'Diário',
+  'Semanal',
+  'Mensal',
+  'Trimestral',
+]
+
+export const OPERATIONAL_CATEGORIES = [
+  'Planeamento e coordenação',
+  'Patrulhamento (registo agregado)',
+  'Gestão de ocorrências',
+  'Protecção comunitária',
+  'Coordenação de resposta',
+  'Gestão de recursos',
+  'Prevenção e sensibilização',
+  'Apoio interinstitucional',
+  'Outra categoria autorizada',
+]
+
+export const OPERATIONAL_INCIDENCE_AREAS = [
+  'Urbana',
+  'Periurbana',
+  'Rural',
+  'Mista',
+  'Não especificada',
+]
+
+export const OPERATIONAL_TRENDS = [
+  'Agravamento',
+  'Estável',
+  'Redução',
+  'Crescente',
+  'Decrescente',
+  'Não aplicável',
+]
+
+export const OPERATIONAL_VERIFICATION_STATES = [
+  'Não verificado',
+  'Em verificação',
+  'Verificado',
+  'Inconclusivo',
+]
+
+export const OPERATIONAL_COORDINATION_LEVELS = [
+  'Elevada',
+  'Moderada',
+  'Reduzida',
+  'Não avaliada',
+  'Parcialmente adequada',
+  'Adequados',
+]
+
+export const OPERATIONAL_AVAILABLE_RESOURCES = [
+  'Adequados',
+  'Parcialmente adequados',
+  'Insuficientes',
+  'Não avaliados',
+]
+
+export const OPERATIONAL_CONSTRAINTS = [
+  'Pessoal',
+  'Equipamento',
+  'Transporte',
+  'Comunicações',
+  'Formação',
+  'Coordenação',
+  'Logística',
+  'Outro constrangimento geral',
+  'Sem constrangimento reportado',
+]
+
+export const OPERATIONAL_COMMUNITY_IMPACTS = [
+  'Sem impacto identificado',
+  'Baixo',
+  'Moderado',
+  'Elevado',
+  'Não avaliado',
+]
+
+export const OPERATIONAL_PRIORITIES = [
+  'Crítica',
+  'Alta',
+  'Média',
+  'Baixa',
+]
+
+export const OPERATIONAL_RESPONSE_STATES = [
+  'Pendente',
+  'Em tratamento',
+  'Encaminhada',
+  'Concluída',
+  'Sem resposta registada',
+  'Não aplicável',
+]
+
+export const OPERATIONAL_RECORD_STATES = [
+  'Rascunho',
+  'Submetido',
+  'Em validação',
+  'Validado',
+  'Devolvido para correcção',
+]
+
+export const OPERATIONAL_REQUIRED_PRODUCTS = [
+  'Relatório de situação',
+  'Análise de tendências',
+  'Mapa temático agregado',
+  'Relatório de desempenho',
+  'Nota de alerta não sensível',
+  'Recomendação de gestão',
 ]

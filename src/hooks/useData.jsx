@@ -51,18 +51,19 @@ export function DataProvider({ children }) {
     let isMounted = true
     async function init() {
       try {
-        const initialized = await getSetting('demo-loaded-v5')
+        const initialized = await getSetting('demo-loaded-v6')
         if (!initialized) {
           try {
             await clearStore(STORES.strategic)
             await clearStore(STORES.criminal)
+            await clearStore(STORES.operational)
             await Promise.all([
               ...demoStrategic.map((r) => dbSave(STORES.strategic, r)),
               ...demoCriminal.map((r) => dbSave(STORES.criminal, r)),
               ...demoOperational.map((r) => dbSave(STORES.operational, r)),
               ...demoDigital.map((r) => dbSave(STORES.digital, r)),
             ])
-            await setSetting('demo-loaded-v5', true)
+            await setSetting('demo-loaded-v6', true)
           } catch (storageErr) {
             console.warn('IndexedDB write error, using memory fallback:', storageErr)
           }
@@ -144,7 +145,7 @@ export function DataProvider({ children }) {
         ...demoOperational.map((r) => dbSave(STORES.operational, r)),
         ...demoDigital.map((r) => dbSave(STORES.digital, r)),
       ])
-      await setSetting('demo-loaded-v5', true)
+      await setSetting('demo-loaded-v6', true)
       await loadAll()
       showToast('Dados de demonstração recarregados.')
     } catch (e) {
