@@ -146,7 +146,7 @@ function DetailModal({ record, onClose }) {
     { label: 'B — Caracterização Criminal', fields: [
       ['Categoria criminal', record.category], ['Subcategoria / descrição agregada', record.subcategory],
       ['Ocorrências registadas', record.occurrences], ['Ocorrências no período anterior', record.previousOccurrences],
-      ['Variação (%)', record.variationPct != null ? record.variationPct.toFixed(1) + '%' : 'N/C'],
+      ['Variação (%)', record.variationPct != null && !isNaN(Number(record.variationPct)) ? Number(record.variationPct).toFixed(1) + '%' : 'N/C'],
       ['Tendência', record.trend],
     ]},
     { label: 'C — Padrões Criminais', fields: [
@@ -543,7 +543,7 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
                   <div className={`mt-3 p-2 rounded-lg text-center border ${isPos ? 'border-red-500/40 bg-red-900/20' : 'border-green-500/40 bg-green-900/20'}`}>
                     <div className="text-[10px] text-slate-400">Variação percentual média das ocorrências</div>
                     <div className={`text-xl font-bold ${isPos ? 'text-red-400' : 'text-green-400'}`}>
-                      {isPos ? '+' : ''}{avgVar.toFixed(1)}%
+                      {isPos ? '+' : ''}{!isNaN(Number(avgVar)) ? Number(avgVar).toFixed(1) : '0.0'}%
                     </div>
                     <div className="text-[10px] text-slate-400">vs. período anterior</div>
                   </div>
@@ -556,8 +556,7 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
               <div className="space-y-1.5 max-h-[380px] overflow-y-auto pr-1">
                 {provinceData.map(p => {
                   const trend = filtered.filter(r => r.province === p.name).map(r => r.trend)
-                  const dominantTrend = trend.reduce((a, b, _, arr) =>
-                    arr.filter(v => v === a).length >= arr.filter(v => v === b).length ? a : b, trend[0])
+                  const dominantTrend = trend.length > 0 ? trend.reduce((a, b, _, arr) => arr.filter(v => v === a).length >= arr.filter(v => v === b).length ? a : b, trend[0]) : 'Estável'
                   return (
                     <div key={p.name}
                       onClick={() => { setMapProvince(p.name); setFilterProv(p.name) }}
@@ -826,7 +825,7 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
                       <td className="px-3 py-2 text-white font-bold text-center">{r.occurrences}</td>
                       <td className="px-3 py-2 text-slate-400 text-center">{r.previousOccurrences ?? '—'}</td>
                       <td className="px-3 py-2 text-center font-bold" style={{ color: (r.variationPct || 0) > 0 ? '#ef4444' : (r.variationPct || 0) < 0 ? '#10b981' : '#eab308' }}>
-                        {r.variationPct != null ? (r.variationPct > 0 ? '+' : '') + r.variationPct.toFixed(1) + '%' : 'N/C'}
+                        {r.variationPct != null && !isNaN(Number(r.variationPct)) ? (Number(r.variationPct) > 0 ? '+' : '') + Number(r.variationPct).toFixed(1) + '%' : 'N/C'}
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap"><TrendBadge trend={r.trend} /></td>
                       <td className="px-3 py-2 text-center text-slate-300">{r.casesForwarded}</td>

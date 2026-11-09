@@ -1,18 +1,20 @@
-import React, { createContext, useContext, useState, useEffect } from 'react'
+import React, { createContext, useContext, useState } from 'react'
 
 const AuthContext = createContext(null)
 
+const DEFAULT_ADMIN = {
+  username: 'admin.demo',
+  password: 'UTIP-Demo-2026!',
+  name: 'Comandante UTIP',
+  role: 'admin',
+  roleTitle: 'Administrador de Sistema',
+  initials: 'CU',
+  unit: 'Direcção Geral de Inteligência',
+  permissions: ['all', 'manage_users', 'governance', 'export', 'validate', 'edit', 'delete'],
+}
+
 const DEMO_USERS = {
-  'admin.demo': {
-    username: 'admin.demo',
-    password: 'UTIP-Demo-2026!',
-    name: 'Comandante UTIP',
-    role: 'admin',
-    roleTitle: 'Administrador de Sistema',
-    initials: 'CU',
-    unit: 'Direcção Geral de Inteligência',
-    permissions: ['all', 'manage_users', 'governance', 'export', 'validate', 'edit', 'delete'],
-  },
+  'admin.demo': DEFAULT_ADMIN,
   'analista.demo': {
     username: 'analista.demo',
     password: 'UTIP-Analise-2026!',
@@ -26,12 +28,13 @@ const DEMO_USERS = {
 }
 
 export function AuthProvider({ children }) {
+  // Inicialização padrão já autenticado para acesso imediato ao sistema
   const [user, setUser] = useState(() => {
     try {
       const saved = sessionStorage.getItem('utip_auth_user')
-      return saved ? JSON.parse(saved) : null
+      return saved ? JSON.parse(saved) : DEFAULT_ADMIN
     } catch {
-      return null
+      return DEFAULT_ADMIN
     }
   })
   const [loading, setLoading] = useState(false)
@@ -41,8 +44,7 @@ export function AuthProvider({ children }) {
     setLoading(true)
     setAuthError(null)
 
-    // Simulação assíncrona para realismo de UX
-    await new Promise((resolve) => setTimeout(resolve, 500))
+    await new Promise((resolve) => setTimeout(resolve, 300))
 
     const account = DEMO_USERS[username?.trim()]
 

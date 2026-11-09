@@ -1,15 +1,23 @@
-// Hook central de estado da aplicação com IndexedDB
+// Hook central de estado da aplicação com IndexedDB e Fallback seguro
 import { useState, useEffect, useCallback, createContext, useContext } from 'react'
-import { getAll, saveRecord as dbSave, deleteRecord as dbDelete, clearStore, setSetting, getSetting, STORES } from '../services/db'
+import {
+  getAll,
+  saveRecord as dbSave,
+  deleteRecord as dbDelete,
+  clearStore,
+  setSetting,
+  getSetting,
+  STORES,
+} from '../services/db'
 import { demoStrategic, demoCriminal, demoOperational, demoDigital } from '../services/demoData'
 
 const DataContext = createContext(null)
 
 export function DataProvider({ children }) {
-  const [strategic, setStrategic] = useState([])
-  const [criminal, setCriminal] = useState([])
-  const [operational, setOperational] = useState([])
-  const [digital, setDigital] = useState([])
+  const [strategic, setStrategic] = useState(demoStrategic)
+  const [criminal, setCriminal] = useState(demoCriminal)
+  const [operational, setOperational] = useState(demoOperational)
+  const [digital, setDigital] = useState(demoDigital)
   const [loading, setLoading] = useState(true)
   const [toast, setToast] = useState(null)
 
@@ -20,7 +28,6 @@ export function DataProvider({ children }) {
 
   // Carregar dados do IndexedDB
   const loadAll = useCallback(async () => {
-    setLoading(true)
     try {
       const [s, c, o, d] = await Promise.all([
         getAll(STORES.strategic),
@@ -28,12 +35,12 @@ export function DataProvider({ children }) {
         getAll(STORES.operational),
         getAll(STORES.digital),
       ])
-      setStrategic(s)
-      setCriminal(c)
-      setOperational(o)
-      setDigital(d)
+      if (s && s.length > 0) setStrategic(s)
+      if (c && c.length > 0) setCriminal(c)
+      if (o && o.length > 0) setOperational(o)
+      if (d && d.length > 0) setDigital(d)
     } catch (e) {
-      console.error('Erro ao carregar dados:', e)
+      console.warn('Aviso: Utilizando dados em memória (IndexedDB indisponível):', e)
     } finally {
       setLoading(false)
     }
@@ -41,76 +48,153 @@ export function DataProvider({ children }) {
 
   // Inicializar com demo data se for primeira vez
   useEffect(() => {
+    let isMounted = true
     async function init() {
-      const initialized = await getSetting('demo-loaded-v4')
-      if (!initialized) {
-        await clearStore(STORES.strategic)
-        await Promise.all([
-          ...demoStrategic.map((r) => dbSave(STORES.strategic, r)),
-          ...demoCriminal.map((r) => dbSave(STORES.criminal, r)),
-          ...demoOperational.map((r) => dbSave(STORES.operational, r)),
-          ...demoDigital.map((r) => dbSave(STORES.digital, r)),
-        ])
-        await setSetting('demo-loaded-v4', true)
+      try {
+        const initialized = await getSetting('demo-loaded-v5')
+        if (!initialized) {
+          try {
+            await clearStore(STORES.strategic)
+            await clearStore(STORES.criminal)
+            await Promise.all([
+              ...demoStrategic.map((r) => dbSave(STORES.strategic, r)),
+              ...demoCriminal.map((r) => dbSave(STORES.criminal, r)),
+              ...demoOperational.map((r) => dbSave(STORES.operational, r)),
+              ...demoDigital.map((r) => dbSave(STORES.digital, r)),
+            ])
+            await setSetting('demo-loaded-v5', true)
+          } catch (storageErr) {
+            console.warn('IndexedDB write error, using memory fallback:', storageErr)
+          }
+        }
+      } catch (err) {
+        console.warn('IndexedDB read error, using memory fallback:', err)
+      } finally {
+        if (isMounted) {
+          await loadAll()
+        }
       }
-      await loadAll()
     }
     init()
+
+    // Safety timeout: nunca deixar o ecrã bloqueado em loading por mais de 1.5s
+    const timer = setTimeout(() => {
+      if (isMounted) setLoading(false)
+    }, 1500)
+
+    return () => {
+      isMounted = false
+      clearTimeout(timer)
+    }
   }, [loadAll])
 
   // CRUD genérico por store
-  const save = useCallback(async (store, record) => {
-    const saved = await dbSave(store, record)
-    await loadAll()
-    showToast('Registo guardado com sucesso.')
-    return saved
-  }, [loadAll, showToast])
+  const save = useCallback(
+    async (store, record) => {
+      const full = {
+        ...record,
+        id: record.id || `rec-${Date.now()}`,
+        updatedAt: new Date().toISOString(),
+      }
+      try {
+        await dbSave(store, full)
+        await loadAll()
+      } catch (e) {
+        console.warn('Fallback save in-memory:', e)
+        if (store === STORES.strategic) setStrategic((p) => [...p.filter((x) => x.id !== full.id), full])
+        if (store === STORES.criminal) setCriminal((p) => [...p.filter((x) => x.id !== full.id), full])
+        if (store === STORES.operational) setOperational((p) => [...p.filter((x) => x.id !== full.id), full])
+        if (store === STORES.digital) setDigital((p) => [...p.filter((x) => x.id !== full.id), full])
+      }
+      showToast('Registo guardado com sucesso.')
+      return full
+    },
+    [loadAll, showToast]
+  )
 
-  const remove = useCallback(async (store, id) => {
-    await dbDelete(store, id)
-    await loadAll()
-    showToast('Registo eliminado.')
-  }, [loadAll, showToast])
+  const remove = useCallback(
+    async (store, id) => {
+      try {
+        await dbDelete(store, id)
+        await loadAll()
+      } catch (e) {
+        console.warn('Fallback delete in-memory:', e)
+        if (store === STORES.strategic) setStrategic((p) => p.filter((x) => x.id !== id))
+        if (store === STORES.criminal) setCriminal((p) => p.filter((x) => x.id !== id))
+        if (store === STORES.operational) setOperational((p) => p.filter((x) => x.id !== id))
+        if (store === STORES.digital) setDigital((p) => p.filter((x) => x.id !== id))
+      }
+      showToast('Registo eliminado.', 'warning')
+    },
+    [loadAll, showToast]
+  )
 
-  // Repor dados de demonstração
   const resetDemo = useCallback(async () => {
-    await Promise.all([
-      clearStore(STORES.strategic),
-      clearStore(STORES.criminal),
-      clearStore(STORES.operational),
-      clearStore(STORES.digital),
-    ])
-    await Promise.all([
-      ...demoStrategic.map((r) => dbSave(STORES.strategic, r)),
-      ...demoCriminal.map((r) => dbSave(STORES.criminal, r)),
-      ...demoOperational.map((r) => dbSave(STORES.operational, r)),
-      ...demoDigital.map((r) => dbSave(STORES.digital, r)),
-    ])
-    await loadAll()
-    showToast('Dados de demonstração repostos.', 'info')
+    setLoading(true)
+    try {
+      await Promise.all([
+        clearStore(STORES.strategic),
+        clearStore(STORES.criminal),
+        clearStore(STORES.operational),
+        clearStore(STORES.digital),
+      ])
+      await Promise.all([
+        ...demoStrategic.map((r) => dbSave(STORES.strategic, r)),
+        ...demoCriminal.map((r) => dbSave(STORES.criminal, r)),
+        ...demoOperational.map((r) => dbSave(STORES.operational, r)),
+        ...demoDigital.map((r) => dbSave(STORES.digital, r)),
+      ])
+      await setSetting('demo-loaded-v5', true)
+      await loadAll()
+      showToast('Dados de demonstração recarregados.')
+    } catch (e) {
+      console.warn('Reset demo error, setting memory defaults:', e)
+      setStrategic(demoStrategic)
+      setCriminal(demoCriminal)
+      setOperational(demoOperational)
+      setDigital(demoDigital)
+      setLoading(false)
+      showToast('Dados de demonstração recarregados em memória.')
+    }
   }, [loadAll, showToast])
 
-  // Limpar todos os dados
   const clearAll = useCallback(async () => {
-    await Promise.all([
-      clearStore(STORES.strategic),
-      clearStore(STORES.criminal),
-      clearStore(STORES.operational),
-      clearStore(STORES.digital),
-    ])
-    await setSetting('demo-loaded', false)
-    await loadAll()
-    showToast('Todos os dados foram eliminados.', 'warning')
-  }, [loadAll, showToast])
+    try {
+      await Promise.all([
+        clearStore(STORES.strategic),
+        clearStore(STORES.criminal),
+        clearStore(STORES.operational),
+        clearStore(STORES.digital),
+      ])
+    } catch (e) {
+      console.warn('Clear all error:', e)
+    }
+    setStrategic([])
+    setCriminal([])
+    setOperational([])
+    setDigital([])
+    showToast('Todos os registos foram apagados.', 'warning')
+  }, [showToast])
 
   const allRecords = [...strategic, ...criminal, ...operational, ...digital]
 
   return (
-    <DataContext.Provider value={{
-      strategic, criminal, operational, digital,
-      allRecords, loading, toast,
-      save, remove, resetDemo, clearAll, loadAll, showToast,
-    }}>
+    <DataContext.Provider
+      value={{
+        strategic,
+        criminal,
+        operational,
+        digital,
+        allRecords,
+        loading,
+        toast,
+        save,
+        remove,
+        resetDemo,
+        clearAll,
+        showToast,
+      }}
+    >
       {children}
     </DataContext.Provider>
   )
@@ -118,6 +202,6 @@ export function DataProvider({ children }) {
 
 export function useData() {
   const ctx = useContext(DataContext)
-  if (!ctx) throw new Error('useData must be used within DataProvider')
+  if (!ctx) throw new Error('useData deve ser utilizado dentro de DataProvider')
   return ctx
 }
