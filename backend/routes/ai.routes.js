@@ -1,3 +1,4 @@
+import { askClaudeDigitalIntelligence } from '../services/claudeService.js'
 import express from 'express'
 import AIAnalysis from '../models/AIAnalysis.js'
 import RiskAssessment from '../models/RiskAssessment.js'
@@ -82,6 +83,17 @@ router.post('/chat', protect, async (req, res) => {
       author: 'Assistente IA — UTIP',
       timestamp: new Date().toISOString(),
     })
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message })
+  }
+})
+
+// POST /api/ai/module4-claude (Análise de Inteligência Digital com Claude AI)
+router.post('/module4-claude', async (req, res) => {
+  try {
+    const { prompt, context, analysisType } = req.body
+    const result = await askClaudeDigitalIntelligence({ prompt, context, analysisType })
+    res.json(result)
   } catch (err) {
     res.status(500).json({ success: false, error: err.message })
   }
