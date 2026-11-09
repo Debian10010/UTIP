@@ -398,3 +398,168 @@ export const OPERATIONAL_REQUIRED_PRODUCTS = [
   'Nota de alerta não sensível',
   'Recomendação de gestão',
 ]
+// ── MÓDULO 4 — INTELIGÊNCIA DIGITAL, DADOS E IA (OFICIAL UTIP) ──────────────
+
+export const DIGITAL_DOMAINS = [
+  'Sistemas de informação',
+  'Dados e qualidade',
+  'Cibersegurança (registo agregado)',
+  'Inteligência Artificial e automação',
+  'Infraestrutura digital',
+  'Privacidade e protecção de dados',
+  'Interoperabilidade',
+  'Continuidade de serviço',
+  'Literacia e formação digital',
+]
+
+export const DIGITAL_RECORD_CATEGORIES = [
+  'Incidente',
+  'Indicador de desempenho',
+  'Avaliação de sistema',
+  'Avaliação de dados',
+  'Avaliação de IA',
+  'Necessidade de apoio',
+  'Risco identificado',
+  'Melhoria proposta',
+]
+
+export const DIGITAL_SYSTEM_STATES = [
+  'Operacional',
+  'Degradado',
+  'Indisponível',
+  'Em manutenção',
+  'Não avaliado',
+  'Não aplicável',
+]
+
+export const DIGITAL_IMPACT_LEVELS = [
+  'Baixo',
+  'Moderado',
+  'Elevado',
+  'Crítico',
+  'Não avaliado',
+]
+
+export const DIGITAL_VERIFICATION_STATES = [
+  'Não verificado',
+  'Em verificação',
+  'Verificado',
+  'Inconclusivo',
+]
+
+export const DIGITAL_RISK_CATEGORIES = [
+  'Baixo',
+  'Moderado',
+  'Elevado',
+  'Crítico',
+  'Não avaliado',
+]
+
+export const DIGITAL_PRIORITIES = [
+  'Crítica',
+  'Alta',
+  'Média',
+  'Baixa',
+]
+
+export const DIGITAL_RESPONSE_MEASURES = [
+  'Actualização/patch autorizado',
+  'Recuperação/restauro',
+  'Revisão de acessos autorizada',
+  'Análise técnica',
+  'Formação e sensibilização',
+  'Melhoria de processo',
+  'Escalonamento institucional',
+  'Outra medida autorizada',
+  'Não aplicável',
+]
+
+export const DIGITAL_RESPONSE_STATES = [
+  'Pendente',
+  'Em tratamento',
+  'Encaminhada',
+  'Concluída',
+  'Sem resposta registada',
+  'Não aplicável',
+]
+
+export const DIGITAL_DATA_TYPES = [
+  'Dados agregados',
+  'Dados administrativos',
+  'Dados operacionais agregados',
+  'Dados pessoais',
+  'Dados sensíveis',
+  'Metadados',
+  'Dados públicos',
+  'Não determinado',
+]
+
+export const DIGITAL_PERSONAL_DATA_OPTIONS = [
+  'Sim',
+  'Não',
+  'Por determinar',
+]
+
+export const DIGITAL_PRIVACY_ASSESSMENTS = [
+  'Concluída',
+  'Pendente',
+  'Não necessária',
+  'A avaliar',
+]
+
+export const DIGITAL_AI_USE_OPTIONS = [
+  'Sim',
+  'Não',
+  'Em avaliação',
+  'Não aplicável',
+]
+
+export const DIGITAL_AI_PURPOSES = [
+  'Apoio à análise',
+  'Classificação de informação',
+  'Detecção de padrões agregados',
+  'Previsão/estimativa',
+  'Automação administrativa',
+  'Pesquisa documental',
+  'Outro uso autorizado',
+  'Não especificado',
+]
+
+export const DIGITAL_SUPERVISION_LEVELS = [
+  'Obrigatória e documentada',
+  'Parcial',
+  'Não confirmada',
+  'Não aplicável',
+]
+
+export const DIGITAL_BIAS_RISK_OPTIONS = [
+  'Identificado',
+  'Não identificado',
+  'Por avaliar',
+  'Não aplicável',
+]
+
+export const DIGITAL_DATA_QUALITY_OPTIONS = [
+  'Boa',
+  'Suficiente',
+  'Limitada',
+  'Não avaliada',
+]
+
+export const DIGITAL_RECORD_STATES = [
+  'Rascunho',
+  'Submetido',
+  'Em validação',
+  'Validado',
+  'Devolvido para correcção',
+]
+
+export const DIGITAL_INTELLIGENCE_PRODUCTS = [
+  'Relatório de situação digital',
+  'Painel de indicadores',
+  'Avaliação de qualidade de dados',
+  'Nota de risco agregado',
+  'Avaliação de IA responsável',
+  'Recomendação de melhoria',
+  'Relatório de continuidade',
+]

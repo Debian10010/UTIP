@@ -36,6 +36,25 @@ import {
   OPERATIONAL_RECORD_STATES,
   OPERATIONAL_REQUIRED_PRODUCTS,
   DIGITAL_CATEGORIES,
+  DIGITAL_DOMAINS,
+  DIGITAL_RECORD_CATEGORIES,
+  DIGITAL_SYSTEM_STATES,
+  DIGITAL_IMPACT_LEVELS,
+  DIGITAL_VERIFICATION_STATES,
+  DIGITAL_RISK_CATEGORIES,
+  DIGITAL_PRIORITIES,
+  DIGITAL_RESPONSE_MEASURES,
+  DIGITAL_RESPONSE_STATES,
+  DIGITAL_DATA_TYPES,
+  DIGITAL_PERSONAL_DATA_OPTIONS,
+  DIGITAL_PRIVACY_ASSESSMENTS,
+  DIGITAL_AI_USE_OPTIONS,
+  DIGITAL_AI_PURPOSES,
+  DIGITAL_SUPERVISION_LEVELS,
+  DIGITAL_BIAS_RISK_OPTIONS,
+  DIGITAL_DATA_QUALITY_OPTIONS,
+  DIGITAL_RECORD_STATES,
+  DIGITAL_INTELLIGENCE_PRODUCTS,
   EXECUTION_STATES,
   IMPACT_LEVELS,
   SYSTEM_TYPES,
@@ -157,18 +176,55 @@ const operationalSchema = z.object({
 })
 
 const digitalSchema = z.object({
-  code: z.string().min(2, 'Código obrigatório'),
-  category: z.string().min(1, 'Categoria obrigatória'),
-  system: z.string().min(1, 'Sistema afectado obrigatório'),
+  // Grupo A — Identificação e enquadramento
+  code: z.string().min(2, 'ID obrigatório'),
+  referencePeriod: z.string().min(2, 'Período obrigatório'),
   province: z.string().min(1, 'Província obrigatória'),
-  occurrenceDate: z.string().min(4, 'Data de ocorrência obrigatória'),
-  resolutionDate: z.string().nullable().optional(),
-  state: z.string().min(1, 'Estado obrigatório'),
-  impact: z.string().min(1, 'Impacto obrigatório'),
-  description: z.string().min(5, 'Descrição técnica obrigatória'),
-  corrective: z.string().optional(),
-  responsible: z.string().min(2, 'Responsável obrigatório'),
-  status: z.string().min(1, 'Estado obrigatório'),
+  reportingUnit: z.string().min(2, 'Unidade reportante obrigatória'),
+  registrationDate: z.string().min(4, 'Data do registo obrigatória'),
+
+  // Grupo B — Domínio e estado dos sistemas
+  digitalDomain: z.string().min(1, 'Domínio digital obrigatório'),
+  recordCategory: z.string().min(1, 'Categoria obrigatória'),
+  systemType: z.string().optional(),
+  systemState: z.string().default('Operacional'),
+  serviceAvailability: z.coerce.number().min(0, 'Min 0%').max(100, 'Max 100%').default(99),
+
+  // Grupo C — Incidentes e impacto
+  incidents: z.coerce.number().min(0, 'Deve ser >= 0'),
+  previousIncidents: z.coerce.number().min(0, 'Deve ser >= 0').optional(),
+  variationPct: z.coerce.number().optional(),
+  serviceImpact: z.string().default('Moderado'),
+  verificationStatus: z.string().default('Verificado'),
+  riskCategory: z.string().default('Moderado'),
+  priority: z.string().default('Média'),
+
+  // Grupo D — Resposta e apoio técnico
+  responseMeasure: z.string().default('Actualização/patch autorizado'),
+  responseStatus: z.string().default('Concluída'),
+  technicalSupportNeed: z.string().default('Não'),
+
+  // Grupo E — Dados e privacidade
+  dataType: z.string().default('Dados agregados'),
+  personalDataExists: z.string().default('Não'),
+  privacyAssessment: z.string().default('Não necessária'),
+
+  // Grupo F — Inteligência Artificial e automação
+  aiUse: z.string().default('Não'),
+  aiPurpose: z.string().default('Não aplicável'),
+  humanSupervision: z.string().default('Não aplicável'),
+  assessmentResult: z.string().optional(),
+  biasRisk: z.string().default('Não identificado'),
+
+  // Grupo G — Qualidade e controlo da informação
+  dataQuality: z.string().default('Boa'),
+  informationGaps: z.string().optional(),
+  authorizedSource: z.string().min(2, 'Fonte autorizada obrigatória'),
+  analyticalConfidence: z.string().default('Alta'),
+  recommendation: z.string().optional(),
+  status: z.string().default('Validado'),
+  validatedBy: z.string().optional(),
+  nextReviewDate: z.string().optional(),
   notes: z.string().optional(),
 })
 
@@ -279,19 +335,49 @@ export default function RecordModal({
         }
       case 'digital':
         return {
-          code: `INC-${Date.now().toString().slice(-4)}`,
-          category: DIGITAL_CATEGORIES[0],
-          system: SYSTEM_TYPES[0],
+          code: `UTIP-DIG-${Date.now().toString().slice(-4)}`,
+          referencePeriod: 'Outubro 2026',
           province: 'Cidade de Maputo',
-          occurrenceDate: today,
-          resolutionDate: '',
-          state: 'Em curso',
-          impact: 'Médio',
-          description: '',
-          corrective: '',
-          responsible: 'TI-Centro',
-          status: 'Em validação',
-          notes: '',
+          reportingUnit: 'Divisão de Cibersegurança e Tecnologia PRM',
+          registrationDate: today,
+
+          digitalDomain: DIGITAL_DOMAINS[0] || 'Sistemas de informação',
+          recordCategory: DIGITAL_RECORD_CATEGORIES[0] || 'Incidente',
+          systemType: 'Sistema Integrado de Gestão Policial (SIGP)',
+          systemState: 'Operacional',
+          serviceAvailability: 99.2,
+
+          incidents: 2,
+          previousIncidents: 3,
+          variationPct: -33.3,
+          serviceImpact: 'Baixo',
+          verificationStatus: 'Verificado',
+          riskCategory: 'Baixo',
+          priority: 'Baixa',
+
+          responseMeasure: 'Actualização/patch autorizado',
+          responseStatus: 'Concluída',
+          technicalSupportNeed: 'Não',
+
+          dataType: 'Dados administrativos',
+          personalDataExists: 'Sim',
+          privacyAssessment: 'Concluída',
+
+          aiUse: 'Sim',
+          aiPurpose: 'Automação administrativa',
+          humanSupervision: 'Obrigatória e documentada',
+          assessmentResult: 'Processo automatizado validado e em conformidade institucional',
+          biasRisk: 'Não identificado',
+
+          dataQuality: 'Boa',
+          informationGaps: 'Nenhuma lacuna crítica reportada',
+          authorizedSource: 'Relatório Técnico de Infraestrutura e Cibersegurança',
+          analyticalConfidence: 'Alta',
+          recommendation: 'Manter revisão periódica e minimização de dados',
+          status: 'Validado',
+          validatedBy: 'Chefe de Divisão de Tecnologia e IA',
+          nextReviewDate: today,
+          notes: 'SIMULAÇÃO DIDÁCTICA — sem dados reais, credenciais ou detalhes técnicos sensíveis.',
         }
       default:
         return {}

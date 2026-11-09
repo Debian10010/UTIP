@@ -238,49 +238,78 @@ export async function ingestAllExcelFiles(rootDir = process.cwd()) {
     }
   }
 
-  // 4. MÓDULO 4: INTELIGÊNCIA DIGITAL, DADOS E IA
+  // 4. MÓDULO 4: INTELIGÊNCIA DIGITAL, DADOS E IA (37 campos oficiais)
   const fileMod4 = path.join(rootDir, 'UTIP_Modulo_4_Questionario_Simulado_Mocambique (1).xlsx')
   if (fs.existsSync(fileMod4)) {
     try {
       const wb = xlsx.readFile(fileMod4)
       const sheet = wb.Sheets[wb.SheetNames[0]]
       const matrix = xlsx.utils.sheet_to_json(sheet, { header: 1 })
-      
+
       const headers = matrix[2] || []
       const dataRows = matrix.slice(3)
 
+      const parseDate = (d) => {
+        if (!d) return ''
+        if (typeof d === 'number') {
+          return new Date(Math.round((d - 25569) * 86400 * 1000)).toISOString().split('T')[0]
+        }
+        return String(d)
+      }
+
       for (const [index, rowArr] of dataRows.entries()) {
-        if (!rowArr || rowArr.length === 0 || !rowArr[2]) continue
-        
+        if (!rowArr || rowArr.length === 0 || !rowArr[0]) continue
+
         const row = {}
         headers.forEach((h, i) => {
           if (h) row[String(h).trim()] = rowArr[i]
         })
 
         const code = row['ID do Registo'] || `MOD4-2026-${String(index + 1).padStart(3, '0')}`
-        const prov = row['Província'] || 'Nacional'
-        const sys = row['Sistema Afectado'] || row['Sistema'] || 'SGPS — Sistema de Gestão Policial'
-        const cat = row['Categoria do Incidente'] || row['Categoria'] || 'Tentativa de Acesso Indevido'
+        const prov = row['Província'] || 'Cidade de Maputo'
+        const inc = Number(row['N.º de Incidentes Digitais Registados']) || 0
+        const prevInc = Number(row['N.º de Incidentes no Período Anterior']) || 0
+        const varPct = prevInc > 0 ? Number(((inc - prevInc) / prevInc * 100).toFixed(1)) : 0
 
         await DigitalRecord.findOneAndUpdate(
           { code },
           {
             code,
-            referencePeriod: '2026-09',
-            province: prov,
+            referencePeriod: row['Período de Referência'] || 'Outubro 2026',
+            province: prov === 'Maputo Cidade' ? 'Cidade de Maputo' : (prov === 'Maputo Província' ? 'Província de Maputo' : prov),
             reportingUnit: row['Unidade/Serviço Reportante'] || 'Divisão de Cibersegurança e Tecnologia PRM',
-            category: cat,
-            system: sys,
-            severity: row['Gravidade'] || (index % 3 === 0 ? 'Alta' : 'Média'),
-            status: 'Validado',
-            description: row['Descrição do Incidente'] || 'Tentativa de exploração de vulnerabilidade mitigada pelos controlos perimetrais.',
-            affectedUsersOrDevices: Number(row['Dispositivos/Contas Afectadas']) || (1 + index % 5),
-            resolutionTimeHours: Number(row['Tempo de Resolução (h)']) || (2 + (index * 2) % 12),
-            mitigationActions: row['Medidas de Mitigação Adoptadas'] || 'Isolamento de nó, reforço de regras de firewall e auditoria de credenciais.',
-            aiModelStatus: 'Operacional',
-            modelAccuracyPct: 94.2,
-            validatedBy: 'Coordenador de TI e IA',
-            responsible: 'Analista de Segurança Digital',
+            registrationDate: parseDate(row['Data do Registo']) || '2026-10-29',
+            digitalDomain: row['Domínio Digital'] || 'Sistemas de informação',
+            recordCategory: row['Categoria do Registo'] || 'Incidente',
+            systemType: row['Tipo de Sistema/Activo'] || '',
+            systemState: row['Estado Geral do Sistema'] || 'Operacional',
+            serviceAvailability: Number(row['Disponibilidade do Serviço (%)']) || null,
+            incidents: inc,
+            previousIncidents: prevInc,
+            variationPct: Number(row['Variação (%)']) || varPct,
+            serviceImpact: row['Impacto no Serviço'] || 'Não avaliado',
+            verificationStatus: row['Estado de Verificação'] || 'Não verificado',
+            riskCategory: row['Categoria de Risco'] || 'Não avaliado',
+            priority: row['Prioridade'] || 'Média',
+            responseMeasure: row['Medida de Resposta'] || 'Não aplicável',
+            responseStatus: row['Estado da Resposta'] || 'Pendente',
+            technicalSupportNeed: row['Necessidade de Apoio Técnico'] || 'Por determinar',
+            dataType: row['Tipo de Dados Envolvidos'] || 'Dados agregados',
+            personalDataExists: row['Existência de Dados Pessoais?'] || 'Não',
+            privacyAssessment: row['Avaliação de Impacto/Privacidade'] || 'Não necessária',
+            aiUse: row['Uso de IA/Automação'] || 'Não aplicável',
+            aiPurpose: row['Finalidade da IA/Automação'] || 'Não especificado',
+            humanSupervision: row['Supervisão Humana'] || 'Não aplicável',
+            assessmentResult: row['Resultado da Avaliação'] || '',
+            biasRisk: row['Risco de Viés/Erro'] || 'Não aplicável',
+            dataQuality: row['Qualidade dos Dados'] || 'Não avaliada',
+            informationGaps: row['Lacunas de Informação'] || '',
+            authorizedSource: row['Referência da Fonte Autorizada'] || '',
+            analyticalConfidence: row['Grau de Confiança Analítica'] || 'Média',
+            recommendation: row['Recomendação'] || '',
+            status: row['Estado do Registo'] || 'Validado',
+            validatedBy: row['Responsável pela Validação'] || 'Coordenador de TI e IA',
+            nextReviewDate: parseDate(row['Data da Próxima Revisão']) || '',
             notes: row['Observações'] || '',
             simulated: true,
           },
@@ -288,7 +317,7 @@ export async function ingestAllExcelFiles(rootDir = process.cwd()) {
         )
         results.digital++
       }
-      console.log(`✅ Módulo 4: ${results.digital} registos digitais ingeridos.`)
+      console.log(`✅ Módulo 4: ${results.digital} registos digitais ingeridos (37 campos).`)
     } catch (err) {
       console.error('❌ Erro ao ingerir Módulo 4:', err.message)
       results.errors.push(`Módulo 4: ${err.message}`)

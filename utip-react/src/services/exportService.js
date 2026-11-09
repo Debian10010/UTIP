@@ -222,27 +222,37 @@ export function exportOperationalPDF(records, period) {
 
 export function exportDigitalPDF(records, period) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
-  let y = pdfHeader(doc, 'Relatório — Módulo 4: Inteligência Digital, Dados e IA', 'Incidentes digitais, qualidade dos dados e serviços de IA', period)
+  let y = pdfHeader(doc, 'Relatório — Módulo 4: Inteligência Digital, Dados e IA', 'Sistemas de informação, cibersegurança agregada e supervisão de IA', period)
 
-  const resolved = records.filter((r) => r.state === 'Resolvido').length
-  const critical = records.filter((r) => r.impact === 'Crítico').length
-  const inProgress = records.filter((r) => r.state === 'Em curso').length
+  const totalInc = records.reduce((s, r) => s + (Number(r.incidents) || 0), 0)
+  const critical = records.filter((r) => r.priority === 'Crítica').length
+  const withPersonalData = records.filter((r) => r.personalDataExists === 'Sim').length
+  const aiAssessments = records.filter((r) => r.aiUse === 'Sim').length
 
-  y = pdfSection(doc, y, '1. Indicadores de incidentes')
+  y = pdfSection(doc, y, '1. Indicadores digitais consolidados')
   y = pdfKpi(doc, y, [
-    { label: 'Total incidentes', value: records.length },
-    { label: 'Resolvidos', value: resolved },
-    { label: 'Em curso', value: inProgress },
-    { label: 'Críticos', value: critical },
+    { label: 'Registos', value: records.length },
+    { label: 'Total Incidentes', value: totalInc },
+    { label: 'Prioridade Crítica', value: critical },
+    { label: 'Com Dados Pessoais', value: withPersonalData },
   ])
 
-  y = pdfSection(doc, y, '2. Registo de incidentes')
+  y = pdfSection(doc, y, '2. Registos por domínio, estado do sistema e prioridade')
   autoTable(doc, {
     startY: y,
-    head: [['Código', 'Categoria', 'Sistema', 'Província', 'Data', 'Estado', 'Impacto']],
-    body: records.map((r) => [r.code, r.category, r.system, r.province, r.occurrenceDate, r.state, r.impact]),
-    styles: { fontSize: 8, cellPadding: 2 },
-    headStyles: { fillColor: [124, 58, 237], textColor: WHITE, fontStyle: 'bold' },
+    head: [['ID', 'Província', 'Domínio Digital', 'Incidentes', 'Prioridade', 'Estado Sistema', 'Disponib. %', 'Estado']],
+    body: records.map((r) => [
+      r.code || '',
+      r.province || '',
+      (r.digitalDomain || '').slice(0, 22),
+      r.incidents ?? 0,
+      r.priority || 'Média',
+      r.systemState || 'Operacional',
+      (r.serviceAvailability !== undefined ? r.serviceAvailability + '%' : '-'),
+      r.status || 'Validado',
+    ]),
+    styles: { fontSize: 7, cellPadding: 2 },
+    headStyles: { fillColor: [6, 182, 212], textColor: WHITE, fontStyle: 'bold' },
     alternateRowStyles: { fillColor: LIGHT },
     margin: { left: 14, right: 14 },
   })
