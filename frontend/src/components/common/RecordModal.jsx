@@ -1,8 +1,4 @@
 import React, { useEffect } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
-import { X, Save, AlertCircle } from 'lucide-react'
 import {
   PROVINCES,
   MODULES,
@@ -12,6 +8,16 @@ import {
   PRIORITY_OPTIONS,
   STRATEGIC_CATEGORIES,
   CRIMINAL_CATEGORIES,
+  CRIMINAL_PERIODICITIES,
+  CRIMINAL_TRENDS,
+  CRIMINAL_VERIFICATION_STATES,
+  CRIMINAL_RECURRENT_PATTERNS,
+  CRIMINAL_COMMUNITY_IMPACTS,
+  CRIMINAL_RELIABILITY_LEVELS,
+  CRIMINAL_CONFIDENCE_LEVELS,
+  CRIMINAL_ANALYTICAL_PRIORITIES,
+  CRIMINAL_REQUIRED_PRODUCTS,
+  CRIMINAL_RECORD_STATES,
   OPERATIONAL_CATEGORIES,
   DIGITAL_CATEGORIES,
   EXECUTION_STATES,
@@ -39,16 +45,50 @@ const strategicSchema = z.object({
 })
 
 const criminalSchema = z.object({
+  // Grupo A
   code: z.string().min(2, 'Código obrigatório'),
-  period: z.string().min(4, 'Período obrigatório'),
+  periodicity: z.string().default('Mensal'),
+  referencePeriod: z.string().min(2, 'Período de referência obrigatório'),
   province: z.string().min(1, 'Província obrigatória'),
+  district: z.string().default('Área provincial agregada'),
+  collectionDate: z.string().min(4, 'Data de recolha obrigatória'),
+  responsibleUnit: z.string().min(2, 'Unidade responsável obrigatória'),
+
+  // Grupo B
   category: z.string().min(1, 'Categoria obrigatória'),
+  subcategory: z.string().optional(),
   occurrences: z.coerce.number().min(0, 'Número deve ser >= 0'),
-  source: z.string().min(2, 'Fonte obrigatória'),
-  updateDate: z.string().min(4, 'Data de actualização obrigatória'),
-  confidence: z.string().min(1, 'Nível de confiança obrigatório'),
-  responsible: z.string().min(2, 'Responsável obrigatório'),
-  status: z.string().min(1, 'Estado obrigatório'),
+  previousOccurrences: z.coerce.number().min(0, 'Número deve ser >= 0').optional(),
+  variationPct: z.coerce.number().optional(),
+  trend: z.string().default('Estável'),
+
+  // Grupo C
+  verificationStatus: z.string().default('Em análise'),
+  recurrentPatterns: z.string().default('Por determinar'),
+  patternDescription: z.string().optional(),
+  temporalDistribution: z.string().optional(),
+  geographicDistribution: z.string().optional(),
+
+  // Grupo D
+  communityImpact: z.string().default('Moderado'),
+  damagesLosses: z.string().optional(),
+  casesForwarded: z.coerce.number().min(0).default(0),
+  casesResolved: z.coerce.number().min(0).default(0),
+  alertsIssued: z.coerce.number().min(0).default(0),
+
+  // Grupo E
+  sourceReference: z.string().min(2, 'Fonte autorizada obrigatória'),
+  sourceReliability: z.string().default('Média'),
+  analysisConfidence: z.string().default('Média'),
+  informationGaps: z.string().optional(),
+  analyticalPriority: z.string().default('Prioritária'),
+  requiredProduct: z.string().default('Relatório estatístico'),
+  recommendation: z.string().optional(),
+
+  // Grupo F
+  status: z.string().default('Em análise'),
+  validatedBy: z.string().optional(),
+  nextReviewDate: z.string().optional(),
   notes: z.string().optional(),
 })
 
@@ -99,36 +139,41 @@ export default function RecordModal({
   const getResolver = () => {
     switch (module) {
       case 'strategic': return zodResolver(strategicSchema)
-      case 'criminal': return zodResolver(criminalSchema)
-      case 'operational': return zodResolver(operationalSchema)
-      case 'digital': return zodResolver(digitalSchema)
-      default: return zodResolver(strategicSchema)
-    }
-  }
-
-  const getDefaultValues = () => {
-    const today = new Date().toISOString().slice(0, 10)
-    const currentMonth = new Date().toISOString().slice(0, 7)
-
-    if (initialData) return initialData
-
-    switch (module) {
-      case 'strategic':
+            case 'criminal':
         return {
-          code: `MOD1-${Date.now().toString().slice(-4)}`,
-          period: currentMonth,
+          code: `MOD2-2026-${Date.now().toString().slice(-3)}`,
+          periodicity: 'Mensal',
+          referencePeriod: 'Outubro 2026',
           province: 'Cidade de Maputo',
-          category: STRATEGIC_CATEGORIES[0],
-          description: '',
-          indicator: 'Nível de risco',
-          value: 'Moderado',
-          trend: 'Estável',
-          confidence: 'Média',
-          source: 'Questionário UTIP — Módulo 1',
+          district: 'Área provincial agregada',
           collectionDate: today,
-          responsible: 'Analista UTIP',
-          status: 'Em validação',
+          responsibleUnit: 'Unidade Provincial de Inteligência Criminal',
+          category: CRIMINAL_CATEGORIES[0],
+          subcategory: '',
+          occurrences: 0,
+          previousOccurrences: 0,
+          variationPct: 0,
+          trend: 'Estável',
+          verificationStatus: 'Em análise',
+          recurrentPatterns: 'Por determinar',
+          patternDescription: '',
+          temporalDistribution: 'Distribuição mensal agregada',
+          geographicDistribution: 'Área provincial agregada',
+          communityImpact: 'Moderado',
+          damagesLosses: 'Não quantificado',
+          casesForwarded: 0,
+          casesResolved: 0,
+          alertsIssued: 0,
+          sourceReference: 'Fonte institucional autorizada',
+          sourceReliability: 'Média',
+          analysisConfidence: 'Média',
+          informationGaps: '',
+          analyticalPriority: 'Prioritária',
+          requiredProduct: 'Relatório estatístico',
           recommendation: '',
+          status: 'Em análise',
+          validatedBy: '',
+          nextReviewDate: '',
           notes: '',
         }
       case 'criminal':
@@ -577,98 +622,265 @@ export default function RecordModal({
             </div>
           )}
 
-          {/* MÓDULO 2: INTELIGÊNCIA CRIMINAL */}
+          {/* MÓDULO 2: INTELIGÊNCIA CRIMINAL — 33 CAMPOS OFICIAIS (GRUPOS A A F) */}
           {module === 'criminal' && (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="space-y-6">
+              {/* Aviso de Protecção de Dados */}
+              <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs text-amber-300 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-400 mt-0.5 flex-shrink-0" />
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Código</label>
-                  <input
-                    {...register('code')}
-                    className="w-full px-3 py-1.5 border rounded-lg text-sm bg-slate-50 font-mono"
-                  />
-                  {errors.code && <p className="text-xs text-red-500">{errors.code.message}</p>}
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Período</label>
-                  <input type="month" {...register('period')} className="w-full px-3 py-1.5 border rounded-lg text-sm" />
-                  {errors.period && <p className="text-xs text-red-500">{errors.period.message}</p>}
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Província</label>
-                  <select {...register('province')} className="w-full px-3 py-1.5 border rounded-lg text-sm">
-                    {PROVINCES.map((p) => (
-                      <option key={p} value={p}>{p}</option>
-                    ))}
-                  </select>
+                  <strong>PROTEÇÃO DE DADOS AGREGADOS:</strong> Esta recolha trabalha exclusivamente com dados estatísticos e analíticos agregados. É expressamente proibido inserir nomes de suspeitos ou vítimas, contactos pessoais, moradas ou informações operacionais restritas.
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Categoria Criminal</label>
-                  <select {...register('category')} className="w-full px-3 py-1.5 border rounded-lg text-sm">
-                    {CRIMINAL_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
+              {/* GRUPO A: Identificação e Localização */}
+              <div className="border border-slate-700/60 rounded-xl p-4 bg-slate-800/40 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#C6A45C] border-b border-slate-700/60 pb-2">
+                  <span className="w-5 h-5 rounded-full bg-[#C6A45C]/20 flex items-center justify-center text-[10px]">A</span>
+                  Identificação e Localização Territorial
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">1. ID / Código</label>
+                    <input {...register('code')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white font-mono" />
+                    {errors.code && <p className="text-xs text-red-400 mt-0.5">{errors.code.message}</p>}
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">2. Periodicidade</label>
+                    <select {...register('periodicity')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {CRIMINAL_PERIODICITIES.map(p => <option key={p} value={p}>{p}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">3. Período de Referência</label>
+                    <input {...register('referencePeriod')} placeholder="ex: Outubro 2026" className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                    {errors.referencePeriod && <p className="text-xs text-red-400 mt-0.5">{errors.referencePeriod.message}</p>}
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">4. Província</label>
+                    <select {...register('province')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {PROVINCES.map(p => <option key={p} value={p}>{p}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">5. Distrito / Área Agregada</label>
+                    <input {...register('district')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">6. Data de Recolha</label>
+                    <input type="date" {...register('collectionDate')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Número de Ocorrências</label>
-                  <input
-                    type="number"
-                    min="0"
-                    {...register('occurrences')}
-                    className="w-full px-3 py-1.5 border rounded-lg text-sm font-bold text-slate-800"
-                  />
-                  {errors.occurrences && <p className="text-xs text-red-500">{errors.occurrences.message}</p>}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Fonte</label>
-                  <input {...register('source')} className="w-full px-3 py-1.5 border rounded-lg text-sm" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Nível de Confiança</label>
-                  <select {...register('confidence')} className="w-full px-3 py-1.5 border rounded-lg text-sm">
-                    {CONFIDENCE_LEVELS.map((c) => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Estado de Validação</label>
-                  <select {...register('status')} className="w-full px-3 py-1.5 border rounded-lg text-sm font-medium">
-                    {VALIDATION_STATES.map((s) => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Data de Actualização</label>
-                  <input type="date" {...register('updateDate')} className="w-full px-3 py-1.5 border rounded-lg text-sm" />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Responsável</label>
-                  <input {...register('responsible')} className="w-full px-3 py-1.5 border rounded-lg text-sm" />
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">7. Unidade Responsável</label>
+                  <input {...register('responsibleUnit')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Observações / Padrões Detectados</label>
-                <textarea
-                  {...register('notes')}
-                  rows={2}
-                  placeholder="Informações adicionais ou notas de validação..."
-                  className="w-full px-3 py-2 border rounded-lg text-sm"
-                />
+              {/* GRUPO B: Caracterização Criminal */}
+              <div className="border border-slate-700/60 rounded-xl p-4 bg-slate-800/40 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#C6A45C] border-b border-slate-700/60 pb-2">
+                  <span className="w-5 h-5 rounded-full bg-[#C6A45C]/20 flex items-center justify-center text-[10px]">B</span>
+                  Caracterização Criminal e Ocorrências
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">8. Categoria Criminal</label>
+                    <select {...register('category')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {CRIMINAL_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">9. Subcategoria / Descrição Agregada</label>
+                    <input {...register('subcategory')} placeholder="Breve descrição da tipologia criminosa" className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">10. Ocorrências Actuais</label>
+                    <input type="number" min="0" {...register('occurrences', {
+                      onChange: (e) => {
+                        const cur = Number(e.target.value) || 0;
+                        const prev = Number(watch('previousOccurrences')) || 0;
+                        const calc = prev > 0 ? Number((((cur - prev) / prev) * 100).toFixed(1)) : 0;
+                        setValue('variationPct', calc);
+                      }
+                    })} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white font-bold" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">11. Período Anterior</label>
+                    <input type="number" min="0" {...register('previousOccurrences', {
+                      onChange: (e) => {
+                        const prev = Number(e.target.value) || 0;
+                        const cur = Number(watch('occurrences')) || 0;
+                        const calc = prev > 0 ? Number((((cur - prev) / prev) * 100).toFixed(1)) : 0;
+                        setValue('variationPct', calc);
+                      }
+                    })} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">12. Variação (%) [Auto]</label>
+                    <input type="number" step="0.1" readOnly {...register('variationPct')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900/50 text-[#C6A45C] font-mono font-bold" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">13. Tendência</label>
+                    <select {...register('trend')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {CRIMINAL_TRENDS.map(t => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </div>
+                </div>
               </div>
-            </>
+
+              {/* GRUPO C: Padrões Criminais */}
+              <div className="border border-slate-700/60 rounded-xl p-4 bg-slate-800/40 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#C6A45C] border-b border-slate-700/60 pb-2">
+                  <span className="w-5 h-5 rounded-full bg-[#C6A45C]/20 flex items-center justify-center text-[10px]">C</span>
+                  Padrões Criminais e Modus Operandi
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">14. Estado de Verificação</label>
+                    <select {...register('verificationStatus')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {CRIMINAL_VERIFICATION_STATES.map(s => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">15. Padrões Recorrentes Confirmados</label>
+                    <select {...register('recurrentPatterns')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {CRIMINAL_RECURRENT_PATTERNS.map(p => <option key={p} value={p}>{p}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">16. Descrição do Padrão Agregado</label>
+                  <textarea rows={2} {...register('patternDescription')} placeholder="Identificação de métodos, horários e alvos recorrentes..." className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">17. Distribuição Temporal Agregada</label>
+                    <input {...register('temporalDistribution')} placeholder="ex: Nocturno (22h-04h), fins-de-semana" className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">18. Distribuição Geográfica Agregada</label>
+                    <input {...register('geographicDistribution')} placeholder="ex: Eixos rodoviários principais e periferias" className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                </div>
+              </div>
+
+              {/* GRUPO D: Impacto e Resultados */}
+              <div className="border border-slate-700/60 rounded-xl p-4 bg-slate-800/40 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#C6A45C] border-b border-slate-700/60 pb-2">
+                  <span className="w-5 h-5 rounded-full bg-[#C6A45C]/20 flex items-center justify-center text-[10px]">D</span>
+                  Impacto Comunitário e Encaminhamento
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">19. Impacto sobre a Comunidade</label>
+                    <select {...register('communityImpact')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {CRIMINAL_COMMUNITY_IMPACTS.map(i => <option key={i} value={i}>{i}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">20. Danos / Prejuízos Agregados</label>
+                    <input {...register('damagesLosses')} placeholder="ex: Perdas materiais avaliadas em bens comerciais" className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">21. Casos Encaminhados (Investigação)</label>
+                    <input type="number" min="0" {...register('casesForwarded')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">22. Casos Concluídos / Resolvidos</label>
+                    <input type="number" min="0" {...register('casesResolved')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white text-green-400 font-bold" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">23. Alertas Analíticos Emitidos</label>
+                    <input type="number" min="0" {...register('alertsIssued')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white text-red-400 font-bold" />
+                  </div>
+                </div>
+              </div>
+
+              {/* GRUPO E: Fontes e Análise */}
+              <div className="border border-slate-700/60 rounded-xl p-4 bg-slate-800/40 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#C6A45C] border-b border-slate-700/60 pb-2">
+                  <span className="w-5 h-5 rounded-full bg-[#C6A45C]/20 flex items-center justify-center text-[10px]">E</span>
+                  Fontes, Confiança e Recomendações
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">24. Fonte Autorizada / Referência</label>
+                    <input {...register('sourceReference')} placeholder="ex: Relatórios do Comando Provincial PRM" className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">25. Confiabilidade da Fonte</label>
+                    <select {...register('sourceReliability')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {CRIMINAL_RELIABILITY_LEVELS.map(l => <option key={l} value={l}>{l}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">26. Confiança da Análise</label>
+                    <select {...register('analysisConfidence')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {CRIMINAL_CONFIDENCE_LEVELS.map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">27. Lacunas de Informação</label>
+                    <input {...register('informationGaps')} placeholder="Necessidade de confirmação ou novos dados..." className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">28. Prioridade Analítica</label>
+                    <select {...register('analyticalPriority')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {CRIMINAL_ANALYTICAL_PRIORITIES.map(p => <option key={p} value={p}>{p}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">29. Produto de Inteligência Requerido</label>
+                    <select {...register('requiredProduct')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {CRIMINAL_REQUIRED_PRODUCTS.map(p => <option key={p} value={p}>{p}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">30. Recomendação / Encaminhamento</label>
+                    <input {...register('recommendation')} placeholder="Medida proposta para mitigação ou resposta" className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                </div>
+              </div>
+
+              {/* GRUPO F: Controlo e Acompanhamento */}
+              <div className="border border-slate-700/60 rounded-xl p-4 bg-slate-800/40 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#C6A45C] border-b border-slate-700/60 pb-2">
+                  <span className="w-5 h-5 rounded-full bg-[#C6A45C]/20 flex items-center justify-center text-[10px]">F</span>
+                  Controlo, Validação e Próxima Revisão
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">31. Estado do Registo</label>
+                    <select {...register('status')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white">
+                      {CRIMINAL_RECORD_STATES.map(s => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">32. Responsável pela Validação</label>
+                    <input {...register('validatedBy')} placeholder="Oficial designado" className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">33. Data da Próxima Revisão</label>
+                    <input type="date" {...register('nextReviewDate')} className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Observações Gerais</label>
+                  <textarea rows={2} {...register('notes')} placeholder="Notas adicionais sobre a recolha criminal..." className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                </div>
+              </div>
+            </div>
           )}
 
           {/* MÓDULO 3: INTELIGÊNCIA OPERACIONAL E TERRITORIAL */}

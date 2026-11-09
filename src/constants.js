@@ -153,20 +153,6 @@ export const TREND_OPTIONS = ['Melhoria', 'Estável', 'Agravamento', 'Situação
 export const PRIORITY_OPTIONS = ['Normal', 'Prioritária', 'Urgente', 'Baixa', 'Média', 'Alta', 'Crítica']
 export const IMPACT_LEVELS = ['Baixo', 'Moderado', 'Médio', 'Alto', 'Crítico', 'Não avaliado']
 
-// Módulo 2
-export const CRIMINAL_CATEGORIES = [
-  'Crimes contra o património',
-  'Crimes violentos',
-  'Crimes económicos e financeiros',
-  'Tráfico de drogas',
-  'Tráfico de pessoas',
-  'Crimes ambientais',
-  'Cibercrime',
-  'Crimes fronteiriços e transnacionais',
-  'Corrupção e branqueamento de capitais',
-  'Outros',
-]
-
 // Módulo 3
 export const OPERATIONAL_CATEGORIES = [
   'Patrulhamento',
@@ -207,4 +193,94 @@ export const SYSTEM_TYPES = [
   'Base de Dados',
   'Serviços de IA',
   'Outros',
+]
+
+
+// Módulo 2 — Inteligência Criminal (Oficial UTIP)
+export const CRIMINAL_PERIODICITIES = [
+  'Diário',
+  'Semanal',
+  'Mensal',
+  'Trimestral',
+]
+
+export const CRIMINAL_CATEGORIES = [
+  'Crimes contra pessoas',
+  'Crimes contra património',
+  'Crimes violentos',
+  'Crime organizado',
+  'Crimes económico-financeiros',
+  'Tráfico de drogas',
+  'Tráfico de pessoas',
+  'Cibercrime',
+  'Crimes rodoviários',
+  'Violência doméstica',
+  'Crimes ambientais',
+  'Crimes fronteiriços e transnacionais',
+  'Outros',
+]
+
+export const CRIMINAL_TRENDS = [
+  'Aumentou',
+  'Estável',
+  'Diminuiu',
+  'Mista',
+  'Sem dados suficientes',
+]
+
+export const CRIMINAL_VERIFICATION_STATES = [
+  'Pendente',
+  'Em análise',
+  'Verificado',
+]
+
+export const CRIMINAL_RECURRENT_PATTERNS = [
+  'Sim',
+  'Não',
+  'Em confirmação',
+  'Por determinar',
+]
+
+export const CRIMINAL_COMMUNITY_IMPACTS = [
+  'Baixo',
+  'Moderado',
+  'Alto',
+  'Crítico',
+  'Não avaliado',
+]
+
+export const CRIMINAL_RELIABILITY_LEVELS = [
+  'Baixa',
+  'Média',
+  'Alta',
+  'Não avaliada',
+]
+
+export const CRIMINAL_CONFIDENCE_LEVELS = [
+  'Baixa',
+  'Média',
+  'Alta',
+  'Não avaliada',
+]
+
+export const CRIMINAL_ANALYTICAL_PRIORITIES = [
+  'Rotina',
+  'Prioritária',
+  'Urgente',
+]
+
+export const CRIMINAL_REQUIRED_PRODUCTS = [
+  'Relatório estatístico',
+  'Análise de tendências',
+  'Alerta analítico',
+  'Briefing',
+  'Relatório temático',
+  'Outro',
+]
+
+export const CRIMINAL_RECORD_STATES = [
+  'Pendente',
+  'Em análise',
+  'Validado',
+  'Rejeitado',
 ]

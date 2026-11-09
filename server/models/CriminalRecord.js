@@ -2,15 +2,21 @@ import mongoose from 'mongoose'
 
 const CriminalRecordSchema = new mongoose.Schema(
   {
+    // Grupo A — Identificação e localização
     code: {
       type: String,
       required: true,
       unique: true,
       trim: true,
     },
+    periodicity: {
+      type: String,
+      enum: ['Diário', 'Semanal', 'Mensal', 'Trimestral'],
+      default: 'Mensal',
+    },
     referencePeriod: {
       type: String,
-      default: '2026-09',
+      default: 'Outubro 2026',
     },
     province: {
       type: String,
@@ -23,11 +29,14 @@ const CriminalRecordSchema = new mongoose.Schema(
     },
     collectionDate: {
       type: String,
+      required: true,
     },
-    reportingUnit: {
+    responsibleUnit: {
       type: String,
-      default: 'Departamento de Investigação Criminal PRM',
+      default: 'Unidade Provincial de Inteligência Criminal',
     },
+
+    // Grupo B — Caracterização criminal
     category: {
       type: String,
       required: true,
@@ -35,13 +44,14 @@ const CriminalRecordSchema = new mongoose.Schema(
     },
     subcategory: {
       type: String,
+      default: '',
     },
     occurrences: {
       type: Number,
       required: true,
       default: 0,
     },
-    previousPeriodOccurrences: {
+    previousOccurrences: {
       type: Number,
       default: 0,
     },
@@ -51,66 +61,119 @@ const CriminalRecordSchema = new mongoose.Schema(
     },
     trend: {
       type: String,
-      enum: ['Aumento', 'Estável', 'Redução', 'Flutuação sazonal'],
+      enum: [
+        'Aumentou',
+        'Estável',
+        'Diminuiu',
+        'Mista',
+        'Sem dados suficientes',
+        'Agravamento',
+        'Redução',
+      ],
       default: 'Estável',
     },
-    verificationState: {
+
+    // Grupo C — Padrões criminais
+    verificationStatus: {
       type: String,
-      default: 'Confirmado por autos e relatórios oficiais',
+      enum: ['Pendente', 'Em análise', 'Verificado'],
+      default: 'Em análise',
     },
-    recurringPatterns: {
+    recurrentPatterns: {
       type: String,
+      enum: ['Sim', 'Não', 'Em confirmação', 'Por determinar'],
+      default: 'Por determinar',
     },
     patternDescription: {
       type: String,
+      default: '',
     },
     temporalDistribution: {
       type: String,
+      default: 'Distribuição mensal agregada',
     },
-    geographicalDistribution: {
+    geographicDistribution: {
       type: String,
+      default: 'Área provincial agregada',
     },
+
+    // Grupo D — Impacto e resultados
     communityImpact: {
       type: String,
-      enum: ['Muito Alto', 'Alto', 'Moderado', 'Baixo'],
-      default: 'Alto',
+      enum: ['Baixo', 'Moderado', 'Alto', 'Crítico', 'Não avaliado'],
+      default: 'Moderado',
     },
-    lossesOrDamages: {
+    damagesLosses: {
       type: String,
+      default: 'Não quantificado',
     },
-    forwardedToInvestigation: {
+    casesForwarded: {
       type: Number,
       default: 0,
     },
-    resolvedCases: {
+    casesResolved: {
       type: Number,
       default: 0,
     },
-    analyticalAlertsIssued: {
+    alertsIssued: {
       type: Number,
       default: 0,
     },
-    priority: {
+
+    // Grupo E — Fontes e análise
+    sourceReference: {
       type: String,
-      enum: ['Crítica', 'Alta', 'Média', 'Baixa'],
-      default: 'Alta',
+      default: 'Fonte institucional autorizada',
+    },
+    sourceReliability: {
+      type: String,
+      enum: ['Baixa', 'Média', 'Alta', 'Não avaliada'],
+      default: 'Média',
+    },
+    analysisConfidence: {
+      type: String,
+      enum: ['Baixa', 'Média', 'Alta', 'Não avaliada'],
+      default: 'Média',
+    },
+    informationGaps: {
+      type: String,
+      default: '',
+    },
+    analyticalPriority: {
+      type: String,
+      enum: ['Rotina', 'Prioritária', 'Urgente'],
+      default: 'Prioritária',
+    },
+    requiredProduct: {
+      type: String,
+      default: 'Relatório estatístico',
     },
     recommendation: {
       type: String,
+      default: '',
     },
+
+    // Grupo F — Controlo e acompanhamento
     status: {
       type: String,
-      enum: ['Rascunho', 'Submetido', 'Em validação', 'Validado', 'Devolvido para correcção', 'Arquivado'],
-      default: 'Validado',
+      enum: ['Pendente', 'Em análise', 'Validado', 'Rejeitado'],
+      default: 'Em análise',
       index: true,
     },
     validatedBy: {
       type: String,
       default: 'Chefe de Secção Criminal UTIP',
     },
+    nextReviewDate: {
+      type: String,
+      default: '',
+    },
     notes: {
       type: String,
+      default: '',
     },
+
+    // Controlo de sistema
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
