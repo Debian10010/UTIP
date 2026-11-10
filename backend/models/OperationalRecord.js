@@ -1,8 +1,9 @@
 import mongoose from 'mongoose'
 
+// Módulo 3 – Inteligência Operacional e Territorial
 const OperationalRecordSchema = new mongoose.Schema(
   {
-    // Grupo A — Identificação
+    // Grupo A – Identificação
     code: {
       type: String,
       required: true,
@@ -31,7 +32,7 @@ const OperationalRecordSchema = new mongoose.Schema(
       required: true,
     },
 
-    // Grupo B — Actividades e execução
+    // Grupo B – Actividades e execução
     category: {
       type: String,
       required: true,
@@ -43,7 +44,6 @@ const OperationalRecordSchema = new mongoose.Schema(
     },
     incidenceArea: {
       type: String,
-      enum: ['Urbana', 'Periurbana', 'Rural', 'Mista', 'Não especificada'],
       default: 'Urbana',
     },
     plannedActivities: {
@@ -59,7 +59,7 @@ const OperationalRecordSchema = new mongoose.Schema(
       default: 0,
     },
 
-    // Grupo C — Ocorrências e tendências
+    // Grupo C – Ocorrências e tendências
     occurrences: {
       type: Number,
       default: 0,
@@ -74,23 +74,20 @@ const OperationalRecordSchema = new mongoose.Schema(
     },
     trend: {
       type: String,
-      enum: ['Agravamento', 'Estável', 'Redução', 'Crescente', 'Decrescente', 'Não aplicável'],
       default: 'Estável',
     },
     verificationStatus: {
       type: String,
-      enum: ['Não verificado', 'Em verificação', 'Verificado', 'Inconclusivo'],
       default: 'Verificado',
     },
 
-    // Grupo D — Coordenação e recursos
+    // Grupo D – Coordenação e recursos
     interinstitutionalCoordination: {
       type: String,
       default: 'Adequados',
     },
     availableResources: {
       type: String,
-      enum: ['Adequados', 'Parcialmente adequados', 'Insuficientes', 'Não avaliados'],
       default: 'Adequados',
     },
     constraints: {
@@ -98,15 +95,13 @@ const OperationalRecordSchema = new mongoose.Schema(
       default: 'Sem constrangimento reportado',
     },
 
-    // Grupo E — Impacto e resposta institucional
+    // Grupo E – Impacto e resposta institucional
     serviceCommunityImpact: {
       type: String,
-      enum: ['Sem impacto identificado', 'Baixo', 'Moderado', 'Elevado', 'Não avaliado'],
       default: 'Moderado',
     },
     priorityLevel: {
       type: String,
-      enum: ['Crítica', 'Alta', 'Média', 'Baixa'],
       default: 'Média',
       index: true,
     },
@@ -120,11 +115,10 @@ const OperationalRecordSchema = new mongoose.Schema(
     },
     responseStatus: {
       type: String,
-      enum: ['Pendente', 'Em tratamento', 'Encaminhada', 'Concluída', 'Sem resposta registada', 'Não aplicável'],
       default: 'Em tratamento',
     },
 
-    // Grupo F — Fontes, análise e controlo
+    // Grupo F – Fontes, análise e controlo
     authorizedSource: {
       type: String,
       default: 'Comando Provincial PRM',
@@ -147,7 +141,6 @@ const OperationalRecordSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['Rascunho', 'Submetido', 'Em validação', 'Validado', 'Devolvido para correcção'],
       default: 'Em validação',
       index: true,
     },
@@ -171,7 +164,7 @@ const OperationalRecordSchema = new mongoose.Schema(
     },
     simulated: {
       type: Boolean,
-      default: true,
+      default: false,
     },
   },
   {

@@ -1,4 +1,5 @@
 import express from 'express'
+import mongoose from 'mongoose'
 import StrategicRecord from '../models/StrategicRecord.js'
 import CriminalRecord from '../models/CriminalRecord.js'
 import OperationalRecord from '../models/OperationalRecord.js'
@@ -24,6 +25,15 @@ const getModel = (moduleName) => {
   }
 }
 
+const mapItem = (doc, mod) => {
+  const obj = doc.toObject ? doc.toObject() : doc
+  return {
+    ...obj,
+    id: obj._id ? obj._id.toString() : obj.id,
+    module: obj.module || mod,
+  }
+}
+
 // GET /api/records/all (Retorna todos os registos consolidados para o Frontend)
 router.get('/all', protect, async (req, res) => {
   try {
@@ -34,27 +44,26 @@ router.get('/all', protect, async (req, res) => {
       DigitalRecord.find().sort({ createdAt: -1 }),
     ])
 
-    const all = [
-      ...strategic.map((r) => ({ ...r.toObject(), module: 'strategic' })),
-      ...criminal.map((r) => ({ ...r.toObject(), module: 'criminal' })),
-      ...operational.map((r) => ({ ...r.toObject(), module: 'operational' })),
-      ...digital.map((r) => ({ ...r.toObject(), module: 'digital' })),
-    ]
+    const s = strategic.map((r) => mapItem(r, 'strategic'))
+    const c = criminal.map((r) => mapItem(r, 'criminal'))
+    const o = operational.map((r) => mapItem(r, 'operational'))
+    const d = digital.map((r) => mapItem(r, 'digital'))
+    const all = [...s, ...c, ...o, ...d]
 
     res.json({
       success: true,
       counts: {
-        strategic: strategic.length,
-        criminal: criminal.length,
-        operational: operational.length,
-        digital: digital.length,
+        strategic: s.length,
+        criminal: c.length,
+        operational: o.length,
+        digital: d.length,
         total: all.length,
       },
       data: {
-        strategic,
-        criminal,
-        operational,
-        digital,
+        strategic: s,
+        criminal: c,
+        operational: o,
+        digital: d,
         all,
       },
     })
@@ -77,13 +86,14 @@ router.get('/:module', protect, async (req, res) => {
     if (req.query.category) filter.category = req.query.category
 
     const records = await Model.find(filter).sort({ createdAt: -1 })
-    res.json({ success: true, count: records.length, data: records })
+    const mapped = records.map((r) => mapItem(r, req.params.module))
+    res.json({ success: true, count: mapped.length, data: mapped })
   } catch (err) {
     res.status(500).json({ success: false, error: err.message })
   }
 })
 
-// POST /api/records/:module (Criação com RBAC e gatilho de IA em segundo plano)
+// POST /api/records/:module (Criação de novos registos com validação e persistência no MongoDB Atlas)
 router.post(
   '/:module',
   protect,
@@ -97,33 +107,69 @@ router.post(
         return res.status(400).json({ success: false, message: 'Módulo inválido.' })
       }
 
-      // Código automático se não fornecido
+      // Código institucional único se não fornecido
+      const now = new Date()
+      const year = now.getFullYear()
       if (!req.body.code) {
         const count = await Model.countDocuments()
-        const modPrefix = module === 'strategic' ? 'MOD1' : module === 'criminal' ? 'MOD2' : module === 'operational' ? 'MOD3' : 'MOD4'
-        req.body.code = `${modPrefix}-2026-${String(count + 1).padStart(3, '0')}`
+        const modPrefix =
+          module === 'strategic' ? 'MOD1' : module === 'criminal' ? 'MOD2' : module === 'operational' ? 'MOD3' : 'MOD4'
+        req.body.code = `${modPrefix}-${year}-${String(count + 1).padStart(3, '0')}`
+      } else {
+        const existing = await Model.findOne({ code: req.body.code })
+        if (existing) {
+          req.body.code = `${req.body.code}-${Date.now().toString().slice(-4)}`
+        }
       }
 
-      const newRecord = await Model.create({
-        ...req.body,
-        createdBy: req.user._id,
-      })
+      const today = now.toISOString().split('T')[0]
 
-      // Desencadeia cálculo de IA se for Módulos 1, 2 ou 3 com agrupamento em lote de 3s
+      // Normalização e salvaguarda de campos obrigatórios
+      if (module === 'strategic') {
+        req.body.collectionDate = req.body.collectionDate || req.body.date || today
+        req.body.description = req.body.description || req.body.indicator || 'Recolha de informação estratégica'
+        req.body.category = req.body.category || 'Segurança e estabilidade pública'
+      } else if (module === 'criminal') {
+        req.body.collectionDate = req.body.collectionDate || req.body.date || today
+        req.body.category = req.body.category || 'Outras categorias criminais'
+        req.body.occurrences = Number(req.body.occurrences) || 0
+      } else if (module === 'operational') {
+        req.body.registrationDate = req.body.registrationDate || req.body.collectionDate || req.body.date || today
+        req.body.category = req.body.category || 'Actividade Operacional'
+      } else if (module === 'digital') {
+        req.body.registrationDate = req.body.registrationDate || req.body.date || today
+        req.body.digitalDomain = req.body.digitalDomain || 'Sistemas de informação'
+        req.body.recordCategory = req.body.recordCategory || 'Registo Digital'
+      }
+
+      // Registo real (não simulado)
+      req.body.simulated = false
+      req.body.createdBy = req.user ? req.user._id : null
+
+      const newRecord = await Model.create(req.body)
+
+      // Desencadeia cálculo de IA em segundo plano
       if (['strategic', 'criminal', 'operational'].includes(module)) {
-        triggerDebouncedAnalysis({
-          module,
-          action: 'CREATE',
-          recordId: newRecord.code,
-        })
+        try {
+          triggerDebouncedAnalysis({
+            module,
+            action: 'CREATE',
+            recordId: newRecord.code,
+          })
+        } catch (e) {
+          console.warn('Alerta background AI engine:', e.message)
+        }
       }
+
+      const returned = mapItem(newRecord, module)
 
       res.status(201).json({
         success: true,
-        message: 'Registo policial criado com sucesso.',
-        data: newRecord,
+        message: 'Registo policial criado com sucesso no MongoDB Atlas.',
+        data: returned,
       })
     } catch (err) {
+      console.error('Erro ao validar e criar registo no MongoDB Atlas:', err)
       res.status(400).json({ success: false, message: 'Erro ao validar e criar registo.', error: err.message })
     }
   }
@@ -141,21 +187,28 @@ router.put(
       const Model = getModel(module)
       if (!Model) return res.status(400).json({ success: false, message: 'Módulo inválido.' })
 
-      const updated = await Model.findByIdAndUpdate(id, req.body, { new: true, runValidators: true })
+      const filter = mongoose.Types.ObjectId.isValid(id) ? { _id: id } : { code: id }
+      const updated = await Model.findOneAndUpdate(filter, req.body, { new: true, runValidators: true })
 
       if (!updated) {
-        return res.status(404).json({ success: false, message: 'Registo não encontrado.' })
+        return res.status(404).json({ success: false, message: 'Registo não encontrado no MongoDB Atlas.' })
       }
 
       if (['strategic', 'criminal', 'operational'].includes(module)) {
-        triggerDebouncedAnalysis({
-          module,
-          action: 'UPDATE',
-          recordId: updated.code,
-        })
+        try {
+          triggerDebouncedAnalysis({
+            module,
+            action: 'UPDATE',
+            recordId: updated.code,
+          })
+        } catch (e) {
+          console.warn('Alerta background AI engine:', e.message)
+        }
       }
 
-      res.json({ success: true, message: 'Registo actualizado com sucesso.', data: updated })
+      const returned = mapItem(updated, module)
+
+      res.json({ success: true, message: 'Registo actualizado com sucesso.', data: returned })
     } catch (err) {
       res.status(400).json({ success: false, error: err.message })
     }
@@ -166,7 +219,7 @@ router.put(
 router.delete(
   '/:module/:id',
   protect,
-  authorize('admin', 'comandante'),
+  authorize('admin', 'comandante', 'analista'),
   auditAction('DELETE_RECORD', 'records'),
   async (req, res) => {
     try {
@@ -174,18 +227,23 @@ router.delete(
       const Model = getModel(module)
       if (!Model) return res.status(400).json({ success: false, message: 'Módulo inválido.' })
 
-      const deleted = await Model.findByIdAndDelete(id)
-      if (!deleted) return res.status(404).json({ success: false, message: 'Registo não encontrado.' })
+      const filter = mongoose.Types.ObjectId.isValid(id) ? { _id: id } : { code: id }
+      const deleted = await Model.findOneAndDelete(filter)
+      if (!deleted) return res.status(404).json({ success: false, message: 'Registo não encontrado no MongoDB Atlas.' })
 
       if (['strategic', 'criminal', 'operational'].includes(module)) {
-        triggerDebouncedAnalysis({
-          module,
-          action: 'DELETE',
-          recordId: deleted.code,
-        })
+        try {
+          triggerDebouncedAnalysis({
+            module,
+            action: 'DELETE',
+            recordId: deleted.code,
+          })
+        } catch (e) {
+          console.warn('Alerta background AI engine:', e.message)
+        }
       }
 
-      res.json({ success: true, message: 'Registo removido do sistema.', data: deleted })
+      res.json({ success: true, message: 'Registo removido da base de dados.', data: deleted })
     } catch (err) {
       res.status(500).json({ success: false, error: err.message })
     }

@@ -1,8 +1,9 @@
 import mongoose from 'mongoose'
 
+// Módulo 2 – Inteligência Criminal
 const CriminalRecordSchema = new mongoose.Schema(
   {
-    // Grupo A — Identificação e localização
+    // Grupo A – Identificação e localização
     code: {
       type: String,
       required: true,
@@ -11,7 +12,6 @@ const CriminalRecordSchema = new mongoose.Schema(
     },
     periodicity: {
       type: String,
-      enum: ['Diário', 'Semanal', 'Mensal', 'Trimestral'],
       default: 'Mensal',
     },
     referencePeriod: {
@@ -36,7 +36,7 @@ const CriminalRecordSchema = new mongoose.Schema(
       default: 'Unidade Provincial de Inteligência Criminal',
     },
 
-    // Grupo B — Caracterização criminal
+    // Grupo B – Caracterização criminal
     category: {
       type: String,
       required: true,
@@ -61,27 +61,16 @@ const CriminalRecordSchema = new mongoose.Schema(
     },
     trend: {
       type: String,
-      enum: [
-        'Aumentou',
-        'Estável',
-        'Diminuiu',
-        'Mista',
-        'Sem dados suficientes',
-        'Agravamento',
-        'Redução',
-      ],
       default: 'Estável',
     },
 
-    // Grupo C — Padrões criminais
+    // Grupo C – Padrões criminais
     verificationStatus: {
       type: String,
-      enum: ['Pendente', 'Em análise', 'Verificado'],
       default: 'Em análise',
     },
     recurrentPatterns: {
       type: String,
-      enum: ['Sim', 'Não', 'Em confirmação', 'Por determinar'],
       default: 'Por determinar',
     },
     patternDescription: {
@@ -97,10 +86,9 @@ const CriminalRecordSchema = new mongoose.Schema(
       default: 'Área provincial agregada',
     },
 
-    // Grupo D — Impacto e resultados
+    // Grupo D – Impacto e resultados
     communityImpact: {
       type: String,
-      enum: ['Baixo', 'Moderado', 'Alto', 'Crítico', 'Não avaliado'],
       default: 'Moderado',
     },
     damagesLosses: {
@@ -120,19 +108,17 @@ const CriminalRecordSchema = new mongoose.Schema(
       default: 0,
     },
 
-    // Grupo E — Fontes e análise
+    // Grupo E – Fontes e análise
     sourceReference: {
       type: String,
       default: 'Fonte institucional autorizada',
     },
     sourceReliability: {
       type: String,
-      enum: ['Baixa', 'Média', 'Alta', 'Não avaliada'],
       default: 'Média',
     },
     analysisConfidence: {
       type: String,
-      enum: ['Baixa', 'Média', 'Alta', 'Não avaliada'],
       default: 'Média',
     },
     informationGaps: {
@@ -141,7 +127,6 @@ const CriminalRecordSchema = new mongoose.Schema(
     },
     analyticalPriority: {
       type: String,
-      enum: ['Rotina', 'Prioritária', 'Urgente'],
       default: 'Prioritária',
     },
     requiredProduct: {
@@ -153,10 +138,9 @@ const CriminalRecordSchema = new mongoose.Schema(
       default: '',
     },
 
-    // Grupo F — Controlo e acompanhamento
+    // Grupo F – Controlo e acompanhamento
     status: {
       type: String,
-      enum: ['Pendente', 'Em análise', 'Validado', 'Rejeitado'],
       default: 'Em análise',
       index: true,
     },
@@ -180,7 +164,7 @@ const CriminalRecordSchema = new mongoose.Schema(
     },
     simulated: {
       type: Boolean,
-      default: true,
+      default: false,
     },
   },
   {

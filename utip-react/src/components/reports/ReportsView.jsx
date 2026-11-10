@@ -101,7 +101,31 @@ export default function ReportsView({ allData }) {
     },
   ]
 
-  const totalOcc = criminal.reduce((s, r) => s + (Number(r.occurrences) || 0), 0) || 1284
+  const totalOcc = criminal.reduce((s, r) => s + (Number(r.occurrences) || 0), 0)
+  const activeProvinces = new Set([
+    ...strategic.map((r) => r.province),
+    ...criminal.map((r) => r.province),
+    ...operational.map((r) => r.province),
+    ...digital.map((r) => r.province),
+  ].filter(Boolean)).size
+
+  const totalOpsPlanned = operational.reduce((s, r) => s + (Number(r.plannedActivities) || 0), 0)
+  const totalOpsRealized = operational.reduce((s, r) => s + (Number(r.realizedActivities) || 0), 0)
+  const avgOpExecution = totalOpsPlanned > 0
+    ? Math.round((totalOpsRealized / totalOpsPlanned) * 100)
+    : operational.length > 0
+    ? Math.round(operational.reduce((s, r) => s + (Number(r.executionRate || r.completionPct) || 0), 0) / operational.length)
+    : 0
+
+  const avgSysAvailability = digital.length > 0
+    ? Math.round(digital.reduce((s, r) => s + (Number(r.serviceAvailability) || 99), 0) / digital.length)
+    : 100
+
+  const criticalAlertsCount =
+    strategic.filter((r) => r.priority === 'Crítica' || r.impactPotential === 'Crítico').length +
+    criminal.filter((r) => r.communityImpact === 'Crítico' || r.occurrences > 50).length +
+    operational.filter((r) => r.priorityLevel === 'Crítica').length +
+    digital.filter((r) => r.priority === 'Crítica').length
 
   return (
     <div className="space-y-4">
@@ -297,37 +321,37 @@ export default function ReportsView({ allData }) {
               </div>
             </div>
 
-            {/* Micro KPIs Nacionais */}
+            {/* Micro KPIs Nacionais Reais */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-center">
               <div className="bg-[#122238] p-3 rounded-xl border border-slate-700/60">
                 <div className="text-xl font-black text-white">{totalOcc.toLocaleString('pt-PT')}</div>
                 <div className="text-[10px] text-slate-400">Ocorrências registadas</div>
-                <div className="text-[9px] text-emerald-400 font-bold mt-0.5">↑ 16%</div>
+                <div className="text-[9px] text-[#C6A45C] font-bold mt-0.5">Módulo 2</div>
               </div>
               <div className="bg-[#122238] p-3 rounded-xl border border-slate-700/60">
-                <div className="text-xl font-black text-white">386</div>
-                <div className="text-[10px] text-slate-400">Pessoas monitorizadas</div>
-                <div className="text-[9px] text-emerald-400 font-bold mt-0.5">↑ 5%</div>
+                <div className="text-xl font-black text-white">{strategic.length + criminal.length + operational.length + digital.length}</div>
+                <div className="text-[10px] text-slate-400">Registos consolidados</div>
+                <div className="text-[9px] text-emerald-400 font-bold mt-0.5">MongoDB Atlas</div>
               </div>
               <div className="bg-[#122238] p-3 rounded-xl border border-slate-700/60">
-                <div className="text-xl font-black text-white">62</div>
-                <div className="text-[10px] text-slate-400">Zonas de risco activas</div>
-                <div className="text-[9px] text-red-400 font-bold mt-0.5">↑ 8%</div>
+                <div className="text-xl font-black text-white">{activeProvinces}</div>
+                <div className="text-[10px] text-slate-400">Províncias activas</div>
+                <div className="text-[9px] text-sky-400 font-bold mt-0.5">Territorial</div>
               </div>
               <div className="bg-[#122238] p-3 rounded-xl border border-slate-700/60">
-                <div className="text-xl font-black text-white">87%</div>
-                <div className="text-[10px] text-slate-400">Taxa de execução operacional</div>
-                <div className="text-[9px] text-emerald-400 font-bold mt-0.5">↑ 6%</div>
+                <div className="text-xl font-black text-white">{avgOpExecution}%</div>
+                <div className="text-[10px] text-slate-400">Taxa execução operacional</div>
+                <div className="text-[9px] text-emerald-400 font-bold mt-0.5">Módulo 3</div>
               </div>
               <div className="bg-[#122238] p-3 rounded-xl border border-slate-700/60">
-                <div className="text-xl font-black text-white">96%</div>
-                <div className="text-[10px] text-slate-400">Disponibilidade dos sistemas</div>
-                <div className="text-[9px] text-emerald-400 font-bold mt-0.5">↑ 3%</div>
+                <div className="text-xl font-black text-white">{avgSysAvailability}%</div>
+                <div className="text-[10px] text-slate-400">Disponibilidade sistemas</div>
+                <div className="text-[9px] text-purple-400 font-bold mt-0.5">Módulo 4</div>
               </div>
               <div className="bg-[#122238] p-3 rounded-xl border border-slate-700/60">
-                <div className="text-xl font-black text-white">43</div>
+                <div className="text-xl font-black text-white">{criticalAlertsCount}</div>
                 <div className="text-[10px] text-slate-400">Alertas críticos</div>
-                <div className="text-[9px] text-emerald-400 font-bold mt-0.5">↓ 12%</div>
+                <div className="text-[9px] text-amber-400 font-bold mt-0.5">Monitorização</div>
               </div>
             </div>
 
@@ -336,68 +360,88 @@ export default function ReportsView({ allData }) {
               {/* Módulo 1 */}
               <div className="bg-[#122238] p-3.5 rounded-xl border border-blue-900/40 space-y-2">
                 <div className="font-bold text-sky-400 uppercase text-[11px] pb-1 border-b border-white/10">
-                  MÓDULO 1 · ESTRATÉGICA
+                  MÓDULO 1 · ESTRATÉGICA ({strategic.length})
                 </div>
-                <p className="text-[10px] text-slate-300">Cenários, riscos e ameaças à segurança nacional.</p>
+                <p className="text-[10px] text-slate-300">Cenários, riscos e tendências estratégicas.</p>
                 <div className="space-y-1 text-[10px] text-slate-300">
-                  <div>• Instabilidade social (8/10)</div>
-                  <div>• Riscos ambientais (6/10)</div>
-                  <div>• Tensões económicas (7/10)</div>
-                  <div>• Criminalidade organizada (6/10)</div>
+                  {strategic.length === 0 ? (
+                    <div className="italic text-slate-400">Nenhum registo estratégico</div>
+                  ) : (
+                    strategic.slice(0, 4).map((s) => (
+                      <div key={s.id || s.code} className="truncate">
+                        • {s.category}: {s.trend || 'Estável'}
+                      </div>
+                    ))
+                  )}
                 </div>
                 <div className="p-2 rounded bg-blue-950/60 border border-blue-800/40 text-[9px] text-sky-200 mt-2">
-                  <b>Cenário provável:</b> Estabilidade relativa com focos no norte.
+                  <b>Estado:</b> {strategic.length > 0 ? `${strategic.length} recolhas homologadas.` : 'Aguardando recolhas.'}
                 </div>
               </div>
 
               {/* Módulo 2 */}
               <div className="bg-[#122238] p-3.5 rounded-xl border border-red-900/40 space-y-2">
                 <div className="font-bold text-rose-400 uppercase text-[11px] pb-1 border-b border-white/10">
-                  MÓDULO 2 · CRIMINAL
+                  MÓDULO 2 · CRIMINAL ({criminal.length})
                 </div>
-                <p className="text-[10px] text-slate-300">Combate ao crime e protecção de pessoas.</p>
+                <p className="text-[10px] text-slate-300">Ocorrências e padrões criminais.</p>
                 <div className="space-y-1 text-[10px] text-slate-300">
-                  <div>• Crimes patrimoniais: 312</div>
-                  <div>• Crimes violentos: 284</div>
-                  <div>• Crimes económicos: 158</div>
-                  <div>• Tráfico de drogas: 122</div>
+                  {criminal.length === 0 ? (
+                    <div className="italic text-slate-400">Nenhum registo criminal</div>
+                  ) : (
+                    criminal.slice(0, 4).map((c) => (
+                      <div key={c.id || c.code} className="truncate">
+                        • {c.category}: {c.occurrences || 0} ocorrências
+                      </div>
+                    ))
+                  )}
                 </div>
                 <div className="p-2 rounded bg-rose-950/60 border border-rose-800/40 text-[9px] text-rose-200 mt-2">
-                  <b>Risco Crítico:</b> Cabo Delgado e Cidade de Maputo.
+                  <b>Total Ocorrências:</b> {totalOcc}
                 </div>
               </div>
 
               {/* Módulo 3 */}
               <div className="bg-[#122238] p-3.5 rounded-xl border border-emerald-900/40 space-y-2">
                 <div className="font-bold text-emerald-400 uppercase text-[11px] pb-1 border-b border-white/10">
-                  MÓDULO 3 · OPERACIONAL
+                  MÓDULO 3 · OPERACIONAL ({operational.length})
                 </div>
-                <p className="text-[10px] text-slate-300">Presença e resposta no terreno.</p>
+                <p className="text-[10px] text-slate-300">Actividades e dispositivo no terreno.</p>
                 <div className="space-y-1 text-[10px] text-slate-300">
-                  <div>• Actividades planeadas: 432</div>
-                  <div>• Actividades realizadas: 375</div>
-                  <div>• Operações em curso: 48</div>
-                  <div>• Operações conjuntas: 26</div>
+                  {operational.length === 0 ? (
+                    <div className="italic text-slate-400">Nenhum registo operacional</div>
+                  ) : (
+                    operational.slice(0, 4).map((o) => (
+                      <div key={o.id || o.code} className="truncate">
+                        • {o.activityType || o.category}: {o.executionRate || 0}% execução
+                      </div>
+                    ))
+                  )}
                 </div>
                 <div className="p-2 rounded bg-emerald-950/60 border border-emerald-800/40 text-[9px] text-emerald-200 mt-2">
-                  <b>Execução:</b> 87% da meta trimestral cumprida.
+                  <b>Actividades Realizadas:</b> {totalOpsRealized}
                 </div>
               </div>
 
               {/* Módulo 4 */}
               <div className="bg-[#122238] p-3.5 rounded-xl border border-purple-900/40 space-y-2">
                 <div className="font-bold text-purple-400 uppercase text-[11px] pb-1 border-b border-white/10">
-                  MÓDULO 4 · DIGITAL E IA
+                  MÓDULO 4 · DIGITAL E IA ({digital.length})
                 </div>
-                <p className="text-[10px] text-slate-300">Disponibilidade e qualidade de dados.</p>
+                <p className="text-[10px] text-slate-300">Disponibilidade e incidentes de sistemas.</p>
                 <div className="space-y-1 text-[10px] text-slate-300">
-                  <div>• Incidentes de sistemas: 42</div>
-                  <div>• Ciberataques repelidos: 28</div>
-                  <div>• Fraudes digitais: 24</div>
-                  <div>• Disponibilidade média: 99,2%</div>
+                  {digital.length === 0 ? (
+                    <div className="italic text-slate-400">Nenhum registo digital</div>
+                  ) : (
+                    digital.slice(0, 4).map((d) => (
+                      <div key={d.id || d.code} className="truncate">
+                        • {d.recordCategory || d.digitalDomain}: {d.systemState || 'Operacional'}
+                      </div>
+                    ))
+                  )}
                 </div>
                 <div className="p-2 rounded bg-purple-950/60 border border-purple-800/40 text-[9px] text-purple-200 mt-2">
-                  <b>Supervisão de IA:</b> 100% mandatória humana.
+                  <b>Disponibilidade Média:</b> {avgSysAvailability}%
                 </div>
               </div>
 

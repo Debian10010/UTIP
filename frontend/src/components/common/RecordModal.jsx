@@ -331,7 +331,7 @@ export default function RecordModal({
           status: 'Validado',
           validatedBy: 'Comandante de Operações',
           nextReviewDate: today,
-          notes: 'SIMULAÇÃO DIDÁCTICA — sem dados tácticos ou individuais.',
+          notes: '',
         }
       case 'digital':
         return {
@@ -377,7 +377,7 @@ export default function RecordModal({
           status: 'Validado',
           validatedBy: 'Chefe de Divisão de Tecnologia e IA',
           nextReviewDate: today,
-          notes: 'SIMULAÇÃO DIDÁCTICA — sem dados reais, credenciais ou detalhes técnicos sensíveis.',
+          notes: '',
         }
       default:
         return {}
@@ -1325,7 +1325,7 @@ export default function RecordModal({
                   </div>
                   <div className="md:col-span-3">
                     <label className="block text-xs font-semibold text-slate-300 mb-1">34. Observações (Não Inserir Detalhes Tácticos)</label>
-                    <textarea rows={2} {...register('notes')} placeholder="Ex: SIMULAÇÃO DIDÁCTICA — sem dados operacionais reais ou detalhes tácticos." className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
+                    <textarea rows={2} {...register('notes')} placeholder="Observações institucionais adicionais..." className="w-full px-3 py-1.5 border border-slate-700 rounded-lg text-sm bg-slate-900 text-white" />
                   </div>
                 </div>
               </div>

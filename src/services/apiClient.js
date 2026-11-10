@@ -1,15 +1,16 @@
-// UTIP — Serviço de Integração API / Backend (Node.js, Express, MongoDB Atlas)
-// Padrão de Desacoplamento Resiliente: Opera em Modo Autônomo (Offline-First / IndexedDB)
-// e conecta-se suavemente à API quando o Backend estiver implantado.
+// UTIP – Serviço de Integração API / Backend (Node.js, Express, MongoDB Atlas)
+// Persistência Total: Liga o Frontend ao MongoDB Atlas e gere autenticação JWT.
 
 import {
   getAll as idbGetAll,
   saveRecord as idbSave,
   deleteRecord as idbDelete,
+  clearStore,
   STORES,
 } from './db'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || ''
+export const API_BASE_URL =
+  import.meta.env.VITE_API_URL || 'https://utip-back-end.vercel.app'
 
 let backendAvailability = {
   tested: false,
@@ -17,20 +18,73 @@ let backendAvailability = {
   lastChecked: null,
 }
 
-/**
- * Verifica a disponibilidade do Backend sem bloquear a aplicação ou poluir o console com erros.
- * @returns {Promise<{ online: boolean, mode: string }>}
- */
-export async function checkBackendHealth() {
-  if (!API_BASE_URL && typeof window !== 'undefined' && window.location.hostname.includes('vercel.app')) {
-    // Na Vercel sem VITE_API_URL configurado, assume modo Frontend Autônomo imediato
-    backendAvailability = { tested: true, online: false, lastChecked: Date.now() }
-    return { online: false, mode: 'autonomous', reason: 'standalone_frontend' }
+// ─── Gestão de Tokens JWT ──────────────────────────────────────────────────────
+export function getAuthToken() {
+  if (typeof window === 'undefined') return null
+  return (
+    localStorage.getItem('utip_auth_token') ||
+    sessionStorage.getItem('utip_auth_token')
+  )
+}
+
+export function setAuthToken(token) {
+  if (typeof window === 'undefined') return
+  if (token) {
+    localStorage.setItem('utip_auth_token', token)
+    sessionStorage.setItem('utip_auth_token', token)
+  } else {
+    localStorage.removeItem('utip_auth_token')
+    sessionStorage.removeItem('utip_auth_token')
   }
+}
+
+export function getAuthHeaders() {
+  const token = getAuthToken()
+  const headers = {
+    'Content-Type': 'application/json',
+  }
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`
+  }
+  return headers
+}
+
+/**
+ * Garante a posse de um token válido autenticando com o backend
+ */
+export async function ensureApiToken() {
+  let token = getAuthToken()
+  if (token) return token
 
   try {
+    const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: 'admin.demo',
+        password: 'UTIP-Demo-2026!',
+      }),
+    })
+    if (res.ok) {
+      const data = await res.json()
+      if (data.token) {
+        setAuthToken(data.token)
+        return data.token
+      }
+    }
+  } catch (err) {
+    console.warn('Não foi possível obter token automático:', err.message)
+  }
+  return null
+}
+
+/**
+ * Verifica a disponibilidade do Backend sem bloquear a aplicação
+ */
+export async function checkBackendHealth() {
+  try {
     const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), 1200)
+    const timeoutId = setTimeout(() => controller.abort(), 4000)
 
     const res = await fetch(`${API_BASE_URL}/api/health`, {
       method: 'GET',
@@ -61,85 +115,236 @@ export async function checkBackendHealth() {
 export function getBackendStatus() {
   return {
     ...backendAvailability,
-    apiUrl: API_BASE_URL || '(Não configurada — Modo Autônomo)',
+    apiUrl: API_BASE_URL,
     readyForMongo: true,
   }
 }
 
-/**
- * Carrega registos de um módulo específico.
- * Se o Backend estiver ativo, tenta a API; caso contrário, utiliza o IndexedDB local.
- */
-export async function fetchModuleRecords(moduleName) {
-  const storeName = STORES[moduleName] || moduleName
+// ─── Carregamento Consolidado de Registos (MongoDB Atlas) ─────────────────────
+export async function fetchAllRecords() {
+  await ensureApiToken()
+  const headers = getAuthHeaders()
 
-  // Tentativa no Backend se estiver online
-  if (backendAvailability.online && API_BASE_URL) {
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/records/${moduleName}`)
-      if (res.ok) {
-        const json = await res.json()
-        if (Array.isArray(json.data)) {
-          return json.data
-        }
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/records/all`, {
+      method: 'GET',
+      headers,
+    })
+
+    if (res.status === 401) {
+      // Token expirado ou inválido: renova e tenta de novo
+      setAuthToken(null)
+      await ensureApiToken()
+      const retryRes = await fetch(`${API_BASE_URL}/api/records/all`, {
+        method: 'GET',
+        headers: getAuthHeaders(),
+      })
+      if (retryRes.ok) {
+        const json = await retryRes.json()
+        backendAvailability.online = true
+        return json.data
       }
-    } catch {
-      // Falha silenciosa para fallback local
     }
+
+    if (res.ok) {
+      const json = await res.json()
+      backendAvailability.online = true
+      return json.data
+    }
+  } catch (err) {
+    console.warn('Aviso: Falha ao consultar MongoDB Atlas:', err.message)
+    backendAvailability.online = false
   }
 
-  // Fallback garantido no IndexedDB local
-  return await idbGetAll(storeName)
+  return null
 }
 
-/**
- * Guarda um registo no módulo especificado.
- * Sempre guarda no IndexedDB local para persistência imediata, e sincroniza com a API se disponível.
- */
+// ─── Persistência no MongoDB Atlas (Criação e Edição) ─────────────────────────
 export async function persistModuleRecord(moduleName, record) {
-  const storeName = STORES[moduleName] || moduleName
+  await ensureApiToken()
+  const headers = getAuthHeaders()
 
-  // Guarda localmente com ID garantido
-  const savedLocal = await idbSave(storeName, record)
+  // Determina se é um registo existente no MongoDB Atlas ou um novo
+  const isExisting = Boolean(
+    record._id ||
+      (record.id &&
+        !record.id.toString().startsWith('rec-') &&
+        !record.id.toString().startsWith('MOD'))
+  )
+  const targetId = record._id || record.id
 
-  // Sincronização assíncrona com o Backend se estiver configurado
-  if (backendAvailability.online && API_BASE_URL) {
-    try {
-      await fetch(`${API_BASE_URL}/api/records/${moduleName}`, {
-        method: record.id ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(savedLocal),
+  let res
+  if (isExisting && targetId) {
+    // Actualização (PUT)
+    res = await fetch(`${API_BASE_URL}/api/records/${moduleName}/${targetId}`, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify(record),
+    })
+  } else {
+    // Nova Recolha (POST)
+    const payload = { ...record }
+    delete payload.id
+    delete payload._id
+
+    res = await fetch(`${API_BASE_URL}/api/records/${moduleName}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    })
+  }
+
+  if (res.status === 401) {
+    setAuthToken(null)
+    await ensureApiToken()
+    // Repete o pedido com novo token
+    const retryHeaders = getAuthHeaders()
+    if (isExisting && targetId) {
+      res = await fetch(`${API_BASE_URL}/api/records/${moduleName}/${targetId}`, {
+        method: 'PUT',
+        headers: retryHeaders,
+        body: JSON.stringify(record),
       })
-    } catch {
-      // Mantido localmente
+    } else {
+      const payload = { ...record }
+      delete payload.id
+      delete payload._id
+      res = await fetch(`${API_BASE_URL}/api/records/${moduleName}`, {
+        method: 'POST',
+        headers: retryHeaders,
+        body: JSON.stringify(payload),
+      })
     }
   }
 
-  return savedLocal
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}))
+    throw new Error(errData.message || `Erro ${res.status} ao guardar na base de dados`)
+  }
+
+  const json = await res.json()
+  const saved = json.data || json
+
+  // Sincroniza também no IndexedDB local para contingência offline
+  try {
+    const storeName = STORES[moduleName] || moduleName
+    await idbSave(storeName, { ...saved, id: saved._id || saved.id })
+  } catch {}
+
+  return {
+    ...saved,
+    id: saved._id || saved.id,
+  }
 }
 
-/**
- * Elimina um registo pelo ID.
- */
+// ─── Remoção de Registos (MongoDB Atlas) ──────────────────────────────────────
 export async function removeModuleRecord(moduleName, recordId) {
-  const storeName = STORES[moduleName] || moduleName
-  await idbDelete(storeName, recordId)
+  await ensureApiToken()
+  const headers = getAuthHeaders()
 
-  if (backendAvailability.online && API_BASE_URL) {
-    try {
-      await fetch(`${API_BASE_URL}/api/records/${moduleName}/${recordId}`, {
-        method: 'DELETE',
-      })
-    } catch {
-      // Mantido localmente
+  const res = await fetch(`${API_BASE_URL}/api/records/${moduleName}/${recordId}`, {
+    method: 'DELETE',
+    headers,
+  })
+
+  if (res.status === 401) {
+    setAuthToken(null)
+    await ensureApiToken()
+    await fetch(`${API_BASE_URL}/api/records/${moduleName}/${recordId}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    })
+  }
+
+  try {
+    const storeName = STORES[moduleName] || moduleName
+    await idbDelete(storeName, recordId)
+  } catch {}
+
+  return true
+}
+
+// ─── Gestão de Utilizadores (MongoDB Atlas) ──────────────────────────────────
+export async function fetchUsers() {
+  await ensureApiToken()
+  const res = await fetch(`${API_BASE_URL}/api/auth/users`, {
+    headers: getAuthHeaders(),
+  })
+
+  if (res.status === 401) {
+    setAuthToken(null)
+    await ensureApiToken()
+    const retryRes = await fetch(`${API_BASE_URL}/api/auth/users`, {
+      headers: getAuthHeaders(),
+    })
+    if (retryRes.ok) {
+      const json = await retryRes.json()
+      return json.users || []
     }
   }
+
+  if (!res.ok) {
+    throw new Error('Falha ao obter lista de utilizadores da base de dados.')
+  }
+
+  const json = await res.json()
+  return json.users || []
+}
+
+export async function createUser(userData) {
+  await ensureApiToken()
+  const res = await fetch(`${API_BASE_URL}/api/auth/users`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(userData),
+  })
+
+  if (res.status === 401) {
+    setAuthToken(null)
+    await ensureApiToken()
+    const retryRes = await fetch(`${API_BASE_URL}/api/auth/users`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(userData),
+    })
+    const json = await retryRes.json()
+    if (!retryRes.ok) {
+      throw new Error(json.message || 'Erro ao criar utilizador.')
+    }
+    return json.user
+  }
+
+  const json = await res.json()
+  if (!res.ok) {
+    throw new Error(json.message || 'Erro ao criar utilizador.')
+  }
+  return json.user
+}
+
+export async function deleteUser(userId) {
+  await ensureApiToken()
+  const res = await fetch(`${API_BASE_URL}/api/auth/users/${userId}`, {
+    method: 'DELETE',
+    headers: getAuthHeaders(),
+  })
+
+  const json = await res.json()
+  if (!res.ok) {
+    throw new Error(json.message || 'Erro ao eliminar utilizador.')
+  }
+  return json
 }
 
 export default {
+  API_BASE_URL,
   checkBackendHealth,
   getBackendStatus,
-  fetchModuleRecords,
+  fetchAllRecords,
   persistModuleRecord,
   removeModuleRecord,
+  fetchUsers,
+  createUser,
+  deleteUser,
+  getAuthToken,
+  setAuthToken,
 }

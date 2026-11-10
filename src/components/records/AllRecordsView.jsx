@@ -103,12 +103,46 @@ export default function AllRecordsView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => onOpenModal('strategic')}
-            className="px-3.5 py-1.5 bg-[#245B8F] hover:bg-[#1a446c] text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 shadow transition"
-          >
-            <Plus size={15} /> Novo Registo
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => onOpenModal(selectedModule === 'all' ? 'strategic' : selectedModule)}
+              className="px-3.5 py-1.5 bg-[#245B8F] hover:bg-[#1a446c] text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 shadow transition cursor-pointer"
+            >
+              <Plus size={15} /> Novo Registo {selectedModule !== 'all' ? '(' + selectedModule + ')' : ''}
+            </button>
+            {selectedModule === 'all' && (
+              <div className="hidden sm:flex items-center gap-1">
+                <button
+                  onClick={() => onOpenModal('strategic')}
+                  className="px-2 py-1 bg-white/10 hover:bg-white/20 text-white text-[11px] font-medium rounded transition cursor-pointer"
+                  title="Criar no Módulo 1 (Estratégica)"
+                >
+                  + M1
+                </button>
+                <button
+                  onClick={() => onOpenModal('criminal')}
+                  className="px-2 py-1 bg-white/10 hover:bg-white/20 text-white text-[11px] font-medium rounded transition cursor-pointer"
+                  title="Criar no Módulo 2 (Criminal)"
+                >
+                  + M2
+                </button>
+                <button
+                  onClick={() => onOpenModal('operational')}
+                  className="px-2 py-1 bg-white/10 hover:bg-white/20 text-white text-[11px] font-medium rounded transition cursor-pointer"
+                  title="Criar no Módulo 3 (Operacional)"
+                >
+                  + M3
+                </button>
+                <button
+                  onClick={() => onOpenModal('digital')}
+                  className="px-2 py-1 bg-white/10 hover:bg-white/20 text-white text-[11px] font-medium rounded transition cursor-pointer"
+                  title="Criar no Módulo 4 (Digital)"
+                >
+                  + M4
+                </button>
+              </div>
+            )}
+          </div>
           <button
             onClick={handleExportXLSX}
             className="px-3 py-1.5 bg-[#C6A45C] hover:bg-[#b08f47] text-[#0f243b] text-xs font-bold rounded-lg flex items-center gap-1.5 transition"

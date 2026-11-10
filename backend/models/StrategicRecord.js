@@ -1,10 +1,10 @@
 import mongoose from 'mongoose'
 
-// Módulo 1 — Inteligência Estratégica
-// Schema baseado nos 29 campos do Questionário Oficial UTIP (Excel)
+// Módulo 1 – Inteligência Estratégica
+// Schema baseado nos 29 campos do Questionário Oficial UTIP
 const StrategicRecordSchema = new mongoose.Schema(
   {
-    // Grupo A — Identificação e localização
+    // Grupo A – Identificação e localização
     code: {
       type: String,
       required: true,
@@ -14,7 +14,6 @@ const StrategicRecordSchema = new mongoose.Schema(
     },
     periodicity: {
       type: String,
-      enum: ['Diário', 'Semanal', 'Mensal', 'Trimestral'],
       default: 'Mensal',
     },
     referencePeriod: {
@@ -25,20 +24,6 @@ const StrategicRecordSchema = new mongoose.Schema(
     province: {
       type: String,
       required: true,
-      enum: [
-        'Niassa',
-        'Cabo Delgado',
-        'Nampula',
-        'Zambézia',
-        'Tete',
-        'Manica',
-        'Sofala',
-        'Inhambane',
-        'Gaza',
-        'Província de Maputo',
-        'Maputo Província',
-        'Cidade de Maputo',
-      ],
       index: true,
     },
     district: {
@@ -54,7 +39,7 @@ const StrategicRecordSchema = new mongoose.Schema(
       default: 'Unidade Provincial UTIP',
     },
 
-    // Grupo B — Situação estratégica
+    // Grupo B – Situação estratégica
     category: {
       type: String,
       required: true,
@@ -66,23 +51,20 @@ const StrategicRecordSchema = new mongoose.Schema(
     },
     trend: {
       type: String,
-      enum: ['Melhoria', 'Estável', 'Agravamento', 'Situação mista', 'Sem dados'],
       default: 'Estável',
       index: true,
     },
     timeHorizon: {
       type: String,
-      enum: ['Imediato', 'Curto prazo', 'Médio prazo', 'Longo prazo'],
       default: 'Curto prazo',
     },
     impactPotential: {
       type: String,
-      enum: ['Baixo', 'Moderado', 'Alto', 'Crítico', 'Não avaliado', 'Curto prazo', 'Imediato'],
       default: 'Moderado',
       index: true,
     },
 
-    // Grupo C — Análise de riscos
+    // Grupo C – Análise de riscos
     strategicRisks: {
       type: mongoose.Schema.Types.Mixed,
       default: 1,
@@ -104,27 +86,24 @@ const StrategicRecordSchema = new mongoose.Schema(
       default: '',
     },
 
-    // Grupo D — Evidências e credibilidade
+    // Grupo D – Evidências e credibilidade
     evidenceSources: {
       type: String,
       default: '',
     },
     verificationStatus: {
       type: String,
-      enum: ['Pendente', 'Em análise', 'Verificado'],
       default: 'Em análise',
       index: true,
     },
     confidence: {
       type: String,
-      enum: ['Baixa', 'Média', 'Alta', 'Muito Alta'],
       default: 'Média',
     },
 
-    // Grupo E — Planeamento e recomendações
+    // Grupo E – Planeamento e recomendações
     priority: {
       type: String,
-      enum: ['Normal', 'Prioritária', 'Urgente', 'Crítica', 'Alta', 'Média', 'Baixa'],
       default: 'Normal',
       index: true,
     },
@@ -149,10 +128,9 @@ const StrategicRecordSchema = new mongoose.Schema(
       default: 'Relatório de situação estratégica',
     },
 
-    // Grupo F — Controlo e acompanhamento
+    // Grupo F – Controlo e acompanhamento
     status: {
       type: String,
-      enum: ['Pendente', 'Em análise', 'Validado', 'Rejeitado', 'Submetido', 'Em validação', 'Rascunho', 'Arquivado'],
       default: 'Em análise',
       index: true,
     },
@@ -174,7 +152,7 @@ const StrategicRecordSchema = new mongoose.Schema(
     },
     simulated: {
       type: Boolean,
-      default: true,
+      default: false,
     },
   },
   {
