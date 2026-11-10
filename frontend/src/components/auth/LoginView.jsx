@@ -17,140 +17,6 @@ import {
 import { useAuth } from '../../hooks/useAuth'
 
 /* ─────────────────────────────────────────────────────────────────
-   EMBLEMA OFICIAL DA POLÍCIA DA REPÚBLICA DE MOÇAMBIQUE (PRM)
-   Construção vetorial de alta definição fiel à insígnia institucional
-   ───────────────────────────────────────────────────────────────── */
-function PRMBadge({ size = 136 }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 160 160"
-      xmlns="http://www.w3.org/2000/svg"
-      className="drop-shadow-2xl select-none"
-    >
-      <defs>
-        {/* Gradiente da Estrela Solar Dourada / Laranja */}
-        <radialGradient id="sunburstGrad" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#FFA000" />
-          <stop offset="70%" stopColor="#E65100" />
-          <stop offset="100%" stopColor="#BF360C" />
-        </radialGradient>
-
-        {/* Gradiente da Orla Metálica */}
-        <linearGradient id="metalRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#9E9E9E" />
-          <stop offset="50%" stopColor="#E0E0E0" />
-          <stop offset="100%" stopColor="#616161" />
-        </linearGradient>
-
-        {/* Gradiente do Disco Verde Central */}
-        <radialGradient id="greenDiscGrad" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#00A859" />
-          <stop offset="85%" stopColor="#007A3D" />
-          <stop offset="100%" stopColor="#004D26" />
-        </radialGradient>
-
-        {/* Arco de texto superior para "POLÍCIA" */}
-        <path id="arcPolicia" d="M 36,80 A 44,44 0 0 1 124,80" fill="none" />
-        {/* Arco de texto inferior para "MOÇAMBIQUE" */}
-        <path id="arcMocambique" d="M 32,80 A 48,48 0 0 0 128,80" fill="none" />
-      </defs>
-
-      {/* 24 Raios Solares Exteriores (Estrela com pontas alternadas Laranja / Preto) */}
-      <g>
-        {Array.from({ length: 24 }).map((_, i) => {
-          const angle = (i * 360) / 24
-          const rad = (angle * Math.PI) / 180
-          const x1 = 80 + 74 * Math.cos(rad)
-          const y1 = 80 + 74 * Math.sin(rad)
-          const angleNext = ((i + 0.5) * 360) / 24
-          const radNext = (angleNext * Math.PI) / 180
-          const x2 = 80 + 56 * Math.cos(radNext)
-          const y2 = 80 + 56 * Math.sin(radNext)
-          const isOrange = i % 2 === 0
-          return (
-            <polygon
-              key={`ray-${i}`}
-              points={`80,80 ${x1},${y1} ${x2},${y2}`}
-              fill={isOrange ? 'url(#sunburstGrad)' : '#1A1A1A'}
-              stroke="#D84315"
-              strokeWidth="0.5"
-            />
-          )
-        })}
-      </g>
-
-      {/* Anel Cinzento Exterior Dentado/Raiado */}
-      <circle cx="80" cy="80" r="58" fill="url(#metalRingGrad)" stroke="#424242" strokeWidth="1" />
-
-      {/* Friso Circular Preto com Texto da Corporação */}
-      <circle cx="80" cy="80" r="53" fill="#111111" stroke="#212121" strokeWidth="1" />
-
-      {/* Texto Arqueado Superior: POLÍCIA */}
-      <text
-        fontSize="11"
-        fontWeight="900"
-        fill="#FFFFFF"
-        letterSpacing="2.5"
-        textAnchor="middle"
-        style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}
-      >
-        <textPath href="#arcPolicia" startOffset="50%">
-          POLÍCIA
-        </textPath>
-      </text>
-
-      {/* Texto Arqueado Inferior: MOÇAMBIQUE */}
-      <text
-        fontSize="9.5"
-        fontWeight="900"
-        fill="#FFFFFF"
-        letterSpacing="2"
-        textAnchor="middle"
-        style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}
-      >
-        <textPath href="#arcMocambique" startOffset="50%">
-          MOÇAMBIQUE
-        </textPath>
-      </text>
-
-      {/* Disco Central Verde Oficial */}
-      <circle cx="80" cy="80" r="39" fill="url(#greenDiscGrad)" stroke="#1B5E20" strokeWidth="1" />
-
-      {/* Estrela de 5 Pontas Dourada */}
-      <polygon
-        points="80,48 84.5,62 99,62 87.5,70.5 92,84.5 80,75.5 68,84.5 72.5,70.5 61,62 75.5,62"
-        fill="#FFD54F"
-        stroke="#E65100"
-        strokeWidth="1"
-        opacity="0.95"
-      />
-
-      {/* Armas Cruzadas da Pátria (AK-47 e Enxada) */}
-      <g stroke="#FFFFFF" strokeWidth="3.2" strokeLinecap="round" opacity="0.95">
-        <line x1="62" y1="91" x2="98" y2="69" />
-        <line x1="62" y1="69" x2="98" y2="91" />
-      </g>
-      <g stroke="#1A1A1A" strokeWidth="1.2" strokeLinecap="round">
-        <line x1="62" y1="91" x2="98" y2="69" />
-        <line x1="62" y1="69" x2="98" y2="91" />
-      </g>
-
-      {/* Livro Branco Aberto (Símbolo de Educação e Lei) */}
-      <polygon
-        points="69,83 80,79 91,83 91,91 80,87 69,91"
-        fill="#FFFFFF"
-        stroke="#1A1A1A"
-        strokeWidth="1.2"
-        strokeLinejoin="round"
-      />
-      <line x1="80" y1="79" x2="80" y2="87" stroke="#1A1A1A" strokeWidth="1" />
-    </svg>
-  )
-}
-
-/* ─────────────────────────────────────────────────────────────────
    BANDEIRA OFICIAL DE MOÇAMBIQUE EM SVG COM FRISO DOURADO
    ───────────────────────────────────────────────────────────────── */
 function MozambiqueFlag({ className = 'w-11 h-7' }) {
@@ -267,10 +133,18 @@ export default function LoginView() {
             </div>
           </div>
 
-          {/* Emblema Oficial Centralizado */}
+          {/* Emblema Oficial da PRM Fornecido pelo Utilizador */}
           <div className="w-full flex justify-center py-2">
-            <div className="relative group p-1 transition-transform duration-300 hover:scale-105">
-              <PRMBadge size={148} />
+            <div className="relative group transition-transform duration-300 hover:scale-105">
+              <img
+                src="/emblema-prm.png"
+                alt="Emblema Oficial da Polícia da República de Moçambique"
+                className="w-36 h-36 sm:w-44 sm:h-44 object-contain drop-shadow-2xl select-none"
+                onError={(e) => {
+                  e.target.onerror = null
+                  e.target.src = '/emblema-prm.jpg'
+                }}
+              />
             </div>
           </div>
 
