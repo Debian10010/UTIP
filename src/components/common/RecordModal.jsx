@@ -2,7 +2,7 @@ import React, { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { X, Save, AlertCircle } from 'lucide-react'
+import { X, Save, AlertCircle, Send } from 'lucide-react'
 import {
   PROVINCES,
   MODULES,
@@ -406,6 +406,8 @@ export default function RecordModal({
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: getResolver(),
@@ -418,6 +420,60 @@ export default function RecordModal({
     }
   }, [isOpen, initialData, module])
 
+  // Auto-calculate variationPct for criminal module
+  const criminalOccurrences = watch('occurrences')
+  const criminalPrevious = watch('previousOccurrences')
+  useEffect(() => {
+    if (module === 'criminal') {
+      const curr = parseFloat(criminalOccurrences) || 0
+      const prev = parseFloat(criminalPrevious) || 0
+      if (prev !== 0) {
+        setValue('variationPct', parseFloat(((curr - prev) / prev * 100).toFixed(2)))
+      } else {
+        setValue('variationPct', 0)
+      }
+    }
+  }, [criminalOccurrences, criminalPrevious, module])
+
+  // Auto-calculate executionRate and variationPct for operational module
+  const opPlanned = watch('plannedActivities')
+  const opRealized = watch('realizedActivities')
+  const opOccurrences = watch('occurrences')
+  const opPrevOccurrences = watch('previousOccurrences')
+  useEffect(() => {
+    if (module === 'operational') {
+      const planned = parseFloat(opPlanned) || 0
+      const realized = parseFloat(opRealized) || 0
+      if (planned > 0) {
+        setValue('executionRate', parseFloat((realized / planned * 100).toFixed(2)))
+      } else {
+        setValue('executionRate', 0)
+      }
+      const curr = parseFloat(opOccurrences) || 0
+      const prev = parseFloat(opPrevOccurrences) || 0
+      if (prev !== 0) {
+        setValue('variationPct', parseFloat(((curr - prev) / prev * 100).toFixed(2)))
+      } else {
+        setValue('variationPct', 0)
+      }
+    }
+  }, [opPlanned, opRealized, opOccurrences, opPrevOccurrences, module])
+
+  // Auto-calculate variationPct for digital module
+  const digIncidents = watch('incidents')
+  const digPrevIncidents = watch('previousIncidents')
+  useEffect(() => {
+    if (module === 'digital') {
+      const curr = parseFloat(digIncidents) || 0
+      const prev = parseFloat(digPrevIncidents) || 0
+      if (prev !== 0) {
+        setValue('variationPct', parseFloat(((curr - prev) / prev * 100).toFixed(2)))
+      } else {
+        setValue('variationPct', 0)
+      }
+    }
+  }, [digIncidents, digPrevIncidents, module])
+
   const onSubmit = async (data) => {
     try {
       await onSave(data)
@@ -427,11 +483,29 @@ export default function RecordModal({
     }
   }
 
+  const handleSaveDraft = async (data) => {
+    try {
+      await onSave({ ...data, status: 'Rascunho' })
+      onClose()
+    } catch (err) {
+      console.error('Erro ao guardar rascunho:', err)
+    }
+  }
+
+  const handleSubmitForValidation = async (data) => {
+    try {
+      await onSave({ ...data, status: 'Submetido' })
+      onClose()
+    } catch (err) {
+      console.error('Erro ao submeter para validação:', err)
+    }
+  }
+
   const modInfo = MODULES.find((m) => m.id === module) || MODULES[0]
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-slate-200 my-8">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
+      <div className="bg-[#0f1f35] rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-slate-700 my-8">
         {/* Header */}
         <div
           className="p-5 flex items-center justify-between text-white"
@@ -454,55 +528,55 @@ export default function RecordModal({
         </div>
 
         {/* Security Warning Notice */}
-        <div className="bg-amber-50 border-b border-amber-200 px-5 py-2.5 flex items-start gap-2 text-xs text-amber-800">
-          <AlertCircle size={16} className="shrink-0 mt-0.5 text-amber-600" />
+        <div className="bg-amber-900/40 border-b border-amber-700/40 px-5 py-2.5 flex items-start gap-2 text-xs text-amber-300">
+          <AlertCircle size={16} className="shrink-0 mt-0.5 text-amber-400" />
           <span>
             <strong>Aviso Institucional:</strong> Utilize apenas informação agregada e não classificada. Não introduza identidades civis sensíveis, itinerários tácticos ou credenciais.
           </span>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+        <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4 max-h-[70vh] overflow-y-auto text-slate-200">
           {/* MÓDULO 1: INTELIGÊNCIA ESTRATÉGICA — 29 CAMPOS OFICIAIS (GRUPOS A A F) */}
           {module === 'strategic' && (
             <div className="space-y-5">
               {/* Grupo A — Identificação e localização */}
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                <div className="text-[11px] font-bold text-[#163A5F] uppercase tracking-wider flex items-center justify-between border-b border-slate-200 pb-1.5">
+              <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700 space-y-3">
+                <div className="text-[11px] font-bold text-[#C6A45C] uppercase tracking-wider flex items-center justify-between border-b border-slate-700 pb-1.5">
                   <span>Grupo A — Identificação e Localização (Campos 1 a 6)</span>
                   <span className="text-[10px] text-[#C6A45C]">Georreferência Oficial</span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">1. Código de Identificação (ID)</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">1. Código de Identificação (ID)</label>
                     <input
                       {...register('code')}
-                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-mono font-bold text-slate-800"
+                      className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-xs bg-[#0d1b2e] text-slate-100 font-mono font-bold"
                     />
-                    {errors.code && <p className="text-xs text-red-500">{errors.code.message}</p>}
+                    {errors.code && <p className="text-xs text-red-400">{errors.code.message}</p>}
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">2. Periodicidade de Recolha</label>
-                    <select {...register('periodicity')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white">
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">2. Periodicidade de Recolha</label>
+                    <select {...register('periodicity')} className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-xs bg-[#0d1b2e] text-slate-100">
                       {STRATEGIC_PERIODICITIES.map((p) => (
                         <option key={p} value={p}>{p}</option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">2b. Período de Referência</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">2b. Período de Referência</label>
                     <input
                       {...register('period')}
                       placeholder="Ex: Outubro 2026"
                       className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-medium"
                     />
-                    {errors.period && <p className="text-xs text-red-500">{errors.period.message}</p>}
+                    {errors.period && <p className="text-xs text-red-400">{errors.period.message}</p>}
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">3. Província (11 Unidades)</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">3. Província (11 Unidades)</label>
                     <select {...register('province')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-bold text-[#163A5F]">
                       {PROVINCES.map((p) => (
                         <option key={p} value={p}>{p}</option>
@@ -510,44 +584,44 @@ export default function RecordModal({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">4. Distrito / Área Agregada</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">4. Distrito / Área Agregada</label>
                     <input
                       {...register('district')}
                       placeholder="Ex: Área provincial agregada"
-                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                      className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-xs bg-[#0d1b2e] text-slate-100"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">5. Data de Recolha</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">5. Data de Recolha</label>
                     <input
                       type="date"
                       {...register('collectionDate')}
-                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                      className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-xs bg-[#0d1b2e] text-slate-100"
                     />
-                    {errors.collectionDate && <p className="text-xs text-red-500">{errors.collectionDate.message}</p>}
+                    {errors.collectionDate && <p className="text-xs text-red-400">{errors.collectionDate.message}</p>}
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">6. Unidade Responsável</label>
+                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">6. Unidade Responsável</label>
                   <input
                     {...register('reportingUnit')}
                     placeholder="Ex: Unidade Provincial UTIP / Comando Provincial PRM"
-                    className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                    className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-xs bg-[#0d1b2e] text-slate-100"
                   />
                 </div>
               </div>
 
               {/* Grupo B — Situação estratégica */}
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                <div className="text-[11px] font-bold text-[#163A5F] uppercase tracking-wider flex items-center justify-between border-b border-slate-200 pb-1.5">
+              <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700 space-y-3">
+                <div className="text-[11px] font-bold text-[#C6A45C] uppercase tracking-wider flex items-center justify-between border-b border-slate-700 pb-1.5">
                   <span>Grupo B — Situação Estratégica (Campos 7 a 11)</span>
                   <span className="text-[10px] text-[#C6A45C]">Classificação Analítica</span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">7. Tema Estratégico Principal</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">7. Tema Estratégico Principal</label>
                     <select {...register('category')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-medium">
                       {STRATEGIC_CATEGORIES.map((c) => (
                         <option key={c} value={c}>{c}</option>
@@ -555,7 +629,7 @@ export default function RecordModal({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">9. Tendência da Situação</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">9. Tendência da Situação</label>
                     <select {...register('trend')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-bold">
                       {STRATEGIC_TRENDS.map((t) => (
                         <option key={t} value={t}>{t}</option>
@@ -566,15 +640,15 @@ export default function RecordModal({
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">10. Horizonte Temporal</label>
-                    <select {...register('timeHorizon')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white">
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">10. Horizonte Temporal</label>
+                    <select {...register('timeHorizon')} className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-xs bg-[#0d1b2e] text-slate-100">
                       {STRATEGIC_TIME_HORIZONS.map((h) => (
                         <option key={h} value={h}>{h}</option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">11. Impacto Potencial</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">11. Impacto Potencial</label>
                     <select {...register('impactPotential')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-bold">
                       {STRATEGIC_IMPACTS.map((i) => (
                         <option key={i} value={i}>{i}</option>
@@ -584,91 +658,91 @@ export default function RecordModal({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">8. Descrição da Situação</label>
+                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">8. Descrição da Situação</label>
                   <textarea
                     {...register('description')}
                     rows={2}
                     placeholder="Descrição analítica circunstanciada da situação estratégica observada..."
                     className="w-full px-3 py-2 border rounded-lg text-xs bg-white"
                   />
-                  {errors.description && <p className="text-xs text-red-500">{errors.description.message}</p>}
+                  {errors.description && <p className="text-xs text-red-400">{errors.description.message}</p>}
                 </div>
               </div>
 
               {/* Grupo C — Análise de riscos */}
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                <div className="text-[11px] font-bold text-[#163A5F] uppercase tracking-wider flex items-center justify-between border-b border-slate-200 pb-1.5">
+              <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700 space-y-3">
+                <div className="text-[11px] font-bold text-[#C6A45C] uppercase tracking-wider flex items-center justify-between border-b border-slate-700 pb-1.5">
                   <span>Grupo C — Análise de Riscos e Factores (Campos 12 a 16)</span>
                   <span className="text-[10px] text-[#C6A45C]">Dinâmica de Risco</span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">12. Riscos Estratégicos Identificados</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">12. Riscos Estratégicos Identificados</label>
                     <input
                       {...register('strategicRisks')}
                       placeholder="Ex: 2, ou descrição de vulnerabilidade"
-                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                      className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-xs bg-[#0d1b2e] text-slate-100"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">16. Mudanças Face ao Período Anterior</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">16. Mudanças Face ao Período Anterior</label>
                     <input
                       {...register('changesFromPreviousPeriod')}
                       placeholder="Ex: Sem alteração significativa, Aumento de fluxo"
-                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                      className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-xs bg-[#0d1b2e] text-slate-100"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">13. Factores de Agravamento</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">13. Factores de Agravamento</label>
                     <input
                       {...register('worseningFactors')}
                       placeholder="Ex: Limitações logísticas, pressão sobre serviços"
-                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                      className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-xs bg-[#0d1b2e] text-slate-100"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">14. Factores de Mitigação / Resiliência</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">14. Factores de Mitigação / Resiliência</label>
                     <input
                       {...register('mitigationFactors')}
                       placeholder="Ex: Coordenação interinstitucional, canais comunitários"
-                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                      className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-xs bg-[#0d1b2e] text-slate-100"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">15. Sectores Potencialmente Afectados</label>
+                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">15. Sectores Potencialmente Afectados</label>
                   <input
                     {...register('affectedSectors')}
                     placeholder="Ex: Serviços públicos, mobilidade, infra-estruturas"
-                    className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                    className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-xs bg-[#0d1b2e] text-slate-100"
                   />
                 </div>
               </div>
 
               {/* Grupo D — Evidências e credibilidade */}
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                <div className="text-[11px] font-bold text-[#163A5F] uppercase tracking-wider flex items-center justify-between border-b border-slate-200 pb-1.5">
+              <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700 space-y-3">
+                <div className="text-[11px] font-bold text-[#C6A45C] uppercase tracking-wider flex items-center justify-between border-b border-slate-700 pb-1.5">
                   <span>Grupo D — Evidências e Credibilidade (Campos 17 a 19)</span>
                   <span className="text-[10px] text-[#C6A45C]">Rigor & Fontes</span>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">17. Evidências e Fontes Autorizadas</label>
+                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">17. Evidências e Fontes Autorizadas</label>
                   <input
                     {...register('evidenceSources')}
                     placeholder="Ex: Relatórios administrativos agregados, síntese documental autorizada"
-                    className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                    className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-xs bg-[#0d1b2e] text-slate-100"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">18. Estado de Verificação</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">18. Estado de Verificação</label>
                     <select {...register('verificationStatus')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-medium">
                       {STRATEGIC_VERIFICATION_STATES.map((v) => (
                         <option key={v} value={v}>{v}</option>
@@ -676,7 +750,7 @@ export default function RecordModal({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">19. Confiança da Análise</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">19. Confiança da Análise</label>
                     <select {...register('confidence')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-medium">
                       {STRATEGIC_CONFIDENCE_LEVELS.map((c) => (
                         <option key={c} value={c}>{c}</option>
@@ -687,15 +761,15 @@ export default function RecordModal({
               </div>
 
               {/* Grupo E — Planeamento e recomendações */}
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                <div className="text-[11px] font-bold text-[#163A5F] uppercase tracking-wider flex items-center justify-between border-b border-slate-200 pb-1.5">
+              <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700 space-y-3">
+                <div className="text-[11px] font-bold text-[#C6A45C] uppercase tracking-wider flex items-center justify-between border-b border-slate-700 pb-1.5">
                   <span>Grupo E — Planeamento Prospectivo e Decisão (Campos 20 a 25)</span>
                   <span className="text-[10px] text-[#C6A45C]">Cenários & Acção</span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">20. Prioridade Institucional</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">20. Prioridade Institucional</label>
                     <select {...register('priority')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-bold">
                       {STRATEGIC_PRIORITIES.map((p) => (
                         <option key={p} value={p}>{p}</option>
@@ -703,7 +777,7 @@ export default function RecordModal({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">25. Produto de Inteligência Requerido</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">25. Produto de Inteligência Requerido</label>
                     <select {...register('requiredProduct')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-medium">
                       {STRATEGIC_PRODUCTS.map((prod) => (
                         <option key={prod} value={prod}>{prod}</option>
@@ -714,36 +788,36 @@ export default function RecordModal({
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">21. Cenário Provável</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">21. Cenário Provável</label>
                     <textarea
                       {...register('likelyScenario')}
                       rows={2}
                       placeholder="Projecção do cenário mais provável no horizonte temporal..."
-                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                      className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-xs bg-[#0d1b2e] text-slate-100"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">22. Cenário Alternativo</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">22. Cenário Alternativo</label>
                     <textarea
                       {...register('alternativeScenario')}
                       rows={2}
                       placeholder="Projecção de cenários alternativos ou contingenciais..."
-                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                      className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-xs bg-[#0d1b2e] text-slate-100"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">23. Lacunas de Informação</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">23. Lacunas de Informação</label>
                     <input
                       {...register('informationGaps')}
                       placeholder="Ex: Séries temporais distritais comparáveis"
-                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                      className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-xs bg-[#0d1b2e] text-slate-100"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">24. Recomendação Estratégica</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">24. Recomendação Estratégica</label>
                     <input
                       {...register('recommendation')}
                       placeholder="Directiva estratégica proposta para a liderança..."
@@ -754,15 +828,15 @@ export default function RecordModal({
               </div>
 
               {/* Grupo F — Controlo e acompanhamento */}
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                <div className="text-[11px] font-bold text-[#163A5F] uppercase tracking-wider flex items-center justify-between border-b border-slate-200 pb-1.5">
+              <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700 space-y-3">
+                <div className="text-[11px] font-bold text-[#C6A45C] uppercase tracking-wider flex items-center justify-between border-b border-slate-700 pb-1.5">
                   <span>Grupo F — Controlo, Validação e Auditoria (Campos 26 a 29)</span>
                   <span className="text-[10px] text-[#C6A45C]">Governação</span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">26. Estado do Registo</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">26. Estado do Registo</label>
                     <select {...register('status')} className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white font-bold text-[#163A5F]">
                       {STRATEGIC_RECORD_STATES.map((s) => (
                         <option key={s} value={s}>{s}</option>
@@ -770,30 +844,30 @@ export default function RecordModal({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">27. Responsável pela Validação</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">27. Responsável pela Validação</label>
                     <input
                       {...register('validatedBy')}
                       placeholder="Ex: Comandante UTIP"
-                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                      className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-xs bg-[#0d1b2e] text-slate-100"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">28. Data da Próxima Revisão</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">28. Data da Próxima Revisão</label>
                     <input
                       type="date"
                       {...register('nextReviewDate')}
-                      className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                      className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-xs bg-[#0d1b2e] text-slate-100"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">29. Observações Institucionais</label>
+                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">29. Observações Institucionais</label>
                   <textarea
                     {...register('notes')}
                     rows={2}
                     placeholder="Notas adicionais de validação, rastreabilidade ou ressalvas analíticas..."
-                    className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"
+                    className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-xs bg-[#0d1b2e] text-slate-100"
                   />
                 </div>
               </div>
@@ -1360,20 +1434,20 @@ export default function RecordModal({
             <>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Código Incidente</label>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Código Incidente</label>
                   <input {...register('code')} className="w-full px-3 py-1.5 border rounded-lg text-sm font-mono bg-slate-50" />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Categoria</label>
-                  <select {...register('category')} className="w-full px-3 py-1.5 border rounded-lg text-sm">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Categoria</label>
+                  <select {...register('category')} className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-sm bg-[#0d1b2e] text-slate-100">
                     {DIGITAL_CATEGORIES.map((c) => (
                       <option key={c} value={c}>{c}</option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Sistema Afectado</label>
-                  <select {...register('system')} className="w-full px-3 py-1.5 border rounded-lg text-sm">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Sistema Afectado</label>
+                  <select {...register('system')} className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-sm bg-[#0d1b2e] text-slate-100">
                     {SYSTEM_TYPES.map((s) => (
                       <option key={s} value={s}>{s}</option>
                     ))}
@@ -1383,43 +1457,43 @@ export default function RecordModal({
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Província</label>
-                  <select {...register('province')} className="w-full px-3 py-1.5 border rounded-lg text-sm">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Província</label>
+                  <select {...register('province')} className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-sm bg-[#0d1b2e] text-slate-100">
                     {PROVINCES.map((p) => (
                       <option key={p} value={p}>{p}</option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Data Ocorrência</label>
-                  <input type="date" {...register('occurrenceDate')} className="w-full px-3 py-1.5 border rounded-lg text-sm" />
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Data Ocorrência</label>
+                  <input type="date" {...register('occurrenceDate')} className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-sm bg-[#0d1b2e] text-slate-100" />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Data Resolução</label>
-                  <input type="date" {...register('resolutionDate')} className="w-full px-3 py-1.5 border rounded-lg text-sm" />
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Data Resolução</label>
+                  <input type="date" {...register('resolutionDate')} className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-sm bg-[#0d1b2e] text-slate-100" />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Estado</label>
-                  <select {...register('state')} className="w-full px-3 py-1.5 border rounded-lg text-sm">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Estado</label>
+                  <select {...register('state')} className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-sm bg-[#0d1b2e] text-slate-100">
                     <option value="Em curso">Em curso</option>
                     <option value="Resolvido">Resolvido</option>
                     <option value="Em análise">Em análise</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Impacto</label>
-                  <select {...register('impact')} className="w-full px-3 py-1.5 border rounded-lg text-sm">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Impacto</label>
+                  <select {...register('impact')} className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-sm bg-[#0d1b2e] text-slate-100">
                     {IMPACT_LEVELS.map((i) => (
                       <option key={i} value={i}>{i}</option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Estado Validação</label>
-                  <select {...register('status')} className="w-full px-3 py-1.5 border rounded-lg text-sm">
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Estado Validação</label>
+                  <select {...register('status')} className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-sm bg-[#0d1b2e] text-slate-100">
                     {VALIDATION_STATES.map((s) => (
                       <option key={s} value={s}>{s}</option>
                     ))}
@@ -1428,41 +1502,61 @@ export default function RecordModal({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Descrição Técnica</label>
-                <textarea {...register('description')} rows={2} className="w-full px-3 py-1.5 border rounded-lg text-sm" />
-                {errors.description && <p className="text-xs text-red-500">{errors.description.message}</p>}
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Descrição Técnica</label>
+                <textarea {...register('description')} rows={2} className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-sm bg-[#0d1b2e] text-slate-100" />
+                {errors.description && <p className="text-xs text-red-400">{errors.description.message}</p>}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Medida Correctiva</label>
-                <textarea {...register('corrective')} rows={2} className="w-full px-3 py-1.5 border rounded-lg text-sm" />
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Medida Correctiva</label>
+                <textarea {...register('corrective')} rows={2} className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-sm bg-[#0d1b2e] text-slate-100" />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Responsável Técnico</label>
-                <input {...register('responsible')} className="w-full px-3 py-1.5 border rounded-lg text-sm" />
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Responsável Técnico</label>
+                <input {...register('responsible')} className="w-full px-3 py-1.5 border border-slate-600 rounded-lg text-sm bg-[#0d1b2e] text-slate-100" />
               </div>
             </>
           )}
 
           {/* Modal Actions */}
-          <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
+          <div className="pt-4 border-t border-slate-700 flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
+              className="px-4 py-2 border border-slate-600 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700 transition"
             >
               Cancelar
             </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="px-5 py-2 rounded-lg text-sm font-medium text-white shadow-sm flex items-center gap-2 transition hover:opacity-95"
-              style={{ backgroundColor: modInfo.color }}
-            >
-              <Save size={16} />
-              Guardar Registo
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleSubmit(handleSaveDraft)}
+                className="px-4 py-2 rounded-lg text-sm font-medium border border-slate-500 text-slate-200 hover:bg-slate-700 transition flex items-center gap-2"
+              >
+                <Save size={15} />
+                Guardar Rascunho
+              </button>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleSubmit(handleSubmitForValidation)}
+                className="px-4 py-2 rounded-lg text-sm font-medium bg-amber-600 hover:bg-amber-500 text-white transition flex items-center gap-2"
+              >
+                <Send size={15} />
+                Submeter para Validação
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="px-5 py-2 rounded-lg text-sm font-medium text-white shadow-sm flex items-center gap-2 transition hover:opacity-95"
+                style={{ backgroundColor: modInfo.color }}
+              >
+                <Save size={16} />
+                {initialData ? 'Actualizar Registo' : 'Guardar Registo'}
+              </button>
+            </div>
           </div>
         </form>
       </div>

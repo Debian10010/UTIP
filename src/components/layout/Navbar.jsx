@@ -28,6 +28,7 @@ export default function Navbar({
   globalSearch,
   setGlobalSearch,
   activePageTitle,
+  onOpenAI,
 }) {
   const { user, logout } = useAuth()
   const [timeStr, setTimeStr] = useState('')
@@ -142,6 +143,17 @@ export default function Navbar({
               className="w-full pl-9 pr-3 py-2 bg-[#08182a] border border-[#1f436d] rounded-full text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[#C6A45C]"
             />
           </div>
+
+          {/* Botão Assistente Inteligente UTIP */}
+          <button
+            type="button"
+            onClick={onOpenAI}
+            title="Abrir Assistente Inteligente UTIP (Cloud IA)"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#1d4ed8]/20 to-[#38bdf8]/20 hover:from-[#1d4ed8]/35 hover:to-[#38bdf8]/35 border border-[#38bdf8]/40 text-[#38bdf8] text-xs font-bold transition shadow-xs cursor-pointer"
+          >
+            <Sparkles size={14} className="text-[#fbbf24] animate-pulse" />
+            <span className="hidden sm:inline">Assistente IA</span>
+          </button>
 
           {/* User Profile Chip */}
           <div className="relative">

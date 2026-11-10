@@ -17,6 +17,7 @@ import GovernanceView from './components/governance/GovernanceView'
 import AlertsView from './components/alerts/AlertsView'
 import UsersView from './components/users/UsersView'
 import RecordModal from './components/common/RecordModal'
+import AIAssistantModal from './components/ai/AIAssistantModal'
 import { exportNationalPDF } from './services/exportService'
 import { CheckCircle2, AlertCircle, Info } from 'lucide-react'
 
@@ -41,6 +42,7 @@ function AppContent() {
   const [currentPage, setCurrentPage] = useState('national')
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [globalSearch, setGlobalSearch] = useState('')
+  const [isAIOpen, setIsAIOpen] = useState(false)
 
   // Modal de Criação / Edição
   const [modalState, setModalState] = useState({
@@ -158,6 +160,7 @@ function AppContent() {
             globalSearch={globalSearch}
             setGlobalSearch={setGlobalSearch}
             activePageTitle={pageTitles[currentPage] || 'UTIP'}
+            onOpenAI={() => setIsAIOpen(true)}
           />
 
           {/* Page Body */}
@@ -259,6 +262,12 @@ function AppContent() {
         module={modalState.module}
         initialData={modalState.initialData}
         onSave={handleSaveRecord}
+      />
+
+      {/* Assistente Inteligente UTIP Modal */}
+      <AIAssistantModal
+        isOpen={isAIOpen}
+        onClose={() => setIsAIOpen(false)}
       />
     </div>
   )

@@ -335,6 +335,25 @@ export async function deleteUser(userId) {
   return json
 }
 
+export async function sendAIChat(message) {
+  await ensureApiToken()
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/ai/chat`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ message }),
+    })
+    const data = await res.json()
+    return data
+  } catch (err) {
+    console.error('Erro na chamada ao Assistente de IA:', err)
+    return {
+      success: false,
+      reply: 'Não foi possível comunicar com o servidor de Inteligência Artificial no momento. Por favor tente novamente.',
+    }
+  }
+}
+
 export default {
   API_BASE_URL,
   checkBackendHealth,

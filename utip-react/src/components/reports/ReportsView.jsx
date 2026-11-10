@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
 import {
   FileBarChart,
   Download,
@@ -17,6 +17,12 @@ import {
   Shield,
   TrendingUp,
   AlertTriangle,
+  Filter,
+  MapPin,
+  Clock,
+  BarChart3,
+  ClipboardList,
+  Star,
 } from 'lucide-react'
 import {
   exportStrategicPDF,
@@ -35,7 +41,17 @@ import { PROVINCES, MODULES } from '../../constants'
 export default function ReportsView({ allData }) {
   const { isDark } = useTheme()
   const [selectedPeriod, setSelectedPeriod] = useState('2026-09')
-  const [activeTab, setActiveTab] = useState('catalog') // 'catalog' | 'preview_national'
+  const [activeTab, setActiveTab] = useState('catalog') // 'catalog' | 'filter_center' | 'preview_national'
+
+  // --- Centro de Filtragem state ---
+  const [filterTerritorial, setFilterTerritorial] = useState('Nacional')
+  const [filterProvince, setFilterProvince] = useState('')
+  const [filterTemporal, setFilterTemporal] = useState('Mensal')
+  const [filterModule, setFilterModule] = useState('Todos')
+  const [filterStatus, setFilterStatus] = useState('Todos')
+  const [filterPriority, setFilterPriority] = useState('Todos')
+  const [filterTrend, setFilterTrend] = useState('Todos')
+  const [selectedReportType, setSelectedReportType] = useState('integrated')
 
   const { strategic = [], criminal = [], operational = [], digital = [] } = allData || {}
 
@@ -128,6 +144,35 @@ export default function ReportsView({ allData }) {
     criminal.filter((r) => r.communityImpact === 'Crítico' || r.occurrences > 50).length +
     operational.filter((r) => r.priorityLevel === 'Crítica').length +
     digital.filter((r) => r.priority === 'Crítica').length
+
+  // --- Filtered data for Centro de Filtragem ---
+  const getFilteredData = () => {
+    const filterRecords = (records) => {
+      return records.filter((r) => {
+        if (filterTerritorial === 'Provincial' && filterProvince && r.province !== filterProvince) return false
+        if (filterStatus !== 'Todos' && r.status !== filterStatus) return false
+        if (filterPriority !== 'Todos' && (r.priority || r.analyticalPriority || r.priorityLevel) !== filterPriority) return false
+        if (filterTrend !== 'Todos' && r.trend !== filterTrend) return false
+        return true
+      })
+    }
+    const fStrategic = filterModule === 'Todos' || filterModule === 'M1' ? filterRecords(strategic) : []
+    const fCriminal = filterModule === 'Todos' || filterModule === 'M2' ? filterRecords(criminal) : []
+    const fOperational = filterModule === 'Todos' || filterModule === 'M3' ? filterRecords(operational) : []
+    const fDigital = filterModule === 'Todos' || filterModule === 'M4' ? filterRecords(digital) : []
+    return { fStrategic, fCriminal, fOperational, fDigital }
+  }
+
+  const OFFICIAL_REPORT_TYPES = [
+    { id: 'integrated', label: 'Relatório Nacional Integrado', icon: Layers, color: '#163A5F' },
+    { id: 'provincial', label: 'Relatório Provincial', icon: MapPin, color: '#1a6b4a' },
+    { id: 'module_individual', label: 'Relatório Individual por Módulo', icon: ClipboardList, color: '#245B8F' },
+    { id: 'four_modules', label: 'Relatório Integrado dos 4 Módulos', icon: BarChart3, color: '#5b3ea6' },
+    { id: 'comparative', label: 'Relatório Comparativo', icon: TrendingUp, color: '#b55e1b' },
+    { id: 'executive', label: 'Relatório Executivo', icon: Star, color: '#8b2c2c' },
+    { id: 'trends', label: 'Relatório de Tendências', icon: TrendingUp, color: '#1a6b6b' },
+    { id: 'quality', label: 'Relatório de Qualidade e Validação', icon: CheckCircle2, color: '#3a6b1a' },
+  ]
 
   return (
     <div className="space-y-4">
@@ -481,6 +526,145 @@ export default function ReportsView({ allData }) {
                 </p>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* VISTA 3: CENTRO DE FILTRAGEM E ANÁLISE */}
+      {activeTab === 'filter_center' && (
+        <div className="space-y-4">
+          {/* Filter Panel */}
+          <div className="bg-[#0d1b2e] border border-slate-700 p-5 rounded-2xl space-y-5">
+            <div className="text-[11px] font-bold text-[#C6A45C] uppercase tracking-wider flex items-center gap-2 border-b border-slate-700 pb-2">
+              <Filter size={14} /> Filtros Multi-Dimensionais
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {/* Territorial */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1 flex items-center gap-1"><MapPin size={12} /> Territorial</label>
+                <select value={filterTerritorial} onChange={e => setFilterTerritorial(e.target.value)}
+                  className="w-full px-3 py-1.5 bg-[#071525] border border-slate-600 rounded-lg text-xs text-slate-100">
+                  <option>Nacional</option><option>Provincial</option>
+                </select>
+              </div>
+              {/* Province */}
+              {filterTerritorial === 'Provincial' && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">Província</label>
+                  <select value={filterProvince} onChange={e => setFilterProvince(e.target.value)}
+                    className="w-full px-3 py-1.5 bg-[#071525] border border-slate-600 rounded-lg text-xs text-slate-100">
+                    <option value="">Todas</option>
+                    {(PROVINCES||[]).map(p => <option key={p}>{p}</option>)}
+                  </select>
+                </div>
+              )}
+              {/* Temporal */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1 flex items-center gap-1"><Clock size={12} /> Temporal</label>
+                <select value={filterTemporal} onChange={e => setFilterTemporal(e.target.value)}
+                  className="w-full px-3 py-1.5 bg-[#071525] border border-slate-600 rounded-lg text-xs text-slate-100">
+                  {['Diário','Semanal','Mensal','Trimestral','Semestral','Anual'].map(t => <option key={t}>{t}</option>)}
+                </select>
+              </div>
+              {/* Module */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1 flex items-center gap-1"><BarChart3 size={12} /> Módulo</label>
+                <select value={filterModule} onChange={e => setFilterModule(e.target.value)}
+                  className="w-full px-3 py-1.5 bg-[#071525] border border-slate-600 rounded-lg text-xs text-slate-100">
+                  {['Todos','M1','M2','M3','M4'].map(m => <option key={m}>{m}</option>)}
+                </select>
+              </div>
+              {/* Status */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Estado</label>
+                <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
+                  className="w-full px-3 py-1.5 bg-[#071525] border border-slate-600 rounded-lg text-xs text-slate-100">
+                  {['Todos','Rascunho','Submetido','Em análise','Validado','Devolvido'].map(s => <option key={s}>{s}</option>)}
+                </select>
+              </div>
+              {/* Priority */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Prioridade</label>
+                <select value={filterPriority} onChange={e => setFilterPriority(e.target.value)}
+                  className="w-full px-3 py-1.5 bg-[#071525] border border-slate-600 rounded-lg text-xs text-slate-100">
+                  {['Todos','Crítica','Alta','Média','Baixa'].map(p => <option key={p}>{p}</option>)}
+                </select>
+              </div>
+              {/* Trend */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Tendência</label>
+                <select value={filterTrend} onChange={e => setFilterTrend(e.target.value)}
+                  className="w-full px-3 py-1.5 bg-[#071525] border border-slate-600 rounded-lg text-xs text-slate-100">
+                  {['Todos','Crescente','Estável','Decrescente','Volátil'].map(t => <option key={t}>{t}</option>)}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* 8 Official Report Types */}
+          <div className="bg-[#0d1b2e] border border-slate-700 p-5 rounded-2xl space-y-4">
+            <div className="text-[11px] font-bold text-[#C6A45C] uppercase tracking-wider flex items-center gap-2 border-b border-slate-700 pb-2">
+              <ClipboardList size={14} /> Tipos de Relatório Oficiais (8 categorias)
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {OFFICIAL_REPORT_TYPES.map((rt) => {
+                const { fStrategic, fCriminal, fOperational, fDigital } = getFilteredData()
+                const totalFiltered = fStrategic.length + fCriminal.length + fOperational.length + fDigital.length
+                const Icon = rt.icon
+                return (
+                  <div
+                    key={rt.id}
+                    onClick={() => setSelectedReportType(rt.id)}
+                    className={`p-3 rounded-xl border cursor-pointer transition-all ${selectedReportType === rt.id ? 'border-[#C6A45C] bg-slate-700/40' : 'border-slate-700 bg-slate-800/30 hover:bg-slate-700/20'}`}
+                  >
+                    <div className="flex items-center gap-2 mb-1">
+                      <div className="w-7 h-7 rounded-lg flex items-center justify-center text-white shrink-0" style={{ backgroundColor: rt.color }}>
+                        <Icon size={14} />
+                      </div>
+                      <div className="text-xs font-bold text-slate-200 leading-tight">{rt.label}</div>
+                    </div>
+                    <div className="text-[10px] text-slate-400">{totalFiltered} registos no filtro activo</div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Export filtered results */}
+          <div className="bg-[#0d1b2e] border border-slate-700 p-5 rounded-2xl">
+            <div className="text-[11px] font-bold text-[#C6A45C] uppercase tracking-wider flex items-center gap-2 border-b border-slate-700 pb-2 mb-4">
+              <Download size={14} /> Exportar Resultados Filtrados
+            </div>
+            {(() => {
+              const { fStrategic, fCriminal, fOperational, fDigital } = getFilteredData()
+              const allFiltered = [...fStrategic, ...fCriminal, ...fOperational, ...fDigital]
+              const label = UTIP_Filtrado____
+              return (
+                <div className="flex flex-wrap gap-3">
+                  <button onClick={() => exportNationalPDF({ strategic: fStrategic, criminal: fCriminal, operational: fOperational, digital: fDigital }, selectedPeriod)}
+                    className="px-4 py-2 bg-[#163A5F] hover:bg-[#0f2842] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow transition">
+                    <FileText size={14} className="text-[#C6A45C]" /> PDF Institucional
+                  </button>
+                  <button onClick={() => exportMultiSheetXLSX([
+                    { name: 'M1_Estratégica', data: fStrategic },
+                    { name: 'M2_Criminal', data: fCriminal },
+                    { name: 'M3_Operacional', data: fOperational },
+                    { name: 'M4_Digital_IA', data: fDigital },
+                  ])}
+                    className="px-4 py-2 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow transition">
+                    <FileSpreadsheet size={14} /> Excel Multi-Folha
+                  </button>
+                  <button onClick={() => exportCSV(allFiltered, `${label}.csv`)}
+                    className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow transition">
+                    <Download size={14} /> CSV Bruto
+                  </button>
+                  <div className="flex items-center gap-2 text-xs text-slate-400 ml-2">
+                    <CheckCircle2 size={14} className="text-emerald-400" />
+                    <span>{allFiltered.length} registos no filtro activo</span>
+                  </div>
+                </div>
+              )
+            })()}
           </div>
         </div>
       )}
