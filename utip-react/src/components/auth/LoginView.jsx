@@ -119,9 +119,9 @@ export default function LoginView() {
         {/* ══════════════════════════════════════════════════════════
             PAINEL INSTITUCIONAL ESQUERDO
             ══════════════════════════════════════════════════════════ */}
-        <div className="w-full lg:w-1/2 flex flex-col items-center lg:items-start text-center lg:text-left space-y-6">
+        <div className="w-full lg:w-1/2 flex flex-col items-center text-center space-y-6">
           {/* Cabeçalho da República com Bandeira Nacional */}
-          <div className="flex items-center gap-3.5 pb-2">
+          <div className="w-full flex items-center justify-start gap-3.5 pb-2">
             <MozambiqueFlag className="w-12 h-7" />
             <div className="text-left">
               <div className="text-[11px] sm:text-xs font-black tracking-widest text-[#F2D21B] uppercase leading-tight drop-shadow">
@@ -148,17 +148,17 @@ export default function LoginView() {
             </div>
           </div>
 
-          {/* Título Principal, Identificação UTIP e Descrição */}
-          <div className="w-full space-y-2.5">
-            <div className="text-xl sm:text-2xl font-black uppercase text-white tracking-wider text-center leading-snug drop-shadow-md">
+          {/* Título Principal, Identificação UTIP e Descrição Centralizados */}
+          <div className="w-full flex flex-col items-center justify-center text-center space-y-2.5 mx-auto">
+            <div className="w-full text-center text-xl sm:text-2xl font-black uppercase text-white tracking-wider leading-snug drop-shadow-md">
               SISTEMA INTEGRADO DE
             </div>
 
-            <div className="text-2xl sm:text-3xl lg:text-4xl font-black uppercase text-[#F2D21B] tracking-wide text-center leading-tight drop-shadow-md">
+            <div className="w-full text-center text-2xl sm:text-3xl lg:text-4xl font-black uppercase text-[#F2D21B] tracking-wide leading-tight drop-shadow-md">
               INTELIGÊNCIA POLICIAL
             </div>
 
-            {/* Divisória com o Acrónimo UTIP */}
+            {/* Divisória com a Linha no Meio e o Título UTIP Centralizados */}
             <div className="flex items-center justify-center gap-3 w-full max-w-xs mx-auto py-1">
               <div className="h-[1.5px] bg-slate-500/50 flex-1 rounded-full"></div>
               <span className="text-white font-black tracking-widest text-base sm:text-lg">
@@ -167,8 +167,8 @@ export default function LoginView() {
               <div className="h-[1.5px] bg-slate-500/50 flex-1 rounded-full"></div>
             </div>
 
-            {/* Descrição Institucional Focada */}
-            <p className="text-xs sm:text-sm text-slate-300/90 text-center max-w-md mx-auto leading-relaxed font-normal">
+            {/* Texto Descritivo Abaixo Centralizado */}
+            <p className="w-full text-center text-xs sm:text-sm text-slate-300/90 max-w-md mx-auto leading-relaxed font-normal">
               Plataforma analítica de gestão de inteligência, cartografia territorial e conhecimento estratégico.
             </p>
           </div>
