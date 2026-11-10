@@ -1,4 +1,4 @@
-﻿import React from 'react'
+import React from 'react'
 import { useTheme } from '../../hooks/useTheme'
 import {
   LayoutDashboard,
@@ -41,32 +41,32 @@ export default function Sidebar({
     },
     {
       id: 'strategic',
-      label: 'MÃ³dulo 1',
-      sub: 'InteligÃªncia EstratÃ©gica',
+      label: 'Módulo 1',
+      sub: 'Inteligência Estratégica',
       icon: Globe2,
       color: '#3b82f6',
       badge: recordCounts?.strategic,
     },
     {
       id: 'criminal',
-      label: 'MÃ³dulo 2',
-      sub: 'InteligÃªncia Criminal',
+      label: 'Módulo 2',
+      sub: 'Inteligência Criminal',
       icon: ShieldAlert,
       color: '#ef4444',
       badge: recordCounts?.criminal,
     },
     {
       id: 'operational',
-      label: 'MÃ³dulo 3',
-      sub: 'Operacional e Territorial',
+      label: 'Módulo 3',
+      sub: 'Inteligência Operacional e Territorial',
       icon: ShieldCheck,
       color: '#10b981',
       badge: recordCounts?.operational,
     },
     {
       id: 'digital',
-      label: 'MÃ³dulo 4',
-      sub: 'Digital, Dados e IA',
+      label: 'Módulo 4',
+      sub: 'Inteligência Digital, Dados e IA',
       icon: BrainCircuit,
       color: '#a855f7',
       badge: recordCounts?.digital,
@@ -80,30 +80,30 @@ export default function Sidebar({
     },
     {
       id: 'maps',
-      label: 'Mapas e GeorreferÃªncia',
+      label: 'Mapas e Georreferência',
       icon: MapPinned,
       color: '#38bdf8',
     },
     {
       id: 'reports',
-      label: 'RelatÃ³rios',
+      label: 'Relatórios',
       icon: FileBarChart,
     },
     {
       id: 'alerts',
-      label: 'Alertas e NotificaÃ§Ãµes',
+      label: 'Alertas e Notificações',
       icon: Bell,
       badge: 12,
       badgeRed: true,
     },
     {
       id: 'users',
-      label: 'GestÃ£o de Utilizadores',
+      label: 'Gestão de Utilizadores',
       icon: Users,
     },
     {
       id: 'settings',
-      label: 'ConfiguraÃ§Ãµes',
+      label: 'Configurações',
       icon: Settings,
     },
   ]
@@ -124,21 +124,25 @@ export default function Sidebar({
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
-        {/* Brand Header */}
+        {/* Brand Header com Emblema Oficial de Moçambique */}
         <div className="p-4 border-b border-[#162f4c] flex items-center justify-between bg-[#081424]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#163A5F] to-[#0b1c30] border-2 border-[#C6A45C] flex items-center justify-center shadow-lg shrink-0">
-              <Shield size={22} className="text-[#C6A45C]" />
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#163A5F] to-[#0b1c30] border-2 border-[#C6A45C] flex items-center justify-center shadow-lg shrink-0 overflow-hidden p-0.5">
+              <img
+                src="/emblema-mocambique.png"
+                alt="Emblema da República de Moçambique"
+                className="w-full h-full object-contain drop-shadow"
+              />
             </div>
             <div>
               <div className="font-black text-lg tracking-wider leading-none text-white flex items-center gap-2">
                 UTIP
-                <span className="text-xs font-bold px-2 py-0.5 rounded bg-[#C6A45C]/20 text-[#C6A45C] border border-[#C6A45C]/30">
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#C6A45C]/20 text-[#C6A45C] border border-[#C6A45C]/30">
                   OFICIAL
                 </span>
               </div>
-              <div className="text-xs text-slate-300 font-bold uppercase leading-tight mt-1 tracking-wider">
-                UNIDADE TÃ‰CNICA DE<br />INTELIGÃŠNCIA POLICIAL
+              <div className="text-[10px] text-slate-300 font-bold uppercase leading-tight mt-1 tracking-wider">
+                UNIDADE TÉCNICA DE<br />INTELIGÊNCIA POLICIAL
               </div>
             </div>
           </div>
@@ -258,16 +262,20 @@ export default function Sidebar({
             <button
               onClick={logout}
               className="p-2 rounded-lg text-rose-400 hover:bg-rose-950/40 hover:text-rose-300 transition cursor-pointer"
-              title="Terminar SessÃ£o"
+              title="Terminar Sessão"
             >
               <LogOut size={18} />
             </button>
           </div>
 
           <div className="pt-2 border-t border-white/5 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-slate-300 font-bold text-sm">
-              <span>ðŸ‡²ðŸ‡¿</span>
-              <span>RepÃºblica de MoÃ§ambique</span>
+            <div className="flex items-center gap-2 text-slate-300 font-bold text-xs">
+              <img
+                src="/emblema-mocambique.png"
+                alt="Emblema de Moçambique"
+                className="w-4 h-4 object-contain"
+              />
+              <span>República de Moçambique</span>
             </div>
             <span className="font-mono text-slate-400 text-xs">v1.0</span>
           </div>
@@ -276,4 +284,3 @@ export default function Sidebar({
     </>
   )
 }
-
