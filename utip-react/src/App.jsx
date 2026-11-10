@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react'
+import React, { useState } from 'react'
 import { ThemeProvider, useTheme } from './hooks/useTheme'
 import { DataProvider, useData } from './hooks/useData'
 import { AuthProvider, useAuth } from './hooks/useAuth'
@@ -31,6 +31,7 @@ function AppContent() {
     allRecords,
     loading,
     toast,
+    isAutonomous,
     save,
     remove,
     resetDemo,
@@ -41,14 +42,14 @@ function AppContent() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [globalSearch, setGlobalSearch] = useState('')
 
-  // Modal de CriaÃ§Ã£o / EdiÃ§Ã£o
+  // Modal de Criação / Edição
   const [modalState, setModalState] = useState({
     isOpen: false,
     module: 'strategic',
     initialData: null,
   })
 
-  // Se nÃ£o estiver autenticado, exibe o ecrÃ£ de login
+  // Se não estiver autenticado, exibe o ecrã de login
   if (!isAuthenticated) {
     return <LoginView />
   }
@@ -83,20 +84,20 @@ function AppContent() {
 
   const allData = { strategic, criminal, operational, digital }
 
-  // TÃ­tulo da pÃ¡gina activa
+  // Título da página activa
   const pageTitles = {
     national: 'Dashboard Nacional',
-    strategic: 'MÃ³dulo 1 â€” InteligÃªncia EstratÃ©gica',
-    criminal: 'MÃ³dulo 2 â€” InteligÃªncia Criminal',
-    operational: 'MÃ³dulo 3 â€” InteligÃªncia Operacional e Territorial',
-    digital: 'MÃ³dulo 4 â€” InteligÃªncia Digital, Dados e IA',
+    strategic: 'Módulo 1 — Inteligência Estratégica',
+    criminal: 'Módulo 2 — Inteligência Criminal',
+    operational: 'Módulo 3 — Inteligência Operacional e Territorial',
+    digital: 'Módulo 4 — Inteligência Digital, Dados e IA',
     records: 'Centro de Registos Integrados',
-    alerts: 'Alertas e NotificaÃ§Ãµes de SeguranÃ§a',
-    maps: 'Mapa de MoÃ§ambique & GeorreferÃªncia',
-    reports: 'RelatÃ³rios Integrados',
-    users: 'GestÃ£o de Utilizadores & Perfis',
-    settings: 'ConfiguraÃ§Ãµes do Sistema',
-    governance: 'ConfiguraÃ§Ãµes & GovernaÃ§Ã£o de Dados',
+    alerts: 'Alertas e Notificações de Segurança',
+    maps: 'Mapa de Moçambique & Georreferência',
+    reports: 'Relatórios Integrados',
+    users: 'Gestão de Utilizadores & Perfis',
+    settings: 'Configurações do Sistema',
+    governance: 'Configurações & Governação de Dados',
   }
 
   if (loading) {
@@ -106,7 +107,7 @@ function AppContent() {
         <div className="text-sm font-bold tracking-wider uppercase text-[#C6A45C]">
           Inicializando Sistema UTIP...
         </div>
-        <div className="text-xs text-slate-300 mt-1">Carregando persistÃªncia IndexedDB</div>
+        <div className="text-xs text-slate-300 mt-1">Carregando persistência IndexedDB (Modo Frontend)</div>
       </div>
     )
   }
@@ -234,17 +235,17 @@ function AppContent() {
           </main>
 
           {/* Institutional Footer */}
-          <footer className="bg-white border-t border-slate-200 py-3 px-6 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+          <footer className={`border-t py-3 px-6 text-center text-xs flex flex-col sm:flex-row items-center justify-between gap-2 transition-colors ${isDark ? 'bg-[#061325] border-slate-800 text-slate-400' : 'bg-white border-slate-200 text-slate-500'}`}>
             <div className="flex items-center gap-2 font-medium">
-              <span className="font-bold text-[#163A5F]">UTIP</span>
-              <span>Â·</span>
-              <span>Unidade TÃ©cnica de InteligÃªncia Policial â€” PolÃ­cia da RepÃºblica de MoÃ§ambique</span>
+              <span className="font-bold text-[#163A5F] dark:text-[#C6A45C]">UTIP</span>
+              <span>·</span>
+              <span>Unidade Técnica de Inteligência Policial — Polícia da República de Moçambique</span>
             </div>
             <div className="flex items-center gap-2 text-[11px] text-slate-400">
-              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span>IndexedDB Persistente Local</span>
-              <span>Â·</span>
-              <span>DADOS SIMULADOS</span>
+              <span className={`w-2 h-2 rounded-full ${isAutonomous ? 'bg-emerald-500' : 'bg-blue-500'}`}></span>
+              <span>{isAutonomous ? 'Modo Frontend Autônomo (IndexedDB)' : 'Conectado ao Backend Node.js'}</span>
+              <span>·</span>
+              <span>Pronto para MongoDB Atlas</span>
             </div>
           </footer>
         </div>
@@ -264,12 +265,12 @@ function AppContent() {
 
 export default function App() {
   return (
-    <ThemeProvider>`r`n      <AuthProvider>
-      <DataProvider>
-        <AppContent />
-      </DataProvider>
-    </AuthProvider>`r`n    </ThemeProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <DataProvider>
+          <AppContent />
+        </DataProvider>
+      </AuthProvider>
+    </ThemeProvider>
   )
 }
-
-

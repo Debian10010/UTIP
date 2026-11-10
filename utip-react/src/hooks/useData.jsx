@@ -1,4 +1,6 @@
 // Hook central de estado da aplicação com IndexedDB e Fallback seguro
+// Desacoplamento Frontend/Backend: opera 100% de forma autônoma e resiliente no browser
+// e sincroniza com Node.js/Express e MongoDB Atlas quando o Backend estiver disponível.
 import { useState, useEffect, useCallback, createContext, useContext } from 'react'
 import {
   getAll,
@@ -10,6 +12,12 @@ import {
   STORES,
 } from '../services/db'
 import { demoStrategic, demoCriminal, demoOperational, demoDigital } from '../services/demoData'
+import {
+  checkBackendHealth,
+  getBackendStatus,
+  persistModuleRecord,
+  removeModuleRecord,
+} from '../services/apiClient'
 
 const DataContext = createContext(null)
 
@@ -20,6 +28,7 @@ export function DataProvider({ children }) {
   const [digital, setDigital] = useState(demoDigital)
   const [loading, setLoading] = useState(true)
   const [toast, setToast] = useState(null)
+  const [backendMode, setBackendMode] = useState('autonomous') // 'autonomous' | 'connected'
 
   const showToast = useCallback((msg, type = 'success') => {
     setToast({ msg, type })
@@ -50,6 +59,13 @@ export function DataProvider({ children }) {
   useEffect(() => {
     let isMounted = true
     async function init() {
+      // Sondagem assíncrona não bloqueante do estado da API
+      checkBackendHealth().then((health) => {
+        if (isMounted) {
+          setBackendMode(health.mode)
+        }
+      })
+
       try {
         const initialized = await getSetting('demo-loaded-v7')
         if (!initialized) {
@@ -99,7 +115,7 @@ export function DataProvider({ children }) {
         updatedAt: new Date().toISOString(),
       }
       try {
-        await dbSave(store, full)
+        await persistModuleRecord(store, full)
         await loadAll()
       } catch (e) {
         console.warn('Fallback save in-memory:', e)
@@ -117,7 +133,7 @@ export function DataProvider({ children }) {
   const remove = useCallback(
     async (store, id) => {
       try {
-        await dbDelete(store, id)
+        await removeModuleRecord(store, id)
         await loadAll()
       } catch (e) {
         console.warn('Fallback delete in-memory:', e)
@@ -148,15 +164,15 @@ export function DataProvider({ children }) {
       ])
       await setSetting('demo-loaded-v7', true)
       await loadAll()
-      showToast('Dados de demonstração recarregados.')
+      showToast('Dados de demonstração restaurados.')
     } catch (e) {
-      console.warn('Reset demo error, setting memory defaults:', e)
+      console.warn('Reset demo error, restoring in-memory state:', e)
       setStrategic(demoStrategic)
       setCriminal(demoCriminal)
       setOperational(demoOperational)
       setDigital(demoDigital)
       setLoading(false)
-      showToast('Dados de demonstração recarregados em memória.')
+      showToast('Dados restaurados em memória.')
     }
   }, [loadAll, showToast])
 
@@ -190,6 +206,9 @@ export function DataProvider({ children }) {
         allRecords,
         loading,
         toast,
+        backendMode,
+        isAutonomous: backendMode === 'autonomous',
+        backendStatus: getBackendStatus(),
         save,
         remove,
         resetDemo,
