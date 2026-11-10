@@ -1,3 +1,4 @@
+import { ThemeProvider, useTheme } from './hooks/useTheme'
 import React, { useState } from 'react'
 import { DataProvider, useData } from './hooks/useData'
 import { AuthProvider, useAuth } from './hooks/useAuth'
@@ -21,6 +22,7 @@ import { CheckCircle2, AlertCircle, Info } from 'lucide-react'
 
 function AppContent() {
   const { isAuthenticated } = useAuth()
+  const { theme, isDark, isLight } = useTheme()
   const {
     strategic,
     criminal,
@@ -110,7 +112,7 @@ function AppContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F3F6FA] flex flex-col text-slate-800">
+    <div className={`min-h-screen flex flex-col transition-colors duration-150 ${isDark ? 'bg-[#040d1a] text-slate-100' : 'bg-[#f1f5f9] text-slate-800'}`}>
       {/* Toast Notification */}
       {toast && (
         <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-semibold text-white bg-slate-900 border border-slate-700 animate-slide-in">

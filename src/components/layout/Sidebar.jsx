@@ -1,3 +1,4 @@
+import { useTheme } from '../../hooks/useTheme'
 import React from 'react'
 import {
   LayoutDashboard,
@@ -12,6 +13,8 @@ import {
   Settings,
   Users,
   LogOut,
+  Sun,
+  Moon,
   X,
   Shield,
   Layers,
@@ -218,6 +221,34 @@ export default function Sidebar({
 
         {/* Footer */}
         <div className="p-4 border-t border-[#162f4c] bg-[#071322] space-y-3">
+          
+          {/* Seletor de Tema: Claro / Escuro */}
+          <div className="flex items-center justify-between p-1 rounded-xl bg-[#08182a]/70 border border-white/10 text-xs">
+            <span className="text-[11px] font-semibold text-slate-400 pl-2">Tema:</span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setTheme('light')}
+                className={`flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold transition-all ${
+                  isLight ? 'bg-amber-400 text-slate-900 font-bold shadow-sm' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Sun size={12} className={isLight ? 'text-slate-900' : 'text-amber-400'} />
+                <span>Claro</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setTheme('dark')}
+                className={`flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold transition-all ${
+                  isDark ? 'bg-[#1890FF] text-white font-bold shadow-sm' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Moon size={12} className={isDark ? 'text-white' : 'text-blue-400'} />
+                <span>Escuro</span>
+              </button>
+            </div>
+          </div>
+
           <div className="flex items-center justify-between">
             <div className="min-w-0">
               <div className="font-bold text-white truncate text-sm">{user?.name}</div>

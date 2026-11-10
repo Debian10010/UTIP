@@ -35,3 +35,212 @@ body {
 ::-webkit-scrollbar-track { background: #f1f5f9; }
 ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* ========================================================= */
+/* SISTEMA DE TEMAS UTIP: MODO ESCURO E MODO CLARO          */
+/* ========================================================= */
+
+body, nav, aside, main, div, button, input, select, textarea {
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+/* ── MODO CLARO (LIGHT THEME) ───────────────────────────── */
+html.light body,
+html.light [data-theme="light"],
+[data-theme="light"] body {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+/* Base de cartões e painéis no modo claro */
+html.light .bg-\[\#071527\],
+html.light .bg-\[\#040d1a\],
+html.light .bg-\[\#071322\],
+html.light .bg-\[\#0a192c\],
+html.light .bg-\[\#081424\],
+html.light .bg-\[\#0b1e33\],
+html.light .bg-\[\#0b1726\],
+html.light .bg-\[\#08182a\] {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Sub-cartões e blocos internos no modo claro */
+html.light .bg-\[\#0b213f\],
+html.light .bg-\[\#0b213f\]\/20,
+html.light .bg-\[\#0b213f\]\/30,
+html.light .bg-\[\#0b213f\]\/40,
+html.light .bg-\[\#0b213f\]\/50,
+html.light .bg-\[\#0b213f\]\/60,
+html.light .bg-\[\#0b213f\]\/70,
+html.light .bg-\[\#0f2844\],
+html.light .bg-slate-900\/60,
+html.light .bg-slate-900\/50,
+html.light .bg-slate-900 {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+/* Bordas no modo claro */
+html.light .border-\[\#0e2d54\],
+html.light .border-\[\#0e2d54\]\/40,
+html.light .border-\[\#0e2d54\]\/60,
+html.light .border-\[\#0e2d54\]\/80,
+html.light .border-\[\#1e426a\],
+html.light .border-\[\#1f436d\],
+html.light .border-\[\#162f4c\],
+html.light .border-slate-800,
+html.light .border-slate-700,
+html.light .border-slate-700\/60,
+html.light .border-slate-700\/80 {
+  border-color: #e2e8f0 !important;
+}
+
+/* Tipografia e Textos no modo claro */
+html.light .text-white,
+html.light .text-slate-100 {
+  color: #0f172a !important;
+}
+
+html.light .text-slate-200,
+html.light .text-slate-300 {
+  color: #334155 !important;
+}
+
+html.light .text-slate-400 {
+  color: #64748b !important;
+}
+
+/* Títulos e Destaques no modo claro */
+html.light h1.text-white,
+html.light h2.text-white,
+html.light h3.text-white,
+html.light h4.text-white {
+  color: #0b213f !important;
+}
+
+/* Badges e Alertas no modo claro (com excelente contraste) */
+html.light .bg-red-950\/30,
+html.light .bg-red-950\/40 {
+  background-color: #fef2f2 !important;
+  border-color: #fecaca !important;
+}
+html.light .text-red-400,
+html.light .text-red-300 {
+  color: #dc2626 !important;
+}
+
+html.light .bg-orange-950\/30,
+html.light .bg-orange-950\/40 {
+  background-color: #fff7ed !important;
+  border-color: #fed7aa !important;
+}
+html.light .text-orange-400,
+html.light .text-orange-300 {
+  color: #ea580c !important;
+}
+
+html.light .bg-amber-950\/30,
+html.light .bg-amber-950\/40 {
+  background-color: #fffbeb !important;
+  border-color: #fde68a !important;
+}
+html.light .text-amber-400,
+html.light .text-amber-300 {
+  color: #d97706 !important;
+}
+
+html.light .bg-emerald-950\/30,
+html.light .bg-emerald-950\/40 {
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+}
+html.light .text-emerald-400,
+html.light .text-emerald-300 {
+  color: #059669 !important;
+}
+
+html.light .bg-blue-950\/30,
+html.light .bg-blue-950\/40 {
+  background-color: #f0f9ff !important;
+  border-color: #bae6fd !important;
+}
+html.light .text-blue-400,
+html.light .text-\[\#1890FF\] {
+  color: #0284c7 !important;
+}
+
+html.light .text-\[\#06B6D4\],
+html.light .text-cyan-400 {
+  color: #0891b2 !important;
+}
+
+html.light .text-\[\#C6A45C\] {
+  color: #b45309 !important;
+}
+
+/* Tabelas no modo claro */
+html.light table thead tr {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+html.light table tbody tr:hover {
+  background-color: #f1f5f9 !important;
+}
+html.light table tfoot tr {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Inputs, Selects e Textareas no modo claro */
+html.light input:not([type="checkbox"]):not([type="radio"]),
+html.light select,
+html.light textarea {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html.light input::placeholder,
+html.light textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* Modais no modo claro */
+html.light .fixed.inset-0 .bg-\[\#071527\] {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25) !important;
+}
+
+/* Navbar e Sidebar no modo claro */
+html.light nav.bg-\[\#0b1e33\],
+html.light nav {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+
+html.light aside.bg-\[\#0a192c\],
+html.light aside {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+
+html.light aside .bg-\[\#081424\],
+html.light aside .bg-\[\#071322\] {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+
+html.light aside button:not(.bg-white):not(.bg-\[\#1890FF\]):not(.bg-\[\#C6A45C\]):hover {
+  background-color: #f1f5f9 !important;
+}
+
+/* Tooltips de Recharts */
+html.light .recharts-default-tooltip {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1) !important;
+}

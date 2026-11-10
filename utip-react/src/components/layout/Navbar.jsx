@@ -1,6 +1,9 @@
+import { useTheme } from '../../hooks/useTheme'
 import React, { useState, useEffect } from 'react'
 import {
   Bell,
+  Sun,
+  Moon,
   Search,
   LayoutDashboard,
   MapPinned,
@@ -30,6 +33,7 @@ export default function Navbar({
   activePageTitle,
 }) {
   const { user, logout } = useAuth()
+  const { theme, isDark, isLight, setTheme, toggleTheme } = useTheme()
   const [timeStr, setTimeStr] = useState('29 de Outubro de 2026 | 14:25')
   const [showNotifications, setShowNotifications] = useState(false)
   const [showUserMenu, setShowUserMenu] = useState(false)
@@ -131,6 +135,37 @@ export default function Navbar({
               placeholder="Pesquisar no sistema..."
               className="w-full pl-9 pr-3 py-2 bg-[#08182a] border border-[#1f436d] rounded-full text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[#C6A45C]"
             />
+          </div>
+
+          
+          {/* Selector de Modo de Exibição: Claro / Escuro */}
+          <div className="flex items-center p-0.5 rounded-xl border border-white/15 bg-black/25 text-xs font-semibold select-none shadow-inner">
+            <button
+              type="button"
+              onClick={() => setTheme('light')}
+              title="Mudar para Modo Claro"
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                isLight
+                  ? 'bg-amber-400 text-slate-900 shadow-sm font-bold'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Sun size={13} className={isLight ? 'text-slate-900' : 'text-amber-400'} />
+              <span className="text-[11px]">Claro</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTheme('dark')}
+              title="Mudar para Modo Escuro"
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                isDark
+                  ? 'bg-[#1890FF] text-white shadow-sm font-bold'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Moon size={13} className={isDark ? 'text-white' : 'text-blue-400'} />
+              <span className="text-[11px]">Escuro</span>
+            </button>
           </div>
 
           {/* Notifications with Red Badge */}
