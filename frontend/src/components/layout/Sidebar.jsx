@@ -1,5 +1,5 @@
+﻿import React from 'react'
 import { useTheme } from '../../hooks/useTheme'
-import React from 'react'
 import {
   LayoutDashboard,
   Globe2,
@@ -30,6 +30,7 @@ export default function Sidebar({
   onOpenRecordModal,
 }) {
   const { logout, user } = useAuth()
+  const { theme, isDark, isLight, setTheme } = useTheme()
 
   const navItems = [
     {
@@ -40,23 +41,23 @@ export default function Sidebar({
     },
     {
       id: 'strategic',
-      label: 'Módulo 1',
-      sub: 'Inteligência Estratégica',
+      label: 'MÃ³dulo 1',
+      sub: 'InteligÃªncia EstratÃ©gica',
       icon: Globe2,
       color: '#3b82f6',
       badge: recordCounts?.strategic,
     },
     {
       id: 'criminal',
-      label: 'Módulo 2',
-      sub: 'Inteligência Criminal',
+      label: 'MÃ³dulo 2',
+      sub: 'InteligÃªncia Criminal',
       icon: ShieldAlert,
       color: '#ef4444',
       badge: recordCounts?.criminal,
     },
     {
       id: 'operational',
-      label: 'Módulo 3',
+      label: 'MÃ³dulo 3',
       sub: 'Operacional e Territorial',
       icon: ShieldCheck,
       color: '#10b981',
@@ -64,7 +65,7 @@ export default function Sidebar({
     },
     {
       id: 'digital',
-      label: 'Módulo 4',
+      label: 'MÃ³dulo 4',
       sub: 'Digital, Dados e IA',
       icon: BrainCircuit,
       color: '#a855f7',
@@ -79,30 +80,30 @@ export default function Sidebar({
     },
     {
       id: 'maps',
-      label: 'Mapas e Georreferência',
+      label: 'Mapas e GeorreferÃªncia',
       icon: MapPinned,
       color: '#38bdf8',
     },
     {
       id: 'reports',
-      label: 'Relatórios',
+      label: 'RelatÃ³rios',
       icon: FileBarChart,
     },
     {
       id: 'alerts',
-      label: 'Alertas e Notificações',
+      label: 'Alertas e NotificaÃ§Ãµes',
       icon: Bell,
       badge: 12,
       badgeRed: true,
     },
     {
       id: 'users',
-      label: 'Gestão de Utilizadores',
+      label: 'GestÃ£o de Utilizadores',
       icon: Users,
     },
     {
       id: 'settings',
-      label: 'Configurações',
+      label: 'ConfiguraÃ§Ãµes',
       icon: Settings,
     },
   ]
@@ -137,7 +138,7 @@ export default function Sidebar({
                 </span>
               </div>
               <div className="text-xs text-slate-300 font-bold uppercase leading-tight mt-1 tracking-wider">
-                UNIDADE TÉCNICA DE<br />INTELIGÊNCIA POLICIAL
+                UNIDADE TÃ‰CNICA DE<br />INTELIGÃŠNCIA POLICIAL
               </div>
             </div>
           </div>
@@ -257,7 +258,7 @@ export default function Sidebar({
             <button
               onClick={logout}
               className="p-2 rounded-lg text-rose-400 hover:bg-rose-950/40 hover:text-rose-300 transition cursor-pointer"
-              title="Terminar Sessão"
+              title="Terminar SessÃ£o"
             >
               <LogOut size={18} />
             </button>
@@ -265,8 +266,8 @@ export default function Sidebar({
 
           <div className="pt-2 border-t border-white/5 flex items-center justify-between">
             <div className="flex items-center gap-2 text-slate-300 font-bold text-sm">
-              <span>🇲🇿</span>
-              <span>República de Moçambique</span>
+              <span>ðŸ‡²ðŸ‡¿</span>
+              <span>RepÃºblica de MoÃ§ambique</span>
             </div>
             <span className="font-mono text-slate-400 text-xs">v1.0</span>
           </div>
@@ -275,3 +276,4 @@ export default function Sidebar({
     </>
   )
 }
+

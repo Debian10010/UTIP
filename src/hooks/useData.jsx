@@ -1,6 +1,6 @@
-// Hook central de estado da aplicação com IndexedDB e Fallback seguro
-// Desacoplamento Frontend/Backend: opera 100% de forma autônoma e resiliente no browser
-// e sincroniza com Node.js/Express e MongoDB Atlas quando o Backend estiver disponível.
+﻿// Hook central de estado da aplicaÃ§Ã£o com IndexedDB e Fallback seguro
+// Desacoplamento Frontend/Backend: opera 100% de forma autÃ´noma e resiliente no browser
+// e sincroniza com Node.js/Express e MongoDB Atlas quando o Backend estiver disponÃ­vel.
 import { useState, useEffect, useCallback, createContext, useContext } from 'react'
 import {
   getAll,
@@ -26,7 +26,7 @@ export function DataProvider({ children }) {
   const [criminal, setCriminal] = useState(demoCriminal)
   const [operational, setOperational] = useState(demoOperational)
   const [digital, setDigital] = useState(demoDigital)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
   const [toast, setToast] = useState(null)
   const [backendMode, setBackendMode] = useState('autonomous') // 'autonomous' | 'connected'
 
@@ -49,7 +49,7 @@ export function DataProvider({ children }) {
       if (o && o.length > 0) setOperational(o)
       if (d && d.length > 0) setDigital(d)
     } catch (e) {
-      console.warn('Aviso: Utilizando dados em memória (IndexedDB indisponível):', e)
+      console.warn('Aviso: Utilizando dados em memÃ³ria (IndexedDB indisponÃ­vel):', e)
     } finally {
       setLoading(false)
     }
@@ -59,7 +59,7 @@ export function DataProvider({ children }) {
   useEffect(() => {
     let isMounted = true
     async function init() {
-      // Sondagem assíncrona não bloqueante do estado da API
+      // Sondagem assÃ­ncrona nÃ£o bloqueante do estado da API
       checkBackendHealth().then((health) => {
         if (isMounted) {
           setBackendMode(health.mode)
@@ -95,7 +95,7 @@ export function DataProvider({ children }) {
     }
     init()
 
-    // Safety timeout: nunca deixar o ecrã bloqueado em loading por mais de 1.5s
+    // Safety timeout: nunca deixar o ecrÃ£ bloqueado em loading por mais de 1.5s
     const timer = setTimeout(() => {
       if (isMounted) setLoading(false)
     }, 1500)
@@ -106,7 +106,7 @@ export function DataProvider({ children }) {
     }
   }, [loadAll])
 
-  // CRUD genérico por store
+  // CRUD genÃ©rico por store
   const save = useCallback(
     async (store, record) => {
       const full = {
@@ -164,7 +164,7 @@ export function DataProvider({ children }) {
       ])
       await setSetting('demo-loaded-v7', true)
       await loadAll()
-      showToast('Dados de demonstração restaurados.')
+      showToast('Dados de demonstraÃ§Ã£o restaurados.')
     } catch (e) {
       console.warn('Reset demo error, restoring in-memory state:', e)
       setStrategic(demoStrategic)
@@ -172,7 +172,7 @@ export function DataProvider({ children }) {
       setOperational(demoOperational)
       setDigital(demoDigital)
       setLoading(false)
-      showToast('Dados restaurados em memória.')
+      showToast('Dados restaurados em memÃ³ria.')
     }
   }, [loadAll, showToast])
 
@@ -226,3 +226,4 @@ export function useData() {
   if (!ctx) throw new Error('useData deve ser utilizado dentro de DataProvider')
   return ctx
 }
+

@@ -2,7 +2,7 @@
 import { openDB } from 'idb'
 
 const DB_NAME = 'utip-db'
-const DB_VERSION = 1
+const DB_VERSION = 3
 
 const STORES = {
   strategic: 'strategic',
@@ -24,24 +24,47 @@ function getDB() {
           }
         })
       },
+      blocked() {
+        console.warn('IndexedDB blocked')
+      },
+      blocking() {
+        if (dbPromise) {
+          dbPromise.then((db) => db.close()).catch(() => {})
+          dbPromise = null
+        }
+      },
+    }).catch((err) => {
+      console.warn('Erro ao abrir IndexedDB, usando fallback em memória:', err)
+      return null
     })
   }
   return dbPromise
 }
 
-// CRUD genérico
+// CRUD genérico com fallback seguro
 export async function getAll(store) {
-  const db = await getDB()
-  return db.getAll(store)
+  try {
+    const db = await getDB()
+    if (!db || !db.objectStoreNames.contains(store)) return []
+    return await db.getAll(store)
+  } catch (err) {
+    console.warn(`IndexedDB getAll(${store}) falhou:`, err)
+    return []
+  }
 }
 
 export async function getById(store, id) {
-  const db = await getDB()
-  return db.get(store, id)
+  try {
+    const db = await getDB()
+    if (!db || !db.objectStoreNames.contains(store)) return null
+    return await db.get(store, id)
+  } catch (err) {
+    console.warn(`IndexedDB getById(${store}) falhou:`, err)
+    return null
+  }
 }
 
 export async function saveRecord(store, record) {
-  const db = await getDB()
   const now = new Date().toISOString()
   const toSave = {
     ...record,
@@ -49,29 +72,59 @@ export async function saveRecord(store, record) {
     updatedAt: now,
     createdAt: record.createdAt || now,
   }
-  await db.put(store, toSave)
+  try {
+    const db = await getDB()
+    if (db && db.objectStoreNames.contains(store)) {
+      await db.put(store, toSave)
+    }
+  } catch (err) {
+    console.warn(`IndexedDB saveRecord(${store}) falhou, mantendo em memória:`, err)
+  }
   return toSave
 }
 
 export async function deleteRecord(store, id) {
-  const db = await getDB()
-  await db.delete(store, id)
+  try {
+    const db = await getDB()
+    if (db && db.objectStoreNames.contains(store)) {
+      await db.delete(store, id)
+    }
+  } catch (err) {
+    console.warn(`IndexedDB deleteRecord(${store}) falhou:`, err)
+  }
 }
 
 export async function clearStore(store) {
-  const db = await getDB()
-  await db.clear(store)
+  try {
+    const db = await getDB()
+    if (db && db.objectStoreNames.contains(store)) {
+      await db.clear(store)
+    }
+  } catch (err) {
+    console.warn(`IndexedDB clearStore(${store}) falhou:`, err)
+  }
 }
 
 export async function getSetting(key) {
-  const db = await getDB()
-  const rec = await db.get(STORES.settings, key)
-  return rec?.value
+  try {
+    const db = await getDB()
+    if (!db || !db.objectStoreNames.contains(STORES.settings)) return null
+    const rec = await db.get(STORES.settings, key)
+    return rec?.value
+  } catch {
+    return null
+  }
 }
 
 export async function setSetting(key, value) {
-  const db = await getDB()
-  await db.put(STORES.settings, { id: key, value })
+  try {
+    const db = await getDB()
+    if (db && db.objectStoreNames.contains(STORES.settings)) {
+      await db.put(STORES.settings, { id: key, value })
+    }
+  } catch (err) {
+    console.warn(`IndexedDB setSetting falhou:`, err)
+  }
 }
 
 export { STORES }
