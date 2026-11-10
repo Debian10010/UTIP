@@ -362,16 +362,16 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
   ]
 
   return (
-    <div className="min-h-screen bg-[#0b213f] text-white">
+    <div className="space-y-5 text-slate-100">
       {/* Cabeçalho Institucional */}
-      <div className="bg-[#163A5F] border-b border-[#245B8F]/60 px-6 py-4">
+      <div className="bg-[#163A5F] border-b border-[#245B8F]/60 px-6 py-4 rounded-2xl shadow-xl">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-widest text-[#C6A45C]">
-              DADOS SIMULADOS — NÃO REPRESENTAM ESTATÍSTICAS OFICIAIS
+              SISTEMA INTEGRADO DE INTELIGÊNCIA POLICIAL — MONGODB ATLAS
             </div>
             <h1 className="text-2xl font-bold text-white">MÓDULO 2 — INTELIGÊNCIA CRIMINAL</h1>
-            <p className="text-slate-400 text-sm">Recolha • Análise • Tendências • Apoio à Decisão</p>
+            <p className="text-slate-300 text-sm">Recolha • Análise • Tendências • Apoio à Decisão</p>
           </div>
           <div className="flex items-center gap-3">
             <div className="text-right">

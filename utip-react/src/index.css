@@ -1,27 +1,114 @@
 @import "tailwindcss";
 
-:root {
-  --blue-inst: #245B8F;
-  --blue-navy: #163A5F;
-  --white: #FFFFFF;
-  --gray-light: #F3F6FA;
-  --green: #21865B;
-  --gold: #C6A45C;
-  --red: #C94A4A;
+/* ==========================================================================
+   UTIP DESIGN SYSTEM — ENTERPRISE UI/UX & ACCESSIBILITY TOKENS (WCAG 2.2 AA)
+   ========================================================================== */
+
+:root,
+html.light,
+[data-theme="light"] {
+  /* Canvas & Surfaces */
+  --bg-app: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f1f5f9;
+  --bg-surface-subtle: #f8fafc;
+  --bg-hover: #e2e8f0;
+
+  /* Borders & Dividers */
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --border-focus: #0284c7;
+
+  /* Typography */
+  --text-primary: #0f172a;       /* Slate 900 - 15:1 contrast */
+  --text-secondary: #334155;     /* Slate 700 - 8:1 contrast */
+  --text-muted: #475569;         /* Slate 600 - 5.5:1 contrast (WCAG AA pass) */
+  --text-subtle: #64748b;        /* Slate 500 */
+  --text-inverse: #ffffff;
+
+  /* Institutional Palette */
+  --brand-navy: #163a5f;
+  --brand-navy-dark: #0b1e33;
+  --brand-blue: #1d4ed8;
+  --brand-gold: #b45309;         /* Amber 700 - high contrast on light */
+  --brand-gold-subtle: #fef3c7;
+
+  /* Form Elements */
+  --input-bg: #ffffff;
+  --input-border: #cbd5e1;
+  --input-text: #0f172a;
+  --input-placeholder: #64748b;
+
+  /* Scrollbars */
+  --scroll-track: #f1f5f9;
+  --scroll-thumb: #cbd5e1;
+  --scroll-thumb-hover: #94a3b8;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+html.dark,
+[data-theme="dark"] {
+  /* Canvas & Surfaces */
+  --bg-app: #070d17;
+  --bg-surface: #0f1c2e;
+  --bg-surface-elevated: #162a45;
+  --bg-surface-subtle: #132238;
+  --bg-hover: #1c3556;
+
+  /* Borders & Dividers */
+  --border-subtle: #1e3654;
+  --border-strong: #274770;
+  --border-focus: #38bdf8;
+
+  /* Typography */
+  --text-primary: #f8fafc;       /* Slate 50 - 16:1 contrast */
+  --text-secondary: #cbd5e1;     /* Slate 300 - 9:1 contrast */
+  --text-muted: #94a3b8;         /* Slate 400 - 5.5:1 contrast (WCAG AA pass) */
+  --text-subtle: #64748b;        /* Slate 500 */
+  --text-inverse: #ffffff;
+
+  /* Institutional Palette */
+  --brand-navy: #1e4976;
+  --brand-navy-dark: #081424;
+  --brand-blue: #38bdf8;
+  --brand-gold: #fbbf24;         /* Amber 400 - high contrast on dark */
+  --brand-gold-subtle: rgba(245, 158, 11, 0.15);
+
+  /* Form Elements */
+  --input-bg: #132238;
+  --input-border: #274770;
+  --input-text: #f8fafc;
+  --input-placeholder: #64748b;
+
+  /* Scrollbars */
+  --scroll-track: #09121f;
+  --scroll-thumb: #1e3654;
+  --scroll-thumb-hover: #2b4c74;
+}
+
+/* ==========================================================================
+   GLOBAL RESET & BASE TYPOGRAPHY
+   ========================================================================== */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
 html {
   font-size: 15px;
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
   font-family: 'Segoe UI', Inter, -apple-system, BlinkMacSystemFont, sans-serif;
-  background: var(--gray-light);
-  color: #1e293b;
   min-height: 100vh;
   line-height: 1.5;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 #root {
@@ -31,42 +118,206 @@ body {
   padding: 0;
 }
 
-::-webkit-scrollbar { width: 7px; height: 7px; }
-::-webkit-scrollbar-track { background: #f1f5f9; }
-::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-
-/* ========================================================= */
-/* SISTEMA DE TEMAS UTIP: MODO ESCURO E MODO CLARO          */
-/* ========================================================= */
-
-body, nav, aside, main, div, button, input, select, textarea {
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
 }
 
-/* ── MODO CLARO (LIGHT THEME) ───────────────────────────── */
+/* Interactive focus ring accessibility (WCAG 2.2 AA) */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   DARK MODE OVERRIDES (Ensures 100% of white cards/tables become dark navy)
+   ========================================================================== */
+
+html.dark body,
+[data-theme="dark"] body {
+  background-color: #070d17 !important;
+  color: #f8fafc !important;
+}
+
+/* 1. Surfaces & Cards that were hardcoded bg-white in Dark Mode */
+html.dark .bg-white {
+  background-color: #0f1c2e !important;
+  color: #f8fafc !important;
+  border-color: #1e3654 !important;
+}
+
+/* 2. Secondary wells, filters & card headers that were bg-slate-50 / bg-slate-100 */
+html.dark .bg-slate-50,
+html.dark .bg-slate-100 {
+  background-color: #162a45 !important;
+  color: #e2e8f0 !important;
+  border-color: #223c5e !important;
+}
+
+html.dark .bg-slate-200 {
+  background-color: #1c3556 !important;
+  color: #f8fafc !important;
+}
+
+/* 3. Borders in Dark Mode */
+html.dark .border-slate-100,
+html.dark .border-slate-200 {
+  border-color: #1e3654 !important;
+}
+
+html.dark .border-slate-300 {
+  border-color: #274770 !important;
+}
+
+html.dark .divide-slate-100,
+html.dark .divide-slate-200 {
+  border-color: #1e3654 !important;
+}
+
+/* 4. Text hierarchy in Dark Mode (High contrast, no eye strain) */
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f8fafc !important;
+}
+
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+html.dark .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+/* 5. Inputs, Selects & Textareas in Dark Mode */
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark select,
+html.dark textarea {
+  background-color: #132238 !important;
+  border-color: #274770 !important;
+  color: #f8fafc !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* 6. Tables in Dark Mode */
+html.dark table thead tr th {
+  background-color: #162a45 !important;
+  color: #f8fafc !important;
+  border-color: #223c5e !important;
+}
+
+html.dark table tbody tr {
+  background-color: #0f1c2e !important;
+  color: #cbd5e1 !important;
+  border-color: #1e3654 !important;
+}
+
+html.dark table tbody tr:hover {
+  background-color: #162a45 !important;
+}
+
+/* 7. Modais in Dark Mode */
+html.dark .fixed .bg-white {
+  background-color: #0f1c2e !important;
+  border-color: #223c5e !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7) !important;
+}
+
+/* 8. Notice banners & Warnings in Dark Mode */
+html.dark .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+  color: #fcd34d !important;
+}
+
+html.dark .text-amber-800,
+html.dark .text-amber-700 {
+  color: #fcd34d !important;
+}
+
+html.dark .bg-blue-50 {
+  background-color: rgba(56, 189, 248, 0.15) !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+  color: #7dd3fc !important;
+}
+
+html.dark .bg-rose-50,
+html.dark .bg-red-50 {
+  background-color: rgba(239, 68, 68, 0.15) !important;
+  border-color: rgba(239, 68, 68, 0.35) !important;
+  color: #fca5a5 !important;
+}
+
+html.dark .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.15) !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+  color: #6ee7b7 !important;
+}
+
+html.dark .bg-purple-50 {
+  background-color: rgba(168, 85, 247, 0.15) !important;
+  border-color: rgba(168, 85, 247, 0.35) !important;
+  color: #d8b4fe !important;
+}
+
+html.dark .bg-indigo-50 {
+  background-color: rgba(99, 102, 241, 0.15) !important;
+  border-color: rgba(99, 102, 241, 0.35) !important;
+  color: #a5b4fc !important;
+}
+
+html.dark .bg-teal-50 {
+  background-color: rgba(20, 184, 166, 0.15) !important;
+  border-color: rgba(20, 184, 166, 0.35) !important;
+  color: #5eead4 !important;
+}
+
+/* ==========================================================================
+   LIGHT MODE OVERRIDES (Ensures pristine white surfaces, crisp text & borders)
+   ========================================================================== */
+
 html.light body,
-html.light [data-theme="light"],
 [data-theme="light"] body {
-  background-color: #f1f5f9 !important;
+  background-color: #f8fafc !important;
   color: #0f172a !important;
 }
 
-/* Base de cartões e painéis no modo claro */
+/* 1. Invert arbitrary dark navy containers to clean white cards */
 html.light .bg-\[\#071527\],
 html.light .bg-\[\#040d1a\],
 html.light .bg-\[\#071322\],
-html.light .bg-\[\#0a192c\],
-html.light .bg-\[\#081424\],
-html.light .bg-\[\#0b1e33\],
-html.light .bg-\[\#0b1726\],
+html.light .bg-\[\#0d1f38\],
 html.light .bg-\[\#08182a\] {
   background-color: #ffffff !important;
   color: #0f172a !important;
+  border-color: #e2e8f0 !important;
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05) !important;
 }
 
-/* Sub-cartões e blocos internos no modo claro */
+/* 2. Sub-containers and card wells in Light Mode */
 html.light .bg-\[\#0b213f\],
 html.light .bg-\[\#0b213f\]\/20,
 html.light .bg-\[\#0b213f\]\/30,
@@ -74,15 +325,13 @@ html.light .bg-\[\#0b213f\]\/40,
 html.light .bg-\[\#0b213f\]\/50,
 html.light .bg-\[\#0b213f\]\/60,
 html.light .bg-\[\#0b213f\]\/70,
-html.light .bg-\[\#0f2844\],
-html.light .bg-slate-900\/60,
-html.light .bg-slate-900\/50,
-html.light .bg-slate-900 {
+html.light .bg-\[\#0f2844\] {
   background-color: #f8fafc !important;
   color: #0f172a !important;
+  border-color: #e2e8f0 !important;
 }
 
-/* Bordas no modo claro */
+/* 3. Dark borders to crisp slate borders */
 html.light .border-\[\#0e2d54\],
 html.light .border-\[\#0e2d54\]\/40,
 html.light .border-\[\#0e2d54\]\/60,
@@ -90,110 +339,46 @@ html.light .border-\[\#0e2d54\]\/80,
 html.light .border-\[\#1e426a\],
 html.light .border-\[\#1f436d\],
 html.light .border-\[\#162f4c\],
-html.light .border-slate-800,
-html.light .border-slate-700,
-html.light .border-slate-700\/60,
-html.light .border-slate-700\/80 {
+html.light .border-\[\#1890FF\]\/40,
+html.light .border-\[\#245B8F\]\/40 {
   border-color: #e2e8f0 !important;
 }
 
-/* Tipografia e Textos no modo claro */
-html.light .text-white,
-html.light .text-slate-100 {
+/* 4. Text contrast in Light Mode — CAREFUL: do NOT target buttons or badges! */
+html.light .bg-\[\#071527\] h1,
+html.light .bg-\[\#071527\] h2,
+html.light .bg-\[\#071527\] h3,
+html.light .bg-\[\#071527\] p,
+html.light .bg-\[\#0b213f\] h1,
+html.light .bg-\[\#0b213f\] h2,
+html.light .bg-\[\#0b213f\] h3,
+html.light .bg-\[\#0b213f\] p {
   color: #0f172a !important;
 }
 
-html.light .text-slate-200,
-html.light .text-slate-300 {
-  color: #334155 !important;
+/* Preserve crisp white text on colored buttons and badges across BOTH modes */
+button.text-white,
+.btn.text-white,
+.badge.text-white,
+a.text-white,
+[role="button"].text-white,
+button[type="submit"],
+.bg-\[\#163A5F\] text-white,
+.bg-blue-600.text-white,
+.bg-red-600.text-white,
+.bg-emerald-600.text-white,
+.bg-purple-600.text-white {
+  color: #ffffff !important;
 }
 
-html.light .text-slate-400 {
-  color: #64748b !important;
+/* Buttons with gold background should have dark, high-contrast text */
+button.bg-\[\#C6A45C\],
+.bg-\[\#C6A45C\] {
+  color: #07172b !important;
+  font-weight: 700;
 }
 
-/* Títulos e Destaques no modo claro */
-html.light h1.text-white,
-html.light h2.text-white,
-html.light h3.text-white,
-html.light h4.text-white {
-  color: #0b213f !important;
-}
-
-/* Badges e Alertas no modo claro (com excelente contraste) */
-html.light .bg-red-950\/30,
-html.light .bg-red-950\/40 {
-  background-color: #fef2f2 !important;
-  border-color: #fecaca !important;
-}
-html.light .text-red-400,
-html.light .text-red-300 {
-  color: #dc2626 !important;
-}
-
-html.light .bg-orange-950\/30,
-html.light .bg-orange-950\/40 {
-  background-color: #fff7ed !important;
-  border-color: #fed7aa !important;
-}
-html.light .text-orange-400,
-html.light .text-orange-300 {
-  color: #ea580c !important;
-}
-
-html.light .bg-amber-950\/30,
-html.light .bg-amber-950\/40 {
-  background-color: #fffbeb !important;
-  border-color: #fde68a !important;
-}
-html.light .text-amber-400,
-html.light .text-amber-300 {
-  color: #d97706 !important;
-}
-
-html.light .bg-emerald-950\/30,
-html.light .bg-emerald-950\/40 {
-  background-color: #ecfdf5 !important;
-  border-color: #a7f3d0 !important;
-}
-html.light .text-emerald-400,
-html.light .text-emerald-300 {
-  color: #059669 !important;
-}
-
-html.light .bg-blue-950\/30,
-html.light .bg-blue-950\/40 {
-  background-color: #f0f9ff !important;
-  border-color: #bae6fd !important;
-}
-html.light .text-blue-400,
-html.light .text-\[\#1890FF\] {
-  color: #0284c7 !important;
-}
-
-html.light .text-\[\#06B6D4\],
-html.light .text-cyan-400 {
-  color: #0891b2 !important;
-}
-
-html.light .text-\[\#C6A45C\] {
-  color: #b45309 !important;
-}
-
-/* Tabelas no modo claro */
-html.light table thead tr {
-  background-color: #f8fafc !important;
-  border-color: #e2e8f0 !important;
-}
-html.light table tbody tr:hover {
-  background-color: #f1f5f9 !important;
-}
-html.light table tfoot tr {
-  background-color: #f8fafc !important;
-  border-color: #cbd5e1 !important;
-}
-
-/* Inputs, Selects e Textareas no modo claro */
+/* 5. Inputs in Light Mode */
 html.light input:not([type="checkbox"]):not([type="radio"]),
 html.light select,
 html.light textarea {
@@ -204,43 +389,27 @@ html.light textarea {
 
 html.light input::placeholder,
 html.light textarea::placeholder {
-  color: #94a3b8 !important;
+  color: #64748b !important;
 }
 
-/* Modais no modo claro */
-html.light .fixed.inset-0 .bg-\[\#071527\] {
-  background-color: #ffffff !important;
-  border-color: #e2e8f0 !important;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25) !important;
-}
-
-/* Navbar e Sidebar no modo claro */
-html.light nav.bg-\[\#0b1e33\],
-html.light nav {
-  background-color: #ffffff !important;
-  border-color: #e2e8f0 !important;
-}
-
-html.light aside.bg-\[\#0a192c\],
-html.light aside {
-  background-color: #ffffff !important;
-  border-color: #e2e8f0 !important;
-}
-
-html.light aside .bg-\[\#081424\],
-html.light aside .bg-\[\#071322\] {
-  background-color: #f8fafc !important;
-  border-color: #e2e8f0 !important;
-}
-
-html.light aside button:not(.bg-white):not(.bg-\[\#1890FF\]):not(.bg-\[\#C6A45C\]):hover {
+/* 6. Tables in Light Mode */
+html.light table tbody tr:hover {
   background-color: #f1f5f9 !important;
 }
 
-/* Tooltips de Recharts */
+/* 7. Recharts Tooltips in Light & Dark Mode */
 html.light .recharts-default-tooltip {
   background-color: #ffffff !important;
-  border-color: #cbd5e1 !important;
+  border: 1px solid #cbd5e1 !important;
   color: #0f172a !important;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1) !important;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1) !important;
+  border-radius: 8px !important;
+}
+
+html.dark .recharts-default-tooltip {
+  background-color: #0f1c2e !important;
+  border: 1px solid #223c5e !important;
+  color: #f8fafc !important;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5) !important;
+  border-radius: 8px !important;
 }

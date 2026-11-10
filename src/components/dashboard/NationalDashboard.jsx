@@ -42,6 +42,7 @@ import {
 import MozambiqueMap from '../common/MozambiqueMap'
 import { ValidationBadge, PriorityBadge } from '../common/Badges'
 import { PROVINCES, MODULES } from '../../constants'
+import { useTheme } from '../../hooks/useTheme'
 
 export default function NationalDashboard({
   data,
@@ -49,6 +50,7 @@ export default function NationalDashboard({
   onOpenRecordModal,
   onExportReport,
 }) {
+  const { isDark } = useTheme()
   const { strategic = [], criminal = [], operational = [], digital = [] } = data || {}
 
   const [selectedProvince, setSelectedProvince] = useState(null)
@@ -660,7 +662,7 @@ export default function NationalDashboard({
             ))}
           </div>
 
-          <MozambiqueMap selectedProvince={selectedProvince} onSelectProvince={(p) => setSelectedProvince(p)} theme="light" height={300} />
+          <MozambiqueMap selectedProvince={selectedProvince} onSelectProvince={(p) => setSelectedProvince(p)} theme={isDark ? 'dark' : 'light'} height={300} />
 
           <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
             <span className="text-xs text-slate-500">Nível de risco por área territorial</span>
@@ -770,7 +772,7 @@ export default function NationalDashboard({
             <h3 className="text-sm font-black text-slate-800 uppercase tracking-wide">
               Actividade Recente dos Registos Integrados
             </h3>
-            <p className="text-sm text-slate-500 mt-0.5">Últimas entradas agregadas guardadas na base local do navegador</p>
+            <p className="text-sm text-slate-500 mt-0.5">Últimas entradas agregadas guardadas na base de dados (MongoDB Atlas)</p>
           </div>
           <button onClick={() => onNavigate('records')} className="text-sm text-[#1d64c2] font-bold hover:underline cursor-pointer">
             Ver todos os registos ({totalRecords}) →

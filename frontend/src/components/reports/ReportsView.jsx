@@ -29,9 +29,11 @@ import {
   exportCSV,
 } from '../../services/exportService'
 import MozambiqueMap from '../common/MozambiqueMap'
+import { useTheme } from '../../hooks/useTheme'
 import { PROVINCES, MODULES } from '../../constants'
 
 export default function ReportsView({ allData }) {
+  const { isDark } = useTheme()
   const [selectedPeriod, setSelectedPeriod] = useState('2026-09')
   const [activeTab, setActiveTab] = useState('catalog') // 'catalog' | 'preview_national'
 

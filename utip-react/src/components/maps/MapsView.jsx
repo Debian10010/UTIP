@@ -7,10 +7,12 @@ import {
   Search,
 } from 'lucide-react'
 import MozambiqueMap from '../common/MozambiqueMap'
+import { useTheme } from '../../hooks/useTheme'
 import { ValidationBadge, PriorityBadge } from '../common/Badges'
 import { PROVINCES } from '../../constants'
 
 export default function MapsView({ allData }) {
+  const { isDark } = useTheme()
   const [selectedProvince, setSelectedProvince] = useState('Cabo Delgado')
   const [layer, setLayer] = useState('all') // 'all' | 'criminal' | 'operational' | 'strategic'
 
@@ -102,7 +104,7 @@ export default function MapsView({ allData }) {
             <MozambiqueMap
               selectedProvince={selectedProvince}
               onSelectProvince={(p) => setSelectedProvince(p || 'Cidade de Maputo')}
-              theme="light"
+              theme={isDark ? 'dark' : 'light'}
               height={360}
             />
           </div>
