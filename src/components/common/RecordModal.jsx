@@ -11,6 +11,15 @@ import {
   TREND_OPTIONS,
   PRIORITY_OPTIONS,
   STRATEGIC_CATEGORIES,
+  STRATEGIC_PERIODICITIES,
+  STRATEGIC_TRENDS,
+  STRATEGIC_TIME_HORIZONS,
+  STRATEGIC_IMPACTS,
+  STRATEGIC_VERIFICATION_STATES,
+  STRATEGIC_CONFIDENCE_LEVELS,
+  STRATEGIC_PRIORITIES,
+  STRATEGIC_PRODUCTS,
+  STRATEGIC_RECORD_STATES,
   CRIMINAL_CATEGORIES,
   CRIMINAL_PERIODICITIES,
   CRIMINAL_TRENDS,
@@ -62,167 +71,148 @@ import {
 
 // Schemas Zod por módulo
 const strategicSchema = z.object({
-  code: z.string().min(2, 'Código obrigatório'),
-  period: z.string().min(4, 'Período obrigatório (ex: 2026-09)'),
+  code: z.string().min(1, 'Código obrigatório'),
+  periodicity: z.string().optional(),
+  period: z.string().optional(),
+  referencePeriod: z.string().optional(),
   province: z.string().min(1, 'Província obrigatória'),
-  category: z.string().min(1, 'Categoria obrigatória'),
-  description: z.string().min(5, 'Descrição deve ter no mínimo 5 caracteres'),
-  indicator: z.string().min(2, 'Indicador obrigatório'),
-  value: z.string().min(1, 'Valor obrigatório'),
-  trend: z.string().min(1, 'Tendência obrigatória'),
-  confidence: z.string().min(1, 'Nível de confiança obrigatório'),
-  source: z.string().min(2, 'Fonte obrigatória'),
-  collectionDate: z.string().min(4, 'Data obrigatória'),
-  responsible: z.string().min(2, 'Responsável obrigatório'),
-  status: z.string().min(1, 'Estado obrigatório'),
+  district: z.string().optional(),
+  collectionDate: z.string().min(1, 'Data obrigatória'),
+  reportingUnit: z.string().optional(),
+  category: z.string().min(1, 'Tema obrigatório'),
+  description: z.string().min(1, 'Descrição obrigatória'),
+  trend: z.string().optional(),
+  timeHorizon: z.string().optional(),
+  impactPotential: z.string().optional(),
+  strategicRisks: z.any().optional(),
+  changesFromPreviousPeriod: z.string().optional(),
+  worseningFactors: z.string().optional(),
+  mitigationFactors: z.string().optional(),
+  affectedSectors: z.string().optional(),
+  evidenceSources: z.string().optional(),
+  verificationStatus: z.string().optional(),
+  confidence: z.string().optional(),
+  priority: z.string().optional(),
+  likelyScenario: z.string().optional(),
+  alternativeScenario: z.string().optional(),
+  informationGaps: z.string().optional(),
   recommendation: z.string().optional(),
+  requiredProduct: z.string().optional(),
+  status: z.string().optional(),
+  validatedBy: z.string().optional(),
+  nextReviewDate: z.string().optional(),
   notes: z.string().optional(),
 })
 
 const criminalSchema = z.object({
-  // Grupo A
-  code: z.string().min(2, 'Código obrigatório'),
-  periodicity: z.string().default('Mensal'),
-  referencePeriod: z.string().min(2, 'Período de referência obrigatório'),
+  code: z.string().min(1, 'Código obrigatório'),
+  periodicity: z.string().optional(),
+  referencePeriod: z.string().optional(),
   province: z.string().min(1, 'Província obrigatória'),
-  district: z.string().default('Área provincial agregada'),
-  collectionDate: z.string().min(4, 'Data de recolha obrigatória'),
-  responsibleUnit: z.string().min(2, 'Unidade responsável obrigatória'),
-
-  // Grupo B
+  district: z.string().optional(),
+  collectionDate: z.string().min(1, 'Data de recolha obrigatória'),
+  responsibleUnit: z.string().optional(),
   category: z.string().min(1, 'Categoria obrigatória'),
   subcategory: z.string().optional(),
   occurrences: z.coerce.number().min(0, 'Número deve ser >= 0'),
-  previousOccurrences: z.coerce.number().min(0, 'Número deve ser >= 0').optional(),
+  previousOccurrences: z.coerce.number().optional(),
   variationPct: z.coerce.number().optional(),
-  trend: z.string().default('Estável'),
-
-  // Grupo C
-  verificationStatus: z.string().default('Em análise'),
-  recurrentPatterns: z.string().default('Por determinar'),
+  trend: z.string().optional(),
+  verificationStatus: z.string().optional(),
+  recurrentPatterns: z.string().optional(),
   patternDescription: z.string().optional(),
   temporalDistribution: z.string().optional(),
   geographicDistribution: z.string().optional(),
-
-  // Grupo D
-  communityImpact: z.string().default('Moderado'),
+  communityImpact: z.string().optional(),
   damagesLosses: z.string().optional(),
-  casesForwarded: z.coerce.number().min(0).default(0),
-  casesResolved: z.coerce.number().min(0).default(0),
-  alertsIssued: z.coerce.number().min(0).default(0),
-
-  // Grupo E
-  sourceReference: z.string().min(2, 'Fonte autorizada obrigatória'),
-  sourceReliability: z.string().default('Média'),
-  analysisConfidence: z.string().default('Média'),
+  casesForwarded: z.coerce.number().optional(),
+  casesResolved: z.coerce.number().optional(),
+  alertsIssued: z.coerce.number().optional(),
+  sourceReference: z.string().optional(),
+  sourceReliability: z.string().optional(),
+  analysisConfidence: z.string().optional(),
   informationGaps: z.string().optional(),
-  analyticalPriority: z.string().default('Prioritária'),
-  requiredProduct: z.string().default('Relatório estatístico'),
+  analyticalPriority: z.string().optional(),
+  requiredProduct: z.string().optional(),
   recommendation: z.string().optional(),
-
-  // Grupo F
-  status: z.string().default('Em análise'),
+  status: z.string().optional(),
   validatedBy: z.string().optional(),
   nextReviewDate: z.string().optional(),
   notes: z.string().optional(),
 })
 
 const operationalSchema = z.object({
-  // Grupo A — Identificação
-  code: z.string().min(2, 'ID obrigatório'),
-  referencePeriod: z.string().min(2, 'Período obrigatório'),
+  code: z.string().min(1, 'Código obrigatório'),
+  referencePeriod: z.string().optional(),
   province: z.string().min(1, 'Província obrigatória'),
-  district: z.string().default('Área provincial agregada'),
-  reportingUnit: z.string().min(2, 'Unidade reportante obrigatória'),
-  registrationDate: z.string().min(4, 'Data do registo obrigatória'),
-
-  // Grupo B — Actividades e execução
+  district: z.string().optional(),
+  reportingUnit: z.string().optional(),
+  registrationDate: z.string().min(1, 'Data do registo obrigatória'),
   category: z.string().min(1, 'Categoria obrigatória'),
   activityType: z.string().optional(),
-  incidenceArea: z.string().default('Mista'),
-  plannedActivities: z.coerce.number().min(0, 'Deve ser >= 0'),
-  realizedActivities: z.coerce.number().min(0, 'Deve ser >= 0'),
+  incidenceArea: z.string().optional(),
+  plannedActivities: z.coerce.number().optional(),
+  realizedActivities: z.coerce.number().optional(),
   executionRate: z.coerce.number().optional(),
-
-  // Grupo C — Ocorrências e tendências
-  occurrences: z.coerce.number().min(0, 'Deve ser >= 0'),
-  previousOccurrences: z.coerce.number().min(0, 'Deve ser >= 0').optional(),
+  occurrences: z.coerce.number().optional(),
+  previousOccurrences: z.coerce.number().optional(),
   variationPct: z.coerce.number().optional(),
-  trend: z.string().default('Estável'),
-  verificationStatus: z.string().default('Verificado'),
-
-  // Grupo D — Coordenação e recursos
-  interinstitutionalCoordination: z.string().default('Adequada'),
-  availableResources: z.string().default('Adequados'),
-  constraints: z.string().default('Sem constrangimento reportado'),
-
-  // Grupo E — Impacto e resposta institucional
-  serviceCommunityImpact: z.string().default('Moderado'),
-  priorityLevel: z.string().default('Média'),
+  trend: z.string().optional(),
+  verificationStatus: z.string().optional(),
+  interinstitutionalCoordination: z.string().optional(),
+  availableResources: z.string().optional(),
+  constraints: z.string().optional(),
+  serviceCommunityImpact: z.string().optional(),
+  priorityLevel: z.string().optional(),
   relevantAlertsSummary: z.string().optional(),
   institutionalResponse: z.string().optional(),
-  responseStatus: z.string().default('Em curso'),
-
-  // Grupo F — Fontes, análise e controlo
-  authorizedSource: z.string().min(2, 'Fonte autorizada obrigatória'),
-  analyticalConfidence: z.string().default('Alta'),
+  responseStatus: z.string().optional(),
+  authorizedSource: z.string().optional(),
+  analyticalConfidence: z.string().optional(),
   informationGaps: z.string().optional(),
-  requiredProduct: z.string().default('Relatório de situação'),
+  requiredProduct: z.string().optional(),
   recommendation: z.string().optional(),
-  status: z.string().default('Validado'),
+  status: z.string().optional(),
   validatedBy: z.string().optional(),
   nextReviewDate: z.string().optional(),
   notes: z.string().optional(),
 })
 
 const digitalSchema = z.object({
-  // Grupo A — Identificação e enquadramento
-  code: z.string().min(2, 'ID obrigatório'),
-  referencePeriod: z.string().min(2, 'Período obrigatório'),
+  code: z.string().min(1, 'Código obrigatório'),
+  referencePeriod: z.string().optional(),
   province: z.string().min(1, 'Província obrigatória'),
-  reportingUnit: z.string().min(2, 'Unidade reportante obrigatória'),
-  registrationDate: z.string().min(4, 'Data do registo obrigatória'),
-
-  // Grupo B — Domínio e estado dos sistemas
-  digitalDomain: z.string().min(1, 'Domínio digital obrigatório'),
-  recordCategory: z.string().min(1, 'Categoria obrigatória'),
+  reportingUnit: z.string().optional(),
+  registrationDate: z.string().min(1, 'Data do registo obrigatória'),
+  digitalDomain: z.string().optional(),
+  recordCategory: z.string().optional(),
   systemType: z.string().optional(),
-  systemState: z.string().default('Operacional'),
-  serviceAvailability: z.coerce.number().min(0, 'Min 0%').max(100, 'Max 100%').default(99),
-
-  // Grupo C — Incidentes e impacto
-  incidents: z.coerce.number().min(0, 'Deve ser >= 0'),
-  previousIncidents: z.coerce.number().min(0, 'Deve ser >= 0').optional(),
+  systemState: z.string().optional(),
+  serviceAvailability: z.coerce.number().optional(),
+  incidents: z.coerce.number().optional(),
+  previousIncidents: z.coerce.number().optional(),
   variationPct: z.coerce.number().optional(),
-  serviceImpact: z.string().default('Moderado'),
-  verificationStatus: z.string().default('Verificado'),
-  riskCategory: z.string().default('Moderado'),
-  priority: z.string().default('Média'),
-
-  // Grupo D — Resposta e apoio técnico
-  responseMeasure: z.string().default('Actualização/patch autorizado'),
-  responseStatus: z.string().default('Concluída'),
-  technicalSupportNeed: z.string().default('Não'),
-
-  // Grupo E — Dados e privacidade
-  dataType: z.string().default('Dados agregados'),
-  personalDataExists: z.string().default('Não'),
-  privacyAssessment: z.string().default('Não necessária'),
-
-  // Grupo F — Inteligência Artificial e automação
-  aiUse: z.string().default('Não'),
-  aiPurpose: z.string().default('Não aplicável'),
-  humanSupervision: z.string().default('Não aplicável'),
+  serviceImpact: z.string().optional(),
+  verificationStatus: z.string().optional(),
+  riskCategory: z.string().optional(),
+  priority: z.string().optional(),
+  responseMeasure: z.string().optional(),
+  responseStatus: z.string().optional(),
+  technicalSupportNeed: z.string().optional(),
+  dataType: z.string().optional(),
+  personalDataExists: z.string().optional(),
+  privacyAssessment: z.string().optional(),
+  aiUse: z.string().optional(),
+  aiPurpose: z.string().optional(),
+  humanSupervision: z.string().optional(),
   assessmentResult: z.string().optional(),
-  biasRisk: z.string().default('Não identificado'),
-
-  // Grupo G — Qualidade e controlo da informação
-  dataQuality: z.string().default('Boa'),
+  biasRisk: z.string().optional(),
+  dataQuality: z.string().optional(),
   informationGaps: z.string().optional(),
-  authorizedSource: z.string().min(2, 'Fonte autorizada obrigatória'),
-  analyticalConfidence: z.string().default('Alta'),
+  authorizedSource: z.string().optional(),
+  analyticalConfidence: z.string().optional(),
   recommendation: z.string().optional(),
-  status: z.string().default('Validado'),
+  status: z.string().optional(),
   validatedBy: z.string().optional(),
   nextReviewDate: z.string().optional(),
   notes: z.string().optional(),
@@ -231,7 +221,7 @@ const digitalSchema = z.object({
 export default function RecordModal({
   isOpen,
   onClose,
-  module = 'strategic', // 'strategic' | 'criminal' | 'operational' | 'digital'
+  module = 'strategic',
   initialData = null,
   onSave,
 }) {
@@ -239,19 +229,72 @@ export default function RecordModal({
 
   const getResolver = () => {
     switch (module) {
-      case 'strategic': return zodResolver(strategicSchema)
-            case 'criminal':
+      case 'strategic':
+        return zodResolver(strategicSchema)
+      case 'criminal':
+        return zodResolver(criminalSchema)
+      case 'operational':
+        return zodResolver(operationalSchema)
+      case 'digital':
+        return zodResolver(digitalSchema)
+      default:
+        return zodResolver(strategicSchema)
+    }
+  }
+
+  const getDefaultValues = () => {
+    if (initialData) return initialData
+
+    const now = new Date()
+    const today = now.toISOString().split('T')[0]
+
+    switch (module) {
+      case 'strategic':
         return {
-          code: `MOD2-2026-${Date.now().toString().slice(-3)}`,
+          code: 'MOD1-2026-' + Date.now().toString().slice(-3),
+          periodicity: 'Mensal',
+          period: 'Outubro 2026',
+          referencePeriod: 'Outubro 2026',
+          province: 'Cidade de Maputo',
+          district: 'Área provincial agregada',
+          collectionDate: today,
+          reportingUnit: 'Unidade Provincial UTIP',
+          category: STRATEGIC_CATEGORIES[0] || 'Segurança e estabilidade pública',
+          trend: 'Estável',
+          timeHorizon: 'Curto prazo',
+          impactPotential: 'Moderado',
+          description: '',
+          strategicRisks: 1,
+          changesFromPreviousPeriod: '',
+          worseningFactors: '',
+          mitigationFactors: '',
+          affectedSectors: 'Segurança Pública',
+          evidenceSources: 'Comando Provincial PRM',
+          verificationStatus: 'Em análise',
+          confidence: 'Alta',
+          priority: 'Normal',
+          likelyScenario: '',
+          alternativeScenario: '',
+          informationGaps: '',
+          recommendation: '',
+          requiredProduct: 'Relatório de situação estratégica',
+          status: 'Em análise',
+          validatedBy: 'Comandante UTIP',
+          nextReviewDate: today,
+          notes: '',
+        }
+      case 'criminal':
+        return {
+          code: 'MOD2-2026-' + Date.now().toString().slice(-3),
           periodicity: 'Mensal',
           referencePeriod: 'Outubro 2026',
           province: 'Cidade de Maputo',
           district: 'Área provincial agregada',
           collectionDate: today,
           responsibleUnit: 'Unidade Provincial de Inteligência Criminal',
-          category: CRIMINAL_CATEGORIES[0],
+          category: CRIMINAL_CATEGORIES[0] || 'Crimes contra a pessoa',
           subcategory: '',
-          occurrences: 0,
+          occurrences: 1,
           previousOccurrences: 0,
           variationPct: 0,
           trend: 'Estável',
@@ -261,119 +304,94 @@ export default function RecordModal({
           temporalDistribution: 'Distribuição mensal agregada',
           geographicDistribution: 'Área provincial agregada',
           communityImpact: 'Moderado',
-          damagesLosses: 'Não quantificado',
+          damagesLosses: '',
           casesForwarded: 0,
           casesResolved: 0,
           alertsIssued: 0,
           sourceReference: 'Fonte institucional autorizada',
           sourceReliability: 'Média',
-          analysisConfidence: 'Média',
+          analysisConfidence: 'Alta',
           informationGaps: '',
           analyticalPriority: 'Prioritária',
           requiredProduct: 'Relatório estatístico',
           recommendation: '',
           status: 'Em análise',
-          validatedBy: '',
-          nextReviewDate: '',
-          notes: '',
-        }
-      case 'criminal':
-        return {
-          code: `MOD2-${Date.now().toString().slice(-4)}`,
-          period: currentMonth,
-          province: 'Cidade de Maputo',
-          category: CRIMINAL_CATEGORIES[0],
-          occurrences: 1,
-          source: 'Questionário UTIP — Módulo 2',
-          updateDate: today,
-          confidence: 'Média',
-          responsible: 'Analista Criminal',
-          status: 'Em validação',
+          validatedBy: 'Chefe de Secção Criminal UTIP',
+          nextReviewDate: today,
           notes: '',
         }
       case 'operational':
         return {
-          code: `UTIP-OP-${Date.now().toString().slice(-4)}`,
+          code: 'MOD3-2026-' + Date.now().toString().slice(-3),
           referencePeriod: 'Outubro 2026',
           province: 'Cidade de Maputo',
           district: 'Área provincial agregada',
           reportingUnit: 'Unidade Provincial de Inteligência Operacional',
           registrationDate: today,
-
           category: OPERATIONAL_CATEGORIES[0] || 'Planeamento e coordenação',
           activityType: 'Actividade agregada de patrulhamento e prevenção',
-          incidenceArea: 'Mista',
-          plannedActivities: 20,
-          realizedActivities: 18,
-          executionRate: 90,
-
-          occurrences: 12,
-          previousOccurrences: 10,
-          variationPct: 20,
+          incidenceArea: 'Urbana',
+          plannedActivities: 10,
+          realizedActivities: 10,
+          executionRate: 100,
+          occurrences: 0,
+          previousOccurrences: 0,
+          variationPct: 0,
           trend: 'Estável',
           verificationStatus: 'Verificado',
-
-          interinstitutionalCoordination: 'Adequada',
+          interinstitutionalCoordination: 'Articulação regular com a liderança comunitária local',
           availableResources: 'Adequados',
-          constraints: 'Sem constrangimento reportado',
-
+          constraints: '',
           serviceCommunityImpact: 'Moderado',
           priorityLevel: 'Média',
-          relevantAlertsSummary: 'Sem incidentes críticos registados no período.',
-          institutionalResponse: 'Reforço operacional e coordenação contínua.',
+          relevantAlertsSummary: '',
+          institutionalResponse: '',
           responseStatus: 'Em curso',
-
-          authorizedSource: 'Relatório Operacional Integrado',
+          authorizedSource: 'Comando Provincial PRM',
           analyticalConfidence: 'Alta',
-          informationGaps: 'Nenhuma lacuna crítica identificada.',
-          requiredProduct: 'Relatório de situação',
-          recommendation: 'Manter o dispositivo e monitorar pontos críticos.',
+          informationGaps: '',
+          requiredProduct: 'Relatório de desempenho',
+          recommendation: '',
           status: 'Validado',
-          validatedBy: 'Comandante de Operações',
+          validatedBy: 'Comandante de Operações UTIP',
           nextReviewDate: today,
           notes: '',
         }
       case 'digital':
         return {
-          code: `UTIP-DIG-${Date.now().toString().slice(-4)}`,
+          code: 'MOD4-2026-' + Date.now().toString().slice(-3),
           referencePeriod: 'Outubro 2026',
           province: 'Cidade de Maputo',
           reportingUnit: 'Divisão de Cibersegurança e Tecnologia PRM',
           registrationDate: today,
-
           digitalDomain: DIGITAL_DOMAINS[0] || 'Sistemas de informação',
           recordCategory: DIGITAL_RECORD_CATEGORIES[0] || 'Incidente',
           systemType: 'Sistema Integrado de Gestão Policial (SIGP)',
           systemState: 'Operacional',
-          serviceAvailability: 99.2,
-
-          incidents: 2,
-          previousIncidents: 3,
-          variationPct: -33.3,
+          serviceAvailability: 99.5,
+          incidents: 0,
+          previousIncidents: 0,
+          variationPct: 0,
           serviceImpact: 'Baixo',
           verificationStatus: 'Verificado',
           riskCategory: 'Baixo',
-          priority: 'Baixa',
-
-          responseMeasure: 'Actualização/patch autorizado',
+          priority: 'Média',
+          responseMeasure: 'Monitorização contínua de segurança',
           responseStatus: 'Concluída',
           technicalSupportNeed: 'Não',
-
-          dataType: 'Dados administrativos',
-          personalDataExists: 'Sim',
-          privacyAssessment: 'Concluída',
-
-          aiUse: 'Sim',
-          aiPurpose: 'Automação administrativa',
-          humanSupervision: 'Obrigatória e documentada',
-          assessmentResult: 'Processo automatizado validado e em conformidade institucional',
+          dataType: 'Dados agregados',
+          personalDataExists: 'Não',
+          privacyAssessment: 'Não necessária',
+          aiUse: 'Não',
+          aiPurpose: 'Não aplicável',
+          humanSupervision: 'Não aplicável',
+          assessmentResult: '',
           biasRisk: 'Não identificado',
-
           dataQuality: 'Boa',
-          informationGaps: 'Nenhuma lacuna crítica reportada',
-          authorizedSource: 'Relatório Técnico de Infraestrutura e Cibersegurança',
+          informationGaps: '',
+          authorizedSource: 'Divisão de Cibersegurança PRM',
           analyticalConfidence: 'Alta',
-          recommendation: 'Manter revisão periódica e minimização de dados',
+          recommendation: '',
           status: 'Validado',
           validatedBy: 'Chefe de Divisão de Tecnologia e IA',
           nextReviewDate: today,
@@ -395,12 +413,18 @@ export default function RecordModal({
   })
 
   useEffect(() => {
-    reset(getDefaultValues())
-  }, [initialData, module])
+    if (isOpen) {
+      reset(getDefaultValues())
+    }
+  }, [isOpen, initialData, module])
 
-  const onSubmit = (data) => {
-    onSave(data)
-    onClose()
+  const onSubmit = async (data) => {
+    try {
+      await onSave(data)
+      onClose()
+    } catch (err) {
+      console.error('Erro ao submeter formulário:', err)
+    }
   }
 
   const modInfo = MODULES.find((m) => m.id === module) || MODULES[0]

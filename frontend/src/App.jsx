@@ -34,7 +34,7 @@ function AppContent() {
     isAutonomous,
     save,
     remove,
-    resetDemo,
+    loadAll,
     clearAll,
   } = useData()
 
@@ -72,10 +72,11 @@ function AppContent() {
 
   const handleUpdateStatus = async (module, id, newStatus) => {
     let currentRecord = null
-    if (module === 'strategic') currentRecord = strategic.find((r) => r.id === id)
-    else if (module === 'criminal') currentRecord = criminal.find((r) => r.id === id)
-    else if (module === 'operational') currentRecord = operational.find((r) => r.id === id)
-    else if (module === 'digital') currentRecord = digital.find((r) => r.id === id)
+    const matchId = (r) => r.id === id || r._id === id
+    if (module === 'strategic') currentRecord = strategic.find(matchId)
+    else if (module === 'criminal') currentRecord = criminal.find(matchId)
+    else if (module === 'operational') currentRecord = operational.find(matchId)
+    else if (module === 'digital') currentRecord = digital.find(matchId)
 
     if (currentRecord) {
       await save(module, { ...currentRecord, status: newStatus })
@@ -230,7 +231,7 @@ function AppContent() {
             {currentPage === 'users' && <UsersView />}
 
             {(currentPage === 'governance' || currentPage === 'settings') && (
-              <GovernanceView onResetDemo={resetDemo} onClearAll={clearAll} />
+              <GovernanceView onResetDemo={loadAll} onClearAll={clearAll} />
             )}
           </main>
 

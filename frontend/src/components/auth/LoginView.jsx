@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react'
+import React, { useState } from 'react'
 import {
   Shield,
   Lock,
@@ -40,7 +40,7 @@ export default function LoginView() {
       className="w-screen h-screen min-h-screen max-w-none m-0 p-0 flex flex-col lg:grid lg:grid-cols-12 font-sans overflow-x-hidden overflow-y-auto lg:overflow-hidden bg-[#F8FAFC]"
       style={{ width: '100vw', minHeight: '100vh' }}
     >
-      {/* â”€â”€ LEFT COLUMN: INSTITUTIONAL BRANDING (5 COLS) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── LEFT COLUMN: INSTITUTIONAL BRANDING (5 COLS) ────────────────────────── */}
       <div className="w-full lg:col-span-5 h-full min-h-[380px] lg:min-h-screen bg-gradient-to-br from-[#163A5F] via-[#102A43] to-[#0A1929] p-8 md:p-12 lg:p-14 xl:p-16 text-white flex flex-col justify-between relative overflow-hidden z-10">
         {/* Subtle Decorative Background Cartographic Nodes */}
         <div className="absolute inset-0 pointer-events-none opacity-15">
@@ -57,17 +57,21 @@ export default function LoginView() {
         </div>
 
         <div className="relative z-10">
-          {/* National Badge Header */}
+          {/* National Badge Header com Emblema Oficial de Moçambique */}
           <div className="flex items-center gap-3.5 pb-6 border-b border-white/10">
-            <div className="w-14 h-14 rounded-2xl bg-[#245B8F] border-2 border-[#C6A45C] flex items-center justify-center shadow-xl shrink-0">
-              <Shield size={30} className="text-[#C6A45C]" />
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#163A5F] to-[#0b1c30] border-2 border-[#C6A45C] flex items-center justify-center shadow-xl shrink-0 overflow-hidden p-1">
+              <img
+                src="/emblema-mocambique.png"
+                alt="Emblema da República de Moçambique"
+                className="w-full h-full object-contain drop-shadow"
+              />
             </div>
             <div>
               <div className="text-xs text-[#C6A45C] font-black tracking-widest uppercase">
-                REPÃšBLICA DE MOÃ‡AMBIQUE
+                REPÚBLICA DE MOÇAMBIQUE
               </div>
               <div className="text-sm font-bold text-slate-200 mt-0.5">
-                POLÃCIA DA REPÃšBLICA DE MOÃ‡AMBIQUE
+                POLÍCIA DA REPÚBLICA DE MOÇAMBIQUE
               </div>
             </div>
           </div>
@@ -76,16 +80,16 @@ export default function LoginView() {
           <div className="mt-10 lg:mt-14 space-y-4">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C6A45C]/15 border border-[#C6A45C]/40 text-[#C6A45C] text-xs font-bold tracking-wider uppercase">
               <Sparkles size={14} />
-              Ambiente de DemonstraÃ§Ã£o
+              Portal Oficial de Inteligência
             </div>
             <h1 className="text-2xl md:text-3xl lg:text-4xl font-black tracking-tight text-white leading-tight">
-              SISTEMA INTEGRADO DE INTELIGÃŠNCIA POLICIAL
+              SISTEMA INTEGRADO DE INTELIGÊNCIA POLICIAL
             </h1>
             <div className="text-base md:text-lg font-black text-[#C6A45C] tracking-wide">
-              UTIP Â· UNIDADE TÃ‰CNICA
+              UTIP · UNIDADE TÉCNICA
             </div>
             <p className="text-sm text-slate-300 leading-relaxed pt-2 max-w-lg">
-              Plataforma de gestÃ£o analÃ­tica, cartografia territorial, acompanhamento de incidentes e produÃ§Ã£o de conhecimento estratÃ©gico para apoio Ã  decisÃ£o.
+              Plataforma de gestão analítica, cartografia territorial, acompanhamento de incidentes e produção de conhecimento estratégico para apoio à decisão.
             </p>
           </div>
         </div>
@@ -94,22 +98,22 @@ export default function LoginView() {
         <div className="relative z-10 pt-8 border-t border-white/10 text-xs text-slate-400 space-y-2 mt-8 lg:mt-0">
           <div className="flex items-center gap-2 text-slate-200 font-semibold text-sm">
             <Globe2 size={18} className="text-[#C6A45C]" />
-            <span>MoÃ§ambique Mais Seguro</span>
+            <span>Moçambique Mais Seguro</span>
           </div>
           <div className="text-xs text-slate-400">
-            Servir â€¢ Proteger â€¢ Unir Â· InformaÃ§Ã£o para uma seguranÃ§a mais eficaz
+            Servir • Proteger • Unir · Informação para uma segurança mais eficaz
           </div>
         </div>
       </div>
 
-      {/* â”€â”€ RIGHT COLUMN: AUTHENTICATION FORM (7 COLS â€” FULL HEIGHT) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── RIGHT COLUMN: AUTHENTICATION FORM (7 COLS — FULL HEIGHT) ────────────── */}
       <div className="w-full lg:col-span-7 h-full min-h-[500px] lg:min-h-screen bg-[#F8FAFC] p-6 sm:p-10 md:p-12 lg:p-14 xl:p-16 flex flex-col justify-between overflow-y-auto">
         <div className="w-full max-w-md mx-auto my-auto py-6">
           <div className="flex items-center justify-between pb-4 border-b border-slate-200 mb-6">
             <div>
-              <h2 className="text-2xl font-black text-[#163A5F]">AutenticaÃ§Ã£o Institucional</h2>
+              <h2 className="text-2xl font-black text-[#163A5F]">Autenticação Institucional</h2>
               <p className="text-sm text-slate-500 mt-1">
-                Introduza as suas credenciais para aceder Ã  plataforma
+                Introduza as suas credenciais para aceder à plataforma
               </p>
             </div>
             <span className="w-3.5 h-3.5 rounded-full bg-emerald-500 ring-4 ring-emerald-100 shrink-0" title="Sistema Online"></span>
@@ -159,7 +163,7 @@ export default function LoginView() {
                     setPassword(e.target.value)
                     if (authError) setAuthError(null)
                   }}
-                  placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+                  placeholder="••••••••••••"
                   className="w-full pl-11 pr-11 py-3 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#245B8F]/30 focus:border-[#245B8F] shadow-xs transition"
                   autoComplete="current-password"
                   required
@@ -188,7 +192,7 @@ export default function LoginView() {
                   </>
                 ) : (
                   <>
-                    <span>Iniciar SessÃ£o</span>
+                    <span>Iniciar Sessão</span>
                     <ArrowRight size={17} />
                   </>
                 )}
@@ -196,11 +200,11 @@ export default function LoginView() {
             </div>
           </form>
 
-          {/* Quick Demo Credentials Panel */}
+          {/* Quick Access Credentials Panel */}
           <div className="mt-8 p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
             <div className="flex items-center gap-2 font-bold text-[#163A5F] uppercase text-xs mb-3">
               <KeyRound size={16} className="text-[#C6A45C]" />
-              <span>Credenciais de Teste Demonstrativo:</span>
+              <span>Acesso Rápido Institucional:</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {demoUsers.map((du) => (
@@ -212,7 +216,7 @@ export default function LoginView() {
                 >
                   <div className="font-bold text-slate-800 text-xs flex items-center justify-between">
                     <span>{du.roleTitle}</span>
-                    <span className="text-xs text-blue-600 group-hover:underline">Usar â†’</span>
+                    <span className="text-xs text-blue-600 group-hover:underline">Usar →</span>
                   </div>
                   <div className="text-xs font-mono text-slate-500 mt-1">
                     {du.username}
@@ -225,10 +229,9 @@ export default function LoginView() {
 
         {/* Footer note */}
         <div className="pt-6 border-t border-slate-200 text-xs text-slate-400 text-center leading-normal max-w-md mx-auto w-full">
-          Aviso: Este Ã© um ambiente de demonstraÃ§Ã£o local. NÃ£o introduza credenciais governamentais reais nem palavras-passe institucionais confidenciais.
+          UTIP — Unidade Técnica de Inteligência Policial · República de Moçambique.
         </div>
       </div>
     </div>
   )
 }
-

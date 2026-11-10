@@ -113,7 +113,7 @@ export default function GovernanceView({ onResetDemo, onClearAll }) {
               }}
               className="w-full py-2 bg-[#245B8F] hover:bg-[#1a446c] text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 shadow transition"
             >
-              <RefreshCw size={14} /> Repor Dados Iniciais
+              <RefreshCw size={14} /> Sincronizar com a Nuvem
             </button>
           </div>
 

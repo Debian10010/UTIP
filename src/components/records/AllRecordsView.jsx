@@ -262,7 +262,7 @@ export default function AllRecordsView({
                 </tr>
               ) : (
                 filtered.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50 transition">
+                  <tr key={item.id || item._id} className="hover:bg-slate-50 transition">
                     <td className="px-3.5 py-2.5 font-mono font-bold text-slate-800">
                       {item.code}
                     </td>
@@ -283,7 +283,7 @@ export default function AllRecordsView({
                     <td className="px-3.5 py-2.5">
                       <select
                         value={item.status}
-                        onChange={(e) => onUpdateStatus(item.moduleId, item.id, e.target.value)}
+                        onChange={(e) => onUpdateStatus(item.moduleId, item.id || item._id, e.target.value)}
                         className="text-[11px] font-medium bg-transparent border-0 rounded cursor-pointer hover:bg-slate-100 p-0.5"
                       >
                         {VALIDATION_STATES.map((s) => (
@@ -302,7 +302,7 @@ export default function AllRecordsView({
                       <button
                         onClick={() => {
                           if (confirm(`Eliminar o registo ${item.code}?`)) {
-                            onDeleteRecord(item.moduleId, item.id)
+                            onDeleteRecord(item.moduleId, item.id || item._id)
                           }
                         }}
                         className="p-1 rounded text-slate-400 hover:text-red-600 hover:bg-slate-100"
