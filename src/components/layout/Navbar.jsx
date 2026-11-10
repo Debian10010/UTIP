@@ -1,9 +1,6 @@
-import { useTheme } from '../../hooks/useTheme'
 import React, { useState, useEffect } from 'react'
 import {
   Bell,
-  Sun,
-  Moon,
   Search,
   LayoutDashboard,
   MapPinned,
@@ -33,7 +30,6 @@ export default function Navbar({
   activePageTitle,
 }) {
   const { user, logout } = useAuth()
-  const { theme, isDark, isLight, setTheme, toggleTheme } = useTheme()
   const [timeStr, setTimeStr] = useState('')
   const [showNotifications, setShowNotifications] = useState(false)
   const [showUserMenu, setShowUserMenu] = useState(false)
@@ -133,7 +129,7 @@ export default function Navbar({
           </div>
         </div>
 
-        {/* Right: Search, Notifications, User Chip, Clock */}
+        {/* Right: Search, User Chip, Clock */}
         <div className="flex items-center gap-3">
           {/* Search box */}
           <div className="hidden md:flex items-center relative w-48 lg:w-56">
@@ -145,36 +141,6 @@ export default function Navbar({
               placeholder="Pesquisar no sistema..."
               className="w-full pl-9 pr-3 py-2 bg-[#08182a] border border-[#1f436d] rounded-full text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-[#C6A45C]"
             />
-          </div>
-
-          {/* Selector de Modo de Exibição: Claro / Escuro */}
-          <div className="flex items-center p-0.5 rounded-xl border border-white/15 bg-black/25 text-xs font-semibold select-none shadow-inner">
-            <button
-              type="button"
-              onClick={() => setTheme('light')}
-              title="Mudar para Modo Claro"
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                isLight
-                  ? 'bg-amber-400 text-slate-900 shadow-sm font-bold'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <Sun size={13} className={isLight ? 'text-slate-900' : 'text-amber-400'} />
-              <span className="text-[11px]">Claro</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTheme('dark')}
-              title="Mudar para Modo Escuro"
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                isDark
-                  ? 'bg-[#1890FF] text-white shadow-sm font-bold'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <Moon size={13} className={isDark ? 'text-white' : 'text-blue-400'} />
-              <span className="text-[11px]">Escuro</span>
-            </button>
           </div>
 
           {/* User Profile Chip */}
@@ -194,11 +160,11 @@ export default function Navbar({
 
             {/* User Dropdown */}
             {showUserMenu && (
-              <div className="absolute right-0 mt-2 w-56 bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 p-2 z-50 text-xs">
-                <div className="p-2 border-b border-slate-100 mb-1">
-                  <div className="font-bold text-slate-800">{user?.name}</div>
-                  <div className="text-[10px] text-slate-500">{user?.unit}</div>
-                  <div className="text-[10px] font-mono text-[#245B8F] mt-0.5">{user?.username}</div>
+              <div className="absolute right-0 mt-2 w-56 bg-[#0f1c2e] text-slate-100 rounded-2xl shadow-2xl border border-[#1e3654] p-2 z-50 text-xs">
+                <div className="p-2 border-b border-[#1e3654] mb-1">
+                  <div className="font-bold text-white">{user?.name}</div>
+                  <div className="text-[10px] text-slate-400">{user?.unit}</div>
+                  <div className="text-[10px] font-mono text-[#38bdf8] mt-0.5">{user?.username}</div>
                 </div>
 
                 <button
@@ -206,7 +172,7 @@ export default function Navbar({
                     onNavigate('governance')
                     setShowUserMenu(false)
                   }}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-50 font-medium cursor-pointer"
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-slate-300 hover:bg-[#162a45] hover:text-white font-medium cursor-pointer"
                 >
                   <Settings size={14} className="text-slate-400" />
                   <span>Configurações & Governação</span>
@@ -217,7 +183,7 @@ export default function Navbar({
                     setShowUserMenu(false)
                     logout()
                   }}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-red-600 hover:bg-red-50 font-bold cursor-pointer"
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-red-400 hover:bg-red-950/40 hover:text-red-300 font-bold cursor-pointer"
                 >
                   <LogOut size={14} />
                   <span>Terminar Sessão</span>
