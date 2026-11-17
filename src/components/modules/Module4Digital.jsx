@@ -40,6 +40,7 @@ import {
   Globe,
   Printer,
   PlusCircle,
+  FileBarChart,
 } from 'lucide-react'
 import {
   BarChart,
@@ -79,10 +80,11 @@ import {
   DIGITAL_RECORD_STATES,
   DIGITAL_INTELLIGENCE_PRODUCTS,
 } from '../../constants'
-import { exportDigitalPDF, exportXLSX, exportCSV } from '../../services/exportService'
+import { exportDigitalPDF, exportXLSX, exportCSV, exportModule4FullExcel } from '../../services/exportService'
 import { API_BASE_URL, getAuthToken } from '../../services/apiClient'
 import { calculateProvincialSecurityStats } from '../../services/securityAnalytics'
 import SIIPNationalReportView from '../reports/SIIPNationalReportView'
+import Module4InfographicReport from '../reports/Module4InfographicReport'
 
 // ─── Paleta de Cores Institucional ───────────────────────────────────────────
 const COLORS = {
@@ -107,12 +109,13 @@ const COLORS = {
 
 // ─── Tabs ─────────────────────────────────────────────────────────────────────
 const TABS = [
-  { id: 'dashboard',  label: 'Dashboard',          icon: BarChart2 },
-  { id: 'integrado',  label: 'Análise Integrada',  icon: Globe },
-  { id: 'relatorios', label: 'Relatórios IA',       icon: Sparkles },
-  { id: 'recolha',    label: 'Recolha Digital',     icon: Layers },
-  { id: 'instrucoes', label: 'Instruções',          icon: HelpCircle },
-  { id: 'config',     label: 'Configurações',       icon: Settings },
+  { id: 'dashboard',   label: 'Dashboard',          icon: BarChart2 },
+  { id: 'infografico', label: 'Infográfico M4',     icon: FileBarChart },
+  { id: 'integrado',   label: 'Análise Integrada',  icon: Globe },
+  { id: 'relatorios',  label: 'Relatórios IA',      icon: Sparkles },
+  { id: 'recolha',     label: 'Recolha Digital',    icon: Layers },
+  { id: 'instrucoes',  label: 'Instruções',         icon: HelpCircle },
+  { id: 'config',      label: 'Configurações',      icon: Settings },
 ]
 
 // ─── Helpers — funções puras (fora do componente) ─────────────────────────────
@@ -551,6 +554,14 @@ export default function Module4Digital({
             </div>
           </div>
           <button
+            onClick={() => exportModule4FullExcel(filtered, allData, generatedReport, `UTIP_Modulo4_Relatorio_${filterPeriod.replace(/\s+/g, '_')}.xlsx`)}
+            className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3.5 py-2.5 rounded-xl shadow-lg transition-all text-sm cursor-pointer"
+            title="Baixar todos os registos e indicadores do Módulo 4 em ficheiro oficial Excel (.xlsx)"
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            <span className="hidden sm:inline">Baixar em Excel (.xlsx)</span>
+          </button>
+          <button
             onClick={() => onOpenModal && onOpenModal('digital')}
             className="flex items-center gap-2 bg-[#1E60AA] hover:bg-[#0A2E5C] text-white font-semibold px-4 py-2.5 rounded-xl shadow-lg transition-all text-sm"
           >
@@ -905,12 +916,12 @@ export default function Module4Digital({
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     {[
+                      { label: 'Infográfico M4', icon: FileBarChart, color: 'text-purple-400', action: () => setTab('infografico') },
                       { label: 'Relatórios IA', icon: FileText, color: 'text-[#1E60AA]', action: () => setTab('relatorios') },
                       { label: 'Painel KPIs', icon: BarChart2, color: 'text-emerald-400', action: () => setTab('dashboard') },
-                      { label: 'Análise Integrada', icon: Globe, color: 'text-purple-400', action: () => setTab('integrado') },
-                      { label: 'Exportar PDF', icon: Activity, color: 'text-blue-400', action: () => exportDigitalPDF(filtered, filterPeriod) },
-                      { label: 'Recolha', icon: AlertTriangle, color: 'text-orange-400', action: () => setTab('recolha') },
-                      { label: 'Exportar Excel', icon: CheckCircle2, color: 'text-emerald-400', action: () => exportXLSX(filtered, 'Recolha_Digital_Mocambique') },
+                      { label: 'Análise Integrada', icon: Globe, color: 'text-blue-400', action: () => setTab('integrado') },
+                      { label: 'Exportar PDF', icon: Activity, color: 'text-red-400', action: () => exportDigitalPDF(filtered, filterPeriod) },
+                      { label: 'Exportar Excel', icon: CheckCircle2, color: 'text-emerald-400', action: () => exportModule4FullExcel(filtered, allData, generatedReport, `UTIP_Modulo4_Recolha_Digital_${filterPeriod.replace(/\s+/g, '_')}.xlsx`) },
                     ].map(btn => (
                       <button
                         key={btn.label}
@@ -927,6 +938,13 @@ export default function Module4Digital({
             </>
           )}
         </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════════════════
+          ABA INFOGRÁFICO M4 — RELATÓRIO INFOGRÁFICO VISUAL
+         ══════════════════════════════════════════════════════════════════════ */}
+      {tab === 'infografico' && (
+        <Module4InfographicReport records={filtered} allData={allData} />
       )}
 
       {/* ══════════════════════════════════════════════════════════════════════
@@ -1229,8 +1247,8 @@ export default function Module4Digital({
                           <button onClick={() => exportDigitalPDF(filtered, filterPeriod)} className="flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
                             <Download className="w-3.5 h-3.5" /> PDF
                           </button>
-                          <button onClick={() => exportXLSX(filtered, `REL_${generatedReport.reportCode}`)} className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
-                            <FileSpreadsheet className="w-3.5 h-3.5" /> Excel
+                          <button onClick={() => exportModule4FullExcel(filtered, allData, generatedReport, `UTIP_Modulo4_Relatorio_${generatedReport.reportCode}.xlsx`)} className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer">
+                            <FileSpreadsheet className="w-3.5 h-3.5" /> Excel (.xlsx)
                           </button>
                           <button onClick={() => window.print()} className="flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
                             <Printer className="w-3.5 h-3.5" /> Imprimir

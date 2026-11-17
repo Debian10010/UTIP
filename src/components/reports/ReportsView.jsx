@@ -63,6 +63,7 @@ import SIIPNationalReportView from './SIIPNationalReportView'
 import Module1InfographicReport from './Module1InfographicReport'
 import Module2InfographicReport from './Module2InfographicReport'
 import Module3InfographicReport from './Module3InfographicReport'
+import Module4InfographicReport from './Module4InfographicReport'
 
 export default function ReportsView({ allData }) {
   const { isDark } = useTheme()
@@ -436,6 +437,16 @@ export default function ReportsView({ allData }) {
             }`}
           >
             <ShieldCheck size={13} /> Infográfico M3
+          </button>
+          <button
+            onClick={() => setActiveTab('infographic_m4')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition cursor-pointer ${
+              activeTab === 'infographic_m4'
+                ? 'bg-[#a855f7] text-white ring-2 ring-purple-400'
+                : 'bg-white/10 hover:bg-white/20 text-white'
+            }`}
+          >
+            <BrainCircuit size={13} /> Infográfico M4
           </button>
         </div>
       </div>
@@ -1175,6 +1186,11 @@ export default function ReportsView({ allData }) {
       {/* ── ABA 7: INFOGRÁFICO MÓDULO 3 — INTELIGÊNCIA OPERACIONAL ── */}
       {activeTab === 'infographic_m3' && (
         <Module3InfographicReport records={operational} />
+      )}
+
+      {/* ── ABA 8: INFOGRÁFICO MÓDULO 4 — INTELIGÊNCIA DIGITAL, DADOS E IA ── */}
+      {activeTab === 'infographic_m4' && (
+        <Module4InfographicReport records={digital} allData={allData} />
       )}
     </div>
   )

@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react'
-import { Globe2, TrendingUp, AlertTriangle, CheckCircle2, MapPin, FileText, Download, Printer } from 'lucide-react'
+import { Globe2, TrendingUp, AlertTriangle, CheckCircle2, MapPin, FileText, Download, Printer, FileSpreadsheet } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
 import { useTheme } from '../../hooks/useTheme'
+import { exportXLSX } from '../../services/exportService'
 
 const COLORS = ['#1E60AA', '#D01B28', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4', '#f97316']
 
@@ -70,6 +71,12 @@ export default function Module1InfographicReport({ records = [] }) {
           </div>
         </div>
         <div className="flex gap-2">
+          <button
+            onClick={() => exportXLSX(records, `UTIP_Modulo1_Relatorio_Estrategico_${new Date().toISOString().slice(0, 10)}.xlsx`, 'Inteligência Estratégica')}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow transition-all cursor-pointer"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" /> Excel (.xlsx)
+          </button>
           <button onClick={() => window.print()} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
             <Printer className="w-3.5 h-3.5" /> Imprimir
           </button>

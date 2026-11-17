@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react'
-import { ShieldAlert, TrendingUp, TrendingDown, AlertTriangle, BarChart3, Printer } from 'lucide-react'
+import { ShieldAlert, TrendingUp, TrendingDown, AlertTriangle, BarChart3, Printer, FileSpreadsheet } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import { useTheme } from '../../hooks/useTheme'
+import { exportXLSX } from '../../services/exportService'
 
 export default function Module2InfographicReport({ records = [] }) {
   const { isDark } = useTheme()
@@ -70,9 +71,17 @@ export default function Module2InfographicReport({ records = [] }) {
             <p className={`text-sm ${sub}`}>Inteligência Criminal · {stats.totalOcc.toLocaleString('pt-MZ')} ocorrências · {stats.provinces.length} províncias</p>
           </div>
         </div>
-        <button onClick={() => window.print()} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800">
-          <Printer className="w-3.5 h-3.5" /> Imprimir
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={() => exportXLSX(records, `UTIP_Modulo2_Relatorio_Criminal_${new Date().toISOString().slice(0, 10)}.xlsx`, 'Inteligência Criminal')}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow transition-all cursor-pointer"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" /> Excel (.xlsx)
+          </button>
+          <button onClick={() => window.print()} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <Printer className="w-3.5 h-3.5" /> Imprimir
+          </button>
+        </div>
       </div>
 
       {/* KPIs */}
