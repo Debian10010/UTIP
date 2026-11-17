@@ -30,8 +30,16 @@ export default function Sidebar({
 
   const navItems = [
     {
+      id: 'ministerio',
+      label: 'Ministério do Interior',
+      sub: 'Painel Executivo Ministerial',
+      icon: Shield,
+      color: '#C6A45C',
+      badge: 'MINT',
+    },
+    {
       id: 'national',
-      label: 'Painel Nacional',
+      label: 'Painel Geral UTIP',
       icon: LayoutDashboard,
       color: '#38bdf8',
     },

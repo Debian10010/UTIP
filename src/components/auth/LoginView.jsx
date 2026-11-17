@@ -322,37 +322,34 @@ export default function LoginView() {
               <div className="h-[1px] bg-slate-700/60 flex-1"></div>
             </div>
 
-            {/* Cartões de Acesso Rápido em Grelha Uniforme */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {demoUsers.slice(0, 2).map((du, index) => {
-                const Icon = index === 0 ? ShieldCheck : BarChart3
-                return (
+            {/* Cartões dos 8 Perfis Oficiais em Grelha */}
+            <div className="space-y-1.5">
+              <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                8 Perfis Autorizados da PRM (Clique para preencher):
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
+                {(demoUsers || []).map((du, index) => (
                   <button
                     key={du.username}
                     type="button"
                     onClick={() => fillCredentials(du.username, du.password)}
-                    className="p-3 rounded-2xl bg-[#091a2b] hover:bg-[#0d2238] border border-[#1b344b] hover:border-[#00A859] transition flex items-center justify-between text-left group cursor-pointer shadow-sm min-h-[58px]"
+                    className="p-2.5 rounded-xl bg-[#091a2b] hover:bg-[#0d2238] border border-[#1b344b] hover:border-[#00A859] transition flex items-center justify-between text-left group cursor-pointer shadow-sm"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-8 h-8 rounded-xl bg-[#0d243a] border border-slate-700/60 flex items-center justify-center text-slate-300 group-hover:text-[#F2D21B] shrink-0 transition">
-                        <Icon size={16} />
+                    <div className="min-w-0 pr-1">
+                      <div className="text-xs font-bold text-slate-200 truncate group-hover:text-white leading-tight">
+                        {du.roleTitle}
                       </div>
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-200 truncate group-hover:text-white leading-tight">
-                          {du.roleTitle}
-                        </div>
-                        <div className="text-[11px] font-mono text-slate-400 truncate leading-tight mt-0.5">
-                          {du.username}
-                        </div>
+                      <div className="text-[10px] font-mono text-slate-400 truncate leading-tight mt-0.5">
+                        {du.username} · {du.province}
                       </div>
                     </div>
                     <ChevronRight
-                      size={14}
+                      size={13}
                       className="text-slate-500 group-hover:text-[#F2D21B] shrink-0 transition"
                     />
                   </button>
-                )
-              })}
+                ))}
+              </div>
             </div>
           </div>
         </div>

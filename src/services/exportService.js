@@ -407,6 +407,79 @@ export function exportAIPoliceReportPDF(aiAnalysis) {
   doc.save(`UTIP_Relatorio_Inteligencia_IA_${periodSlug('Decisao_Policial')}.pdf`)
 }
 
+// ── WORD (.doc / HTML compatible) ───────────────────────────────────────────
+export function exportWordDocument(reportData, filename = 'UTIP_Relatorio_Oficial.doc') {
+  const {
+    title = 'RELATÓRIO OFICIAL DE INTELIGÊNCIA POLICIAL',
+    subtitle = 'MINISTÉRIO DO INTERIOR · REPÚBLICA DE MOÇAMBIQUE',
+    period = 'Setembro 2026',
+    executiveSummary = '',
+    kpis = [],
+    conclusions = [],
+    recommendations = [],
+    dataLimitations = '',
+    filtersApplied = {},
+  } = reportData
+
+  const html = `
+    <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+    <head><meta charset='utf-8'><title>${title}</title>
+    <style>
+      body { font-family: 'Calibri', 'Arial', sans-serif; margin: 40px; color: #1e293b; }
+      .header { background-color: #163A5F; color: #ffffff; padding: 20px; border-bottom: 4px solid #C6A45C; }
+      .title { font-size: 20pt; font-weight: bold; margin: 0; }
+      .subtitle { font-size: 11pt; color: #C6A45C; font-weight: bold; margin-top: 5px; }
+      .meta { font-size: 9pt; color: #94a3b8; margin-top: 10px; }
+      h2 { color: #163A5F; border-bottom: 2px solid #245B8F; padding-bottom: 4px; font-size: 14pt; margin-top: 25px; }
+      p { font-size: 11pt; line-height: 1.6; }
+      .kpi-table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+      .kpi-table td { border: 1px solid #cbd5e1; padding: 10px; text-align: center; background-color: #f8fafc; }
+      .kpi-val { font-size: 18pt; font-weight: bold; color: #163A5F; }
+      .kpi-lbl { font-size: 9pt; color: #64748b; font-weight: bold; text-transform: uppercase; }
+      ul { font-size: 11pt; line-height: 1.6; }
+      .box { background-color: #f1f5f9; border-left: 4px solid #C6A45C; padding: 12px; margin: 15px 0; font-size: 10pt; }
+      .footer { margin-top: 40px; border-top: 1px solid #cbd5e1; padding-top: 10px; font-size: 9pt; color: #64748b; text-align: center; }
+    </style></head>
+    <body>
+      <div class='header'>
+        <div class='title'>UTIP — ${title}</div>
+        <div class='subtitle'>${subtitle}</div>
+        <div class='meta'>Emitido em: ${new Date().toLocaleDateString('pt-PT')} | Período Analisado: ${period} | Classificação: RESERVADO / OFICIAL</div>
+      </div>
+
+      <h2>1. Sumário Executivo Fundamentado</h2>
+      <p>${executiveSummary || 'Síntese executiva dos dados analisados pela Unidade Técnica de Inteligência Policial.'}</p>
+
+      ${kpis.length > 0 ? `
+      <h2>2. Principais Indicadores Consolidados</h2>
+      <table class='kpi-table'><tr>
+        ${kpis.map((k) => `<td><div class='kpi-val'>${k.value}</div><div class='kpi-lbl'>${k.label}</div></td>`).join('')}
+      </tr></table>` : ''}
+
+      <h2>3. Conclusões Analíticas Principais</h2>
+      <ul>
+        ${conclusions.map((c) => `<li>${c}</li>`).join('')}
+      </ul>
+
+      <h2>4. Directrizes e Recomendações Prioritárias</h2>
+      <ul>
+        ${recommendations.map((r) => `<li><b>${r}</b></li>`).join('')}
+      </ul>
+
+      <h2>5. Nota Metodológica e Governação de Dados</h2>
+      <div class='box'>
+        <b>Princípio Fundamental:</b> ${dataLimitations || 'A ausência de dados não deve ser representada como ausência de risco. Os indicadores são derivados de fontes autorizadas da PRM com supervisão humana documentada.'}
+      </div>
+
+      <div class='footer'>
+        Polícia da República de Moçambique · Direcção de Inteligência Policial · UTIP
+      </div>
+    </body></html>
+  `
+  const blob = new Blob(['\ufeff' + html], { type: 'application/msword;charset=utf-8' })
+  triggerDownload(blob, filename)
+}
+
 function pdfFooter(doc) {
   const pageCount = doc.internal.getNumberOfPages()
   for (let i = 1; i <= pageCount; i++) {

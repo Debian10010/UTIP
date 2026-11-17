@@ -16,6 +16,12 @@ import {
   persistModuleRecord,
   removeModuleRecord,
 } from '../services/apiClient'
+import {
+  demoStrategic,
+  demoCriminal,
+  demoOperational,
+  demoDigital,
+} from '../services/demoData'
 
 const DataContext = createContext(null)
 

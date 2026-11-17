@@ -6,6 +6,7 @@ import LoginView from './components/auth/LoginView'
 import Navbar from './components/layout/Navbar'
 import Sidebar from './components/layout/Sidebar'
 import NationalDashboard from './components/dashboard/NationalDashboard'
+import MinistryDashboard from './components/dashboard/MinistryDashboard'
 import Module1Strategic from './components/modules/Module1Strategic'
 import Module2Criminal from './components/modules/Module2Criminal'
 import Module3Operational from './components/modules/Module3Operational'
@@ -39,7 +40,7 @@ function AppContent() {
     clearAll,
   } = useData()
 
-  const [currentPage, setCurrentPage] = useState('national')
+  const [currentPage, setCurrentPage] = useState('ministerio')
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [globalSearch, setGlobalSearch] = useState('')
   const [isAIOpen, setIsAIOpen] = useState(false)
@@ -89,7 +90,8 @@ function AppContent() {
 
   // Título da página activa
   const pageTitles = {
-    national: 'Dashboard Nacional',
+    ministerio: 'Gabinete de Apoio à Decisão — Ministério do Interior',
+    national: 'Dashboard Nacional Geral',
     strategic: 'Módulo 1 — Inteligência Estratégica',
     criminal: 'Módulo 2 — Inteligência Criminal',
     operational: 'Módulo 3 — Inteligência Operacional e Territorial',
@@ -165,6 +167,15 @@ function AppContent() {
 
           {/* Page Body */}
           <main className="flex-1 p-3 md:p-6 max-w-7xl w-full mx-auto space-y-4">
+            {currentPage === 'ministerio' && (
+              <MinistryDashboard
+                data={allData}
+                onNavigate={setCurrentPage}
+                onOpenRecordModal={openRecordModal}
+                onOpenAI={() => setIsAIOpen(true)}
+              />
+            )}
+
             {currentPage === 'national' && (
               <NationalDashboard
                 data={allData}

@@ -19,12 +19,14 @@ import { fetchUsers, createUser, deleteUser } from '../../services/apiClient'
 import { PROVINCES } from '../../constants'
 
 const ROLES_LIST = [
-  { value: 'admin', label: 'Administrador de Sistema', level: 'Nível 1 – Acesso Total' },
-  { value: 'comandante', label: 'Comandante Geral / Direcção Superior', level: 'Nível 1 – Comando Estratégico' },
-  { value: 'analista', label: 'Analista de Inteligência Policial', level: 'Nível 2 – Análise e Produção' },
-  { value: 'responsavel_provincial', label: 'Responsável Provincial de Inteligência', level: 'Nível 2 – Provincial' },
-  { value: 'operador', label: 'Operador de Registos Autorizado', level: 'Nível 3 – Inserção e Recolha' },
-  { value: 'auditor', label: 'Auditor de Conformidade e Direitos', level: 'Nível 2 – Inspecção e Auditoria' },
+  { value: 'admin_nacional', label: '1. Administrador Nacional da UTIP', level: 'Nível 1 – Controlo Total e Governação' },
+  { value: 'direcao_nacional', label: '2. Direcção / Coordenação Nacional', level: 'Nível 1 – Comando Estratégico e Relatórios' },
+  { value: 'responsavel_provincial', label: '3. Responsável Provincial', level: 'Nível 2 – Gestão e Validação Provincial' },
+  { value: 'tecnico_recolha', label: '4. Técnico Provincial de Recolha', level: 'Nível 3 – Inserção nos 4 Questionários' },
+  { value: 'analista', label: '5. Analista de Inteligência Policial', level: 'Nível 2 – Produção Analítica e Preditiva' },
+  { value: 'validador', label: '6. Responsável pela Validação', level: 'Nível 2 – Homologação Formal e Auditoria' },
+  { value: 'utilizador_ministerio', label: '7. Utilizador do Ministério do Interior', level: 'Nível 1 – Consulta de Indicadores Agregados' },
+  { value: 'dirigente_executivo', label: '8. Dirigente com Acesso ao Relatório Executivo', level: 'Nível 1 – Despacho Ministerial e Decisão' },
 ]
 
 export default function UsersView() {
