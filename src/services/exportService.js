@@ -174,6 +174,30 @@ export function exportCSV(rows, filename = 'utip_export.csv') {
 
 // ── XLSX ───────────────────────────────────────────────────────────────────────
 
+// ── DOWNLOAD SEGURO EXCEL (.XLSX) COM MIME TYPE OFICIAL ────────────────────────
+function saveWorkbookAsXLSX(wb, filename) {
+  const finalFilename = filename.toLowerCase().endsWith('.xlsx') ? filename : `${filename}.xlsx`
+  try {
+    const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' })
+    const blob = new Blob([wbout], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=UTF-8',
+    })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = finalFilename
+    document.body.appendChild(a)
+    a.click()
+    setTimeout(() => {
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+    }, 200)
+  } catch (err) {
+    console.error('Falha ao exportar via Blob, tentando fallback nativo XLSX:', err)
+    XLSX.writeFile(wb, finalFilename, { bookType: 'xlsx' })
+  }
+}
+
 export function exportXLSX(rows, filename = 'utip_export.xlsx', sheetName = 'Dados') {
   if (!rows || !rows.length) return
   const finalFilename = filename.toLowerCase().endsWith('.xlsx') ? filename : `${filename}.xlsx`
@@ -192,7 +216,7 @@ export function exportXLSX(rows, filename = 'utip_export.xlsx', sheetName = 'Dad
 
   const wb = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(wb, ws, sheetName.slice(0, 31))
-  XLSX.writeFile(wb, finalFilename)
+  saveWorkbookAsXLSX(wb, finalFilename)
 }
 
 export function exportMultiSheetXLSX(sheets, filename = 'utip_relatorio.xlsx') {
@@ -210,7 +234,7 @@ export function exportMultiSheetXLSX(sheets, filename = 'utip_relatorio.xlsx') {
     }
     XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31))
   })
-  XLSX.writeFile(wb, finalFilename)
+  saveWorkbookAsXLSX(wb, finalFilename)
 }
 
 // ── EXPORTAÇÃO COMPLETA INSTITUCIONAL DO MÓDULO 4 ─────────────────────────────
@@ -333,7 +357,7 @@ export function exportModule4FullExcel(records = [], allData = {}, generatedRepo
     XLSX.utils.book_append_sheet(wb, wsAI, 'Síntese e Recomendações IA')
   }
 
-  XLSX.writeFile(wb, finalFilename)
+  saveWorkbookAsXLSX(wb, finalFilename)
 }
 
 // ── PDF ────────────────────────────────────────────────────────────────────────

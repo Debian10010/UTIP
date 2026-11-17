@@ -1413,7 +1413,14 @@ export default function Module4Digital({
                 {DIGITAL_PRIORITIES.map(p => <option key={p} value={p}>{p}</option>)}
               </select>
               <button onClick={handleClearFilters} className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-sm font-semibold transition-colors">Limpar</button>
-              <button onClick={() => exportCSV(filtered, 'Recolha_Digital')} className="px-3 py-2 bg-[#0A2E5C] hover:bg-[#1E3A5F] border border-[#1E3A5F] rounded-xl text-sm text-slate-200 flex items-center gap-1.5 transition-colors">
+              <button
+                onClick={() => exportModule4FullExcel(filtered, allData, generatedReport, `UTIP_Modulo4_Recolha_Digital_${filterPeriod.replace(/\s+/g, '_')}.xlsx`)}
+                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-md"
+                title="Descarregar ficheiro oficial Excel (.xlsx)"
+              >
+                <FileSpreadsheet className="w-4 h-4" /><span>Excel (.xlsx)</span>
+              </button>
+              <button onClick={() => exportCSV(filtered, `UTIP_Modulo4_Recolha_Digital_${filterPeriod.replace(/\s+/g, '_')}.csv`)} className="px-3 py-2 bg-[#0A2E5C] hover:bg-[#1E3A5F] border border-[#1E3A5F] rounded-xl text-sm text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer">
                 <Download className="w-3.5 h-3.5" /><span>CSV</span>
               </button>
             </div>
