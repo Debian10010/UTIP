@@ -166,7 +166,7 @@ function AppContent() {
           />
 
           {/* Page Body */}
-          <main className="flex-1 p-3 md:p-6 max-w-7xl w-full mx-auto space-y-4">
+          <main className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto space-y-6">
             {currentPage === 'ministerio' && (
               <MinistryDashboard
                 data={allData}
