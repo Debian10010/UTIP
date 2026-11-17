@@ -43,6 +43,7 @@ import MozambiqueMap from '../common/MozambiqueMap'
 import { ValidationBadge, PriorityBadge } from '../common/Badges'
 import { PROVINCES, MODULES } from '../../constants'
 import { useTheme } from '../../hooks/useTheme'
+import { calculateProvincialSecurityStats } from '../../services/securityAnalytics'
 
 export default function NationalDashboard({
   data,
@@ -164,6 +165,9 @@ export default function NationalDashboard({
       return { province: prov, total, valid, pending, risk }
     })
   }, [strategic, criminal, operational, digital])
+
+  // Análise Estatística Territorial com Ponderação (Peso %) e Nível de Segurança
+  const securityStats = useMemo(() => calculateProvincialSecurityStats(data), [data])
 
   const recentRecords = useMemo(() => {
     const list = [
@@ -672,39 +676,50 @@ export default function NationalDashboard({
           </div>
         </div>
 
-        {/* Distribuição Provincial (4 cols) */}
+        {/* Distribuição Provincial com Peso (%) e Nível de Segurança (4 cols) */}
         <div className="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
-          <div className="pb-3 border-b border-slate-100 mb-4">
-            <h3 className="text-sm font-black text-slate-800 uppercase tracking-wide">Distribuição por Província</h3>
-            <p className="text-xs text-slate-500 mt-0.5">11 Províncias de Moçambique — Total &amp; Validação</p>
+          <div className="pb-3 border-b border-slate-100 mb-4 flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-black text-slate-800 uppercase tracking-wide">Distribuição & Nível de Segurança</h3>
+              <p className="text-xs text-slate-500 mt-0.5">11 Províncias — Ponderação Relativa e Risco</p>
+            </div>
+            <span className="text-[10px] font-mono font-bold text-[#163A5F] bg-slate-100 px-2 py-0.5 rounded">
+              Total: {securityStats.totalOccurrences.toLocaleString('pt-PT')}
+            </span>
           </div>
           <div className="overflow-y-auto max-h-80 pr-1 space-y-2">
-            {provincialStats.map((p) => {
+            {securityStats.stats.map((p) => {
               const isSelected = selectedProvince === p.province
               return (
                 <div
                   key={p.province}
                   onClick={() => setSelectedProvince(isSelected ? null : p.province)}
-                  className={`p-3 rounded-xl border transition flex items-center justify-between cursor-pointer ${
+                  className={`p-2.5 rounded-xl border transition flex items-center justify-between cursor-pointer ${
                     isSelected
                       ? 'bg-blue-50 border-[#245B8F] text-blue-900 font-bold'
                       : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
                   }`}
                 >
-                  <div>
-                    <div className="text-sm font-semibold text-slate-800">{p.province}</div>
-                    <div className="text-xs text-slate-500 mt-0.5">{p.valid} validados · {p.pending} pendentes</div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold text-slate-800 truncate">{p.province}</div>
+                    <div className="text-[10px] text-slate-500 mt-0.5 flex items-center gap-1.5">
+                      <span>{p.occurrences.toLocaleString('pt-PT')} crimes</span>
+                      <span>·</span>
+                      <span className="font-mono font-bold text-[#b45309]">Peso: {p.peso}</span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className={`px-2 py-0.5 rounded-lg text-xs font-bold ${riskBg(p.risk)}`}>{p.risk}</span>
-                    <span className="font-black text-sm text-slate-800 w-6 text-right">{p.total}</span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${p.levelBadgeColor}`}>
+                      {p.securityLevel}
+                    </span>
                   </div>
                 </div>
               )
             })}
           </div>
-          <div className="text-xs text-slate-400 pt-3 border-t border-slate-100 mt-2">
-            Províncias de Moçambique: Niassa a Cidade de Maputo
+          <div className="text-[11px] text-slate-500 pt-3 border-t border-slate-100 mt-2 flex items-center justify-between">
+            <span>Fórmula: Peso = (Ocorrências / Total) × 100</span>
+            <span className="font-bold text-[#163A5F]">Padrão SIIP-UTIP</span>
           </div>
         </div>
 

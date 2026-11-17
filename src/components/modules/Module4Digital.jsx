@@ -80,6 +80,8 @@ import {
 } from '../../constants'
 import { exportDigitalPDF, exportXLSX, exportCSV } from '../../services/exportService'
 import { API_BASE_URL, getAuthToken } from '../../services/apiClient'
+import { calculateProvincialSecurityStats } from '../../services/securityAnalytics'
+import SIIPNationalReportView from '../reports/SIIPNationalReportView'
 
 // ─── Paleta de Cores Institucional ───────────────────────────────────────────
 const COLORS = {
@@ -231,6 +233,10 @@ export default function Module4Digital({
   const [generatingReport, setGeneratingReport] = useState(false)
   const [generatedReport,  setGeneratedReport]  = useState(null)
   const [reportHistory,    setReportHistory]    = useState([])
+  const [showSIIPReport,   setShowSIIPReport]   = useState(false)
+
+  // ── Análise Estatística Territorial de Segurança e Pesos ──
+  const securityAnalytics = useMemo(() => calculateProvincialSecurityStats(allData), [allData])
 
   // ─── Períodos disponíveis ─────────────────────────────────────────────────
   const availablePeriods = useMemo(() => {
@@ -764,14 +770,14 @@ export default function Module4Digital({
                   </div>
                 </div>
 
-                {/* Mapa */}
-                <div className="lg:col-span-5 bg-[#0D1F3C] border border-[#1E3A5F] rounded-2xl p-4">
+                {/* Mapa e Ponderação de Segurança Territorial */}
+                <div className="lg:col-span-6 bg-[#0D1F3C] border border-[#1E3A5F] rounded-2xl p-4">
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
                       <MapPin className="w-4 h-4 text-[#1E60AA]" />
-                      <h3 className="text-base font-bold text-white">8. Distribuição Territorial</h3>
+                      <h3 className="text-base font-bold text-white">8. Distribuição Territorial & Pesos de Segurança</h3>
                     </div>
-                    <span className="text-xs text-slate-400 font-mono">{territorialData.length} Províncias</span>
+                    <span className="text-xs text-[#C6A45C] font-bold font-mono">Total: {securityAnalytics.totalOccurrences.toLocaleString('pt-PT')} Crimes</span>
                   </div>
                   <div className="grid grid-cols-12 gap-3 items-center">
                     <div className="col-span-5 bg-[#0A1628] rounded-xl p-1 border border-[#1E3A5F]/60">
@@ -784,38 +790,49 @@ export default function Module4Digital({
                       />
                     </div>
                     <div className="col-span-7 overflow-x-auto max-h-[190px] overflow-y-auto pr-1">
-                      {territorialData.length > 0 ? (
-                        <table className="w-full text-left text-sm">
-                          <thead>
-                            <tr className="border-b border-[#1E3A5F] text-slate-400 text-xs font-bold">
-                              <th className="py-1 px-1.5">Província</th>
-                              <th className="py-1 px-1.5 text-right">Reg.</th>
-                              <th className="py-1 px-1.5 text-right">Dispon.</th>
+                      <table className="w-full text-left text-xs whitespace-nowrap">
+                        <thead>
+                          <tr className="border-b border-[#1E3A5F] text-slate-400 font-bold">
+                            <th className="py-1 px-1.5">Província</th>
+                            <th className="py-1 px-1.5 text-right">Ocorr.</th>
+                            <th className="py-1 px-1.5 text-right text-[#C6A45C]">Peso (%)</th>
+                            <th className="py-1 px-1.5 text-center">Nível Segurança</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#1E3A5F]/40 font-medium">
+                          {securityAnalytics.stats.map((s, idx) => (
+                            <tr
+                              key={s.province}
+                              onClick={() => { setFilterProv(s.province); setMapProvince(s.province) }}
+                              className={`cursor-pointer transition-colors ${filterProv === s.province ? 'bg-[#1E60AA]/25 font-bold' : idx % 2 === 0 ? 'bg-[#0A2E5C]/20 hover:bg-[#0A2E5C]/50' : 'hover:bg-[#0A2E5C]/40'}`}
+                            >
+                              <td className="py-1 px-1.5 text-slate-200 text-[11px] truncate max-w-[90px]">{s.province}</td>
+                              <td className="py-1 px-1.5 text-right text-slate-300 font-mono text-[11px]">{s.occurrences.toLocaleString('pt-PT')}</td>
+                              <td className="py-1 px-1.5 text-right font-bold text-[#C6A45C] font-mono text-[11px]">{s.peso}</td>
+                              <td className="py-1 px-1.5 text-center">
+                                <span className={`inline-block px-1.5 py-0.5 rounded text-[9px] font-black border ${s.levelBadgeColor}`}>
+                                  {s.securityLevel}
+                                </span>
+                              </td>
                             </tr>
-                          </thead>
-                          <tbody className="divide-y divide-[#1E3A5F]/40">
-                            {territorialData.map((t, idx) => (
-                              <tr
-                                key={t.province}
-                                onClick={() => { setFilterProv(t.province); setMapProvince(t.province) }}
-                                className={`cursor-pointer transition-colors ${filterProv === t.province ? 'bg-[#1E60AA]/20 font-bold' : idx % 2 === 0 ? 'bg-[#0A2E5C]/20 hover:bg-[#0A2E5C]/50' : 'hover:bg-[#0A2E5C]/40'}`}
-                              >
-                                <td className="py-1 px-1.5 text-slate-200 font-medium text-xs">{t.province}</td>
-                                <td className="py-1 px-1.5 text-right text-slate-300 font-mono text-xs">{t.records}</td>
-                                <td className="py-1 px-1.5 text-right font-bold text-emerald-400 font-mono text-xs">{t.exec}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      ) : (
-                        <div className="text-slate-500 text-sm py-4 text-center">Sem dados territoriais.</div>
-                      )}
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
+                  </div>
+                  <div className="mt-2 pt-2 border-t border-[#1E3A5F]/50 flex items-center justify-between text-[11px] text-slate-400">
+                    <span>Peso = (Ocorrências_Prov / Total_Nacional) × 100</span>
+                    <button
+                      onClick={() => setShowSIIPReport(true)}
+                      className="text-xs text-[#38bdf8] hover:text-white font-bold flex items-center gap-1 transition"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-[#C6A45C]" /> Ver Relatório Completo SIIP
+                    </button>
                   </div>
                 </div>
 
                 {/* Produtos */}
-                <div className="lg:col-span-4 bg-[#0D1F3C] border border-[#1E3A5F] rounded-2xl p-4">
+                <div className="lg:col-span-3 bg-[#0D1F3C] border border-[#1E3A5F] rounded-2xl p-4">
                   <div className="flex items-center gap-2 mb-3">
                     <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
                     <h3 className="text-base font-bold text-white">9. Produtos de Inteligência Digital</h3>
@@ -1103,6 +1120,15 @@ export default function Module4Digital({
               >
                 {generatingReport ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                 <span>{generatingReport ? 'A gerar...' : 'Gerar Relatório com IA'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowSIIPReport(true)}
+                className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-[#0B1E36] to-[#163A5F] border border-[#C6A45C]/50 hover:border-[#C6A45C] text-[#C6A45C] hover:text-white font-bold px-4 py-2.5 rounded-xl shadow transition-all text-xs"
+              >
+                <Shield className="w-4 h-4 text-[#C6A45C]" />
+                <span>Modelo SIIP-UTIP Oficial (9 Secções)</span>
               </button>
             </div>
 
@@ -1596,6 +1622,21 @@ export default function Module4Digital({
             <div className="flex justify-end pt-2">
               <button onClick={() => setDetailRecord(null)} className="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-sm font-semibold transition-colors">Fechar</button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════════════════
+          MODAL EXECUTIVO: RELATÓRIO NACIONAL INTEGRADO SIIP-UTIP (9 SECÇÕES)
+         ══════════════════════════════════════════════════════════════════════ */}
+      {showSIIPReport && (
+        <div className="fixed inset-0 z-50 overflow-y-auto p-4 md:p-8 bg-black/85 backdrop-blur-md flex justify-center">
+          <div className="w-full max-w-5xl my-auto">
+            <SIIPNationalReportView
+              allData={allData}
+              period={filterPeriod}
+              onClose={() => setShowSIIPReport(false)}
+            />
           </div>
         </div>
       )}

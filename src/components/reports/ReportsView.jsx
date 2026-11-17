@@ -58,11 +58,14 @@ import {
 import MozambiqueMap from '../common/MozambiqueMap'
 import { useTheme } from '../../hooks/useTheme'
 import { PROVINCES } from '../../constants'
+import { calculateProvincialSecurityStats } from '../../services/securityAnalytics'
+import SIIPNationalReportView from './SIIPNationalReportView'
 
 export default function ReportsView({ allData }) {
   const { isDark } = useTheme()
   const [selectedPeriod, setSelectedPeriod] = useState('2026-09')
-  const [activeTab, setActiveTab] = useState('filter_center') // 'filter_center' | 'infographic_preview' | 'presentation_mode' | 'catalog'
+  const [activeTab, setActiveTab] = useState('filter_center') // 'filter_center' | 'infographic_preview' | 'presentation_mode' | 'siip_official'
+  const securityStats = useMemo(() => calculateProvincialSecurityStats(allData), [allData])
 
   // ── 5. FILTROS INTELIGENTES (Secção 5 do Prompt) ─────────────────────────
   // Territoriais
@@ -198,8 +201,9 @@ export default function ReportsView({ allData }) {
     return list
   }, [filteredData])
 
-  // Tipos de Relatórios Oficiais (Formatos A a I)
+  // Tipos de Relatórios Oficiais (Formatos A a I + SIIP Nacional)
   const REPORT_FORMATS = [
+    { id: 'SIIP', name: 'Relatório Nacional Integrado (SIIP-UTIP)', sub: 'Formato de 9 Secções & Anexos com Ponderação e Nível de Segurança', icon: Shield },
     { id: 'A', name: 'Relatório Nacional Infográfico', sub: 'Consolidação dos quatro módulos em visão nacional', icon: Layers },
     { id: 'B', name: 'Relatório Provincial', sub: 'Análise específica de província e comparação nacional', icon: MapPin },
     { id: 'C', name: 'Relatório Individual por Módulo', sub: 'Análise detalhada de cada área de inteligência', icon: ClipboardList },
@@ -389,6 +393,16 @@ export default function ReportsView({ allData }) {
             }`}
           >
             <Presentation size={14} /> Modo Apresentação
+          </button>
+          <button
+            onClick={() => setActiveTab('siip_official')}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition cursor-pointer ${
+              activeTab === 'siip_official'
+                ? 'bg-[#C6A45C] text-[#0f243b]'
+                : 'bg-gradient-to-r from-amber-500/30 to-amber-600/30 text-[#C6A45C] border border-[#C6A45C]/50 hover:bg-amber-500/40'
+            }`}
+          >
+            <Shield size={14} /> Relatório SIIP-UTIP (9 Secções)
           </button>
         </div>
       </div>
@@ -807,6 +821,96 @@ export default function ReportsView({ allData }) {
               </div>
             </div>
 
+            {/* ── 09 ANEXOS — TABELA OFICIAL COM PESO (%) E NÍVEL DE SEGURANÇA ── */}
+            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200">
+                <div>
+                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                    <Shield size={14} className="text-[#163A5F]" />
+                    09 Anexos — Ranking Provincial com Ponderação e Nível de Segurança
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Fórmula Oficial: Peso (%) = (Ocorrências_Prov / Total_Nacional) × 100
+                  </p>
+                </div>
+                <button
+                  onClick={() => setActiveTab('siip_official')}
+                  className="px-2.5 py-1 bg-[#163A5F] hover:bg-[#0f243b] text-[#C6A45C] text-[11px] font-bold rounded-lg flex items-center gap-1 transition self-start sm:self-auto cursor-pointer"
+                >
+                  <Sparkles size={12} /> Abrir Relatório Completo (17 Páginas)
+                </button>
+              </div>
+
+              <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white shadow-xs">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-[#163A5F] text-white font-bold uppercase text-[10px]">
+                    <tr>
+                      <th className="py-2.5 px-2 text-center w-7">#</th>
+                      <th className="py-2.5 px-3">Província</th>
+                      <th className="py-2.5 px-3 text-right">Ocorrências</th>
+                      <th className="py-2.5 px-2 text-right">Variação</th>
+                      <th className="py-2.5 px-2 text-right">Risco</th>
+                      <th className="py-2.5 px-2 text-right">Resposta</th>
+                      <th className="py-2.5 px-2 text-right">Confiança</th>
+                      <th className="py-2.5 px-3">Crime Mais Comum</th>
+                      <th className="py-2.5 px-3 text-right bg-[#0f243b] text-[#C6A45C]">Peso (%)</th>
+                      <th className="py-2.5 px-3 text-center bg-[#0f243b] text-white">Nível de Segurança</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-medium">
+                    {securityStats.stats.map((row) => (
+                      <tr key={row.province} className="hover:bg-slate-50 transition">
+                        <td className="py-2 px-2 text-center font-bold text-slate-400 text-[11px]">{row.index}</td>
+                        <td className="py-2 px-3 font-bold text-slate-900">{row.province}</td>
+                        <td className="py-2 px-3 text-right font-mono text-slate-800 font-bold">
+                          {row.occurrences.toLocaleString('pt-PT')}
+                        </td>
+                        <td className="py-2 px-2 text-right font-bold text-red-600">{row.variation}</td>
+                        <td className="py-2 px-2 text-right font-mono text-slate-700">{row.risk}</td>
+                        <td className="py-2 px-2 text-right font-mono text-slate-700">{row.response}</td>
+                        <td className="py-2 px-2 text-right font-mono text-slate-700">{row.confidence}</td>
+                        <td className="py-2 px-3 text-slate-700">{row.dominantCrime}</td>
+                        <td className="py-2 px-3 text-right font-mono font-black text-slate-900 bg-amber-50/80">
+                          {row.peso}
+                        </td>
+                        <td className="py-2 px-3 text-center">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black border ${row.levelBadgeColor}`}
+                          >
+                            <span className={`w-1.5 h-1.5 rounded-full ${row.levelDot}`}></span>
+                            {row.securityLevel}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot className="bg-slate-100 border-t-2 border-slate-300 font-bold text-slate-900 text-xs">
+                    <tr>
+                      <td colSpan={2} className="py-2 px-3 uppercase tracking-wider">
+                        Total Nacional
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono font-black text-red-700">
+                        {securityStats.totalOccurrences.toLocaleString('pt-PT')}
+                      </td>
+                      <td className="py-2 px-2 text-right text-red-600 font-bold">+24,4%</td>
+                      <td className="py-2 px-2 text-right font-mono">{securityStats.nationalRisk}</td>
+                      <td className="py-2 px-2 text-right font-mono">{securityStats.nationalResponse}</td>
+                      <td className="py-2 px-2 text-right font-mono">{securityStats.nationalConfidence}</td>
+                      <td className="py-2 px-3 text-slate-500 italic">Agregado</td>
+                      <td className="py-2 px-3 text-right font-mono font-black text-[#163A5F] bg-amber-100">
+                        100,0%
+                      </td>
+                      <td className="py-2 px-3 text-center">
+                        <span className="px-2 py-0.5 rounded bg-slate-800 text-white font-mono text-[10px]">
+                          Ponderado
+                        </span>
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+
             {/* Metadados e Limitações dos Dados (Obrigatório) */}
             <div className="p-3 rounded-2xl bg-slate-100 border border-slate-200 text-[11px] text-slate-600 space-y-1">
               <div className="font-bold text-slate-800 flex items-center gap-1">
@@ -1018,6 +1122,11 @@ export default function ReportsView({ allData }) {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ── ABA 4: RELATÓRIO OFICIAL COMPLETO SIIP-UTIP (9 SECÇÕES & ANEXOS) ── */}
+      {activeTab === 'siip_official' && (
+        <SIIPNationalReportView allData={allData} />
       )}
     </div>
   )

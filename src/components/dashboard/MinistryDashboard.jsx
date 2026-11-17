@@ -48,6 +48,7 @@ import {
 import MozambiqueMap from '../common/MozambiqueMap'
 import { exportNationalPDF, exportMultiSheetXLSX, exportCSV } from '../../services/exportService'
 import { useAuth } from '../../hooks/useAuth'
+import { calculateProvincialSecurityStats } from '../../services/securityAnalytics'
 
 export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal, onOpenAI }) {
   const { user } = useAuth()
@@ -144,6 +145,9 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
       }
     })
   }, [criminal, strategic, operational, digital])
+
+  // Análise Estatística Territorial Oficial com Pesos e Níveis de Segurança
+  const securityStats = useMemo(() => calculateProvincialSecurityStats(data), [data])
 
   // 3. Tendências Nacionais Temporais
   const trendData = [
@@ -434,33 +438,30 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
                 <MozambiqueMap theme="light" height={280} showLabels={true} />
               </div>
 
-              {/* Tabela Resumo das Províncias */}
+              {/* Tabela Resumo das Províncias com Peso (%) e Nível de Segurança */}
               <div className="md:col-span-6 space-y-2">
-                <div className="text-[11px] font-bold text-slate-700 uppercase tracking-wide">
-                  Top Províncias em Monitorização
+                <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 uppercase tracking-wide">
+                  <span>Monitorização e Nível de Segurança</span>
+                  <span className="text-[#163A5F] font-mono text-[10px]">Total: {securityStats.totalOccurrences.toLocaleString('pt-PT')}</span>
                 </div>
                 <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
-                  {provinceMetrics.map((pm) => (
+                  {securityStats.stats.map((pm) => (
                     <div
                       key={pm.province}
                       className="p-2 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between text-xs hover:bg-slate-100 transition"
                     >
-                      <div>
-                        <div className="font-bold text-slate-800">{pm.province}</div>
-                        <div className="text-[10px] text-slate-500">
-                          {pm.occurrences} crimes · {pm.operations} operações
+                      <div className="min-w-0 flex-1">
+                        <div className="font-bold text-slate-800 text-[11px] truncate">{pm.province}</div>
+                        <div className="text-[10px] text-slate-500 flex items-center gap-1.5">
+                          <span>{pm.occurrences.toLocaleString('pt-PT')} crimes</span>
+                          <span>•</span>
+                          <span className="font-mono font-bold text-[#b45309]">Peso: {pm.peso}</span>
                         </div>
                       </div>
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                          pm.riskLevel === 'Crítico'
-                            ? 'bg-red-100 text-red-700 border border-red-200'
-                            : pm.riskLevel === 'Elevado'
-                            ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                            : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                        }`}
+                        className={`text-[9px] font-black px-2 py-0.5 rounded-full border ${pm.levelBadgeColor}`}
                       >
-                        {pm.riskLevel}
+                        {pm.securityLevel}
                       </span>
                     </div>
                   ))}
@@ -469,9 +470,9 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between mt-3">
-            <span>Legenda: Risco Crítico (Vermelho) · Elevado (Amarelo) · Moderado (Verde)</span>
-            <span className="font-semibold text-slate-700">Actualizado via PRM Central</span>
+          <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-2 mt-3">
+            <span>Fórmula: <strong>Peso (%) = (Ocorrências / Total) × 100</strong>. Nível de Segurança ponderado por capacidade e risco.</span>
+            <span className="font-semibold text-slate-700">Homologação PRM / UTIP</span>
           </div>
         </div>
 
