@@ -4,35 +4,175 @@ import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { MODULES } from '../constants'
 
-// ── CSV ────────────────────────────────────────────────────────────────────────
-export function exportCSV(rows, filename = 'utip_export.csv') {
-  if (!rows.length) return
-  const headers = Object.keys(rows[0])
-  const lines = [
-    headers.join(';'),
-    ...rows.map((r) =>
-      headers.map((h) => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(';')
-    ),
-  ]
-  const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' })
-  triggerDownload(blob, filename)
+// ── DICIONÁRIO OFICIAL DE TRADUÇÃO DE CAMPOS PARA PORTUGUÊS (SISTEMA NACIONAL UTIP) ───────────
+export const FIELD_TRANSLATIONS_PT = {
+  // Identificação e Território
+  code: 'ID do Registo',
+  id: 'ID do Registo',
+  periodicity: 'Periodicidade',
+  referencePeriod: 'Período de Referência',
+  collectionDate: 'Data da Recolha',
+  registrationDate: 'Data do Registo',
+  province: 'Província',
+  district: 'Distrito / Área Agregada',
+  reportingUnit: 'Unidade / Serviço Reportante',
+  responsibleUnit: 'Unidade Responsável',
+  status: 'Estado do Registo',
+  validatedBy: 'Responsável pela Validação',
+  nextReviewDate: 'Data da Próxima Revisão',
+  notes: 'Observações Não Sensíveis',
+  verificationStatus: 'Estado de Verificação',
+  sourceReliability: 'Confiabilidade da Fonte',
+  confidence: 'Grau de Confiança Analítica',
+  analysisConfidence: 'Grau de Confiança Analítica',
+  analyticalConfidence: 'Grau de Confiança Analítica',
+  priority: 'Prioridade Analítica',
+  analyticalPriority: 'Prioridade Analítica',
+  priorityLevel: 'Nível de Prioridade',
+  informationGaps: 'Lacunas de Informação',
+  recommendation: 'Recomendação / Encaminhamento',
+  requiredProduct: 'Produto de Inteligência Pretendido',
+
+  // Módulo 1 (Estratégico)
+  category: 'Tema / Categoria Principal',
+  description: 'Descrição da Situação (Resumo Agregado)',
+  trend: 'Tendência Observada',
+  timeHorizon: 'Horizonte Temporal',
+  impactPotential: 'Impacto Potencial',
+  strategicRisks: 'Riscos Estratégicos Identificados',
+  worseningFactors: 'Factores de Agravamento',
+  mitigationFactors: 'Factores de Mitigação / Resiliência',
+  affectedSectors: 'Sectores Afectados',
+  changesFromPreviousPeriod: 'Mudanças Face ao Período Anterior',
+  likelyScenario: 'Cenário Provável',
+  alternativeScenario: 'Cenário Alternativo',
+  evidenceSources: 'Evidências e Fontes Autorizadas',
+  sourceReference: 'Referência da Fonte Autorizada',
+  authorizedSource: 'Referência da Fonte Autorizada',
+
+  // Módulo 2 (Criminal)
+  subcategory: 'Subcategoria / Descrição Agregada',
+  occurrences: 'Ocorrências Registadas no Período',
+  previousOccurrences: 'Ocorrências no Período Anterior',
+  variationPct: 'Variação Percentual (%)',
+  recurrentPatterns: 'Padrão Recorrente Confirmado?',
+  patternDescription: 'Descrição do Padrão Agregado',
+  temporalDistribution: 'Distribuição Temporal Agregada',
+  geographicDistribution: 'Distribuição Territorial Agregada',
+  communityImpact: 'Impacto sobre a Comunidade',
+  damagesLosses: 'Danos / Prejuízos Agregados',
+  casesForwarded: 'Casos Encaminhados para Investigação',
+  casesResolved: 'Casos Concluídos / Resolvidos',
+  alertsIssued: 'Alertas Analíticos Emitidos',
+
+  // Módulo 3 (Operacional)
+  plannedActivities: 'Actividades Planeadas (N.º)',
+  realizedActivities: 'Actividades Realizadas (N.º)',
+  executionRate: 'Taxa de Execução (%)',
+  activityType: 'Tipo de Actividade',
+  incidenceArea: 'Área de Incidência',
+  interinstitutionalCoordination: 'Coordenação Interinstitucional',
+  availableResources: 'Disponibilidade de Recursos',
+  constraints: 'Constrangimentos Identificados',
+  serviceCommunityImpact: 'Impacto no Serviço / Comunidade',
+  relevantAlertsSummary: 'Resumo de Alertas / Incidentes',
+  institutionalResponse: 'Resposta Institucional',
+  responseStatus: 'Estado da Resposta',
+
+  // Módulo 4 (Digital e IA)
+  digitalDomain: 'Domínio Digital',
+  recordCategory: 'Categoria do Registo',
+  systemType: 'Tipo de Sistema / Activo',
+  systemState: 'Estado Geral do Sistema',
+  serviceAvailability: 'Disponibilidade do Serviço (%)',
+  incidents: 'Incidentes Digitais Registados',
+  previousIncidents: 'Incidentes no Período Anterior',
+  serviceImpact: 'Impacto no Serviço',
+  riskCategory: 'Categoria de Risco',
+  responseMeasure: 'Medida de Resposta',
+  technicalSupportNeed: 'Necessidade de Apoio Técnico',
+  dataType: 'Tipo de Dados Envolvidos',
+  personalDataExists: 'Existência de Dados Pessoais?',
+  privacyAssessment: 'Avaliação de Impacto / Privacidade',
+  aiUse: 'Uso de IA / Automação',
+  aiPurpose: 'Finalidade da IA / Automação',
+  humanSupervision: 'Supervisão Humana',
+  assessmentResult: 'Resultado da Avaliação',
+  biasRisk: 'Risco de Viés / Erro',
+  dataQuality: 'Qualidade dos Dados',
+
+  // Análise Territorial, Pesos e Segurança
+  peso: 'Peso das Ocorrências (%)',
+  risk: 'Pontuação de Pressão de Risco',
+  response: 'Capacidade de Resposta',
+  securityScore: 'Índice de Segurança',
+  securityLevel: 'Nível de Segurança',
+  dominantCrime: 'Categoria de Ocorrência Mais Frequente',
+  previous: 'Ocorrências no Período Anterior',
+  variation: 'Variação (%)',
+  index: 'N.º de Ordem',
 }
 
-// ── XLSX ───────────────────────────────────────────────────────────────────────
+const VALUE_TRANSLATIONS_PT = {
+  high: 'Elevado',
+  critical: 'Crítico',
+  medium: 'Moderado',
+  low: 'Baixo',
+  yes: 'Sim',
+  no: 'Não',
+  true: 'Sim',
+  false: 'Não',
+  pending: 'Pendente',
+  validated: 'Validado',
+  submitted: 'Submetido',
+  verified: 'Verificado',
+  stable: 'Estável',
+  increase: 'Aumento',
+  decrease: 'Redução',
+}
+
 function cleanObjectForExcel(obj) {
+  if (!obj || typeof obj !== 'object') return {}
   const clean = {}
   for (const [k, v] of Object.entries(obj)) {
-    if (['_id', '__v', 'id', 'simulated', 'imported'].includes(k)) continue
+    if (['_id', '__v', 'id', 'simulated', 'imported', 'metadata', 'createdAt', 'updatedAt'].includes(k)) continue
+    
+    // Traduzir chave para Português Oficial
+    const headerPT = FIELD_TRANSLATIONS_PT[k] || k
+
     if (v === null || v === undefined) {
-      clean[k] = ''
+      clean[headerPT] = ''
+    } else if (typeof v === 'boolean') {
+      clean[headerPT] = v ? 'Sim' : 'Não'
+    } else if (typeof v === 'string') {
+      const lower = v.trim().toLowerCase()
+      clean[headerPT] = VALUE_TRANSLATIONS_PT[lower] || v
     } else if (typeof v === 'object') {
-      clean[k] = Array.isArray(v) ? v.join(', ') : JSON.stringify(v)
+      clean[headerPT] = Array.isArray(v) ? v.join(', ') : JSON.stringify(v)
     } else {
-      clean[k] = v
+      clean[headerPT] = v
     }
   }
   return clean
 }
+
+// ── CSV ────────────────────────────────────────────────────────────────────────
+export function exportCSV(rows, filename = 'utip_export.csv') {
+  if (!rows || !rows.length) return
+  const finalFilename = filename.toLowerCase().endsWith('.csv') ? filename : `${filename}.csv`
+  const cleanedRows = rows.map(r => cleanObjectForExcel(r))
+  const headers = Object.keys(cleanedRows[0] || {})
+  const lines = [
+    headers.join(';'),
+    ...cleanedRows.map((r) =>
+      headers.map((h) => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(';')
+    ),
+  ]
+  const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' })
+  triggerDownload(blob, finalFilename)
+}
+
+// ── XLSX ───────────────────────────────────────────────────────────────────────
 
 export function exportXLSX(rows, filename = 'utip_export.xlsx', sheetName = 'Dados') {
   if (!rows || !rows.length) return

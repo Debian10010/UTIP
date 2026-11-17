@@ -96,19 +96,17 @@ export default function SIIPNationalReportView({
 
   const handleExportExcel = () => {
     const rows = stats.map((s) => ({
-      '#': s.index,
-      Província: s.province,
-      Ocorrências: s.occurrences,
-      'Variação (%)': s.variation,
-      'Pressão de Risco': s.risk,
+      'N.º de Ordem': s.index,
+      'Província': s.province,
+      'Total de Ocorrências': s.occurrences,
+      'Variação Percentual (%)': s.variation,
+      'Peso das Ocorrências (%)': `${s.peso}%`,
+      'Pontuação de Pressão de Risco': s.risk,
       'Capacidade de Resposta': s.response,
-      'Confiança dos Dados': s.confidence,
-      'Crime Mais Comum': s.dominantCrime,
-      'Peso (%)': s.peso,
-      'Índice de Segurança': `${s.securityScore}%`,
       'Nível de Segurança': s.securityLevel,
+      'Categoria Mais Frequente': s.dominantCrime,
     }))
-    exportXLSX(rows, `SIIP_UTIP_Relatorio_Nacional_Anexos_${period.replace(/\s+/g, '_')}`)
+    exportXLSX(rows, `SIIP_UTIP_Relatorio_Nacional_09_Anexos_${period.replace(/\s+/g, '_')}.xlsx`, '09 Anexos Estatísticos')
   }
 
   // 1. Dados para os gráficos

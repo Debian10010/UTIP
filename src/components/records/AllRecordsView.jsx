@@ -78,11 +78,13 @@ export default function AllRecordsView({
 
   // Exportação
   const handleExportCSV = () => {
-    exportCSV(filtered, `UTIP_Registos_${selectedModule}.csv`)
+    const modNames = { all: 'Todos', strategic: 'M1_Estrategica', criminal: 'M2_Criminal', operational: 'M3_Operacional', digital: 'M4_Digital' }
+    exportCSV(filtered, `UTIP_Registos_${modNames[selectedModule] || 'Gerais'}.csv`)
   }
 
   const handleExportXLSX = () => {
-    exportXLSX(filtered, `UTIP_Registos_${selectedModule}.xlsx`)
+    const modNames = { all: 'Todos_Registos', strategic: 'M1_Estrategica', criminal: 'M2_Criminal', operational: 'M3_Operacional', digital: 'M4_Digital' }
+    exportXLSX(filtered, `UTIP_Registos_${modNames[selectedModule] || 'Gerais'}.xlsx`, 'Registos Oficiais')
   }
 
   return (

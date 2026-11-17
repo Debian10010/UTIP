@@ -27,6 +27,7 @@ import {
   CRIMINAL_CONFIDENCE_LEVELS,
   CRIMINAL_REQUIRED_PRODUCTS,
 } from '../../constants'
+import { exportXLSX } from '../../services/exportService'
 
 // ── Paleta Institucional ──────────────────────────────────────────────────────
 const C = {
@@ -379,8 +380,16 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
               <div className="text-sm font-bold text-[#C6A45C]">{now}</div>
             </div>
             <button
+              onClick={() => exportXLSX(filtered, `UTIP_Modulo2_Inteligencia_Criminal_${new Date().toISOString().slice(0, 10)}.xlsx`, 'Inteligência Criminal')}
+              className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-lg font-bold text-sm transition-colors cursor-pointer"
+              title="Baixar registos criminais em Excel (.xlsx) com cabeçalhos oficiais em Português"
+            >
+              <FileSpreadsheet className="w-4 h-4" />
+              <span className="hidden sm:inline">Baixar em Excel (.xlsx)</span>
+            </button>
+            <button
               onClick={() => onOpenModal?.('criminal')}
-              className="flex items-center gap-2 bg-[#C6A45C] hover:bg-[#b89344] text-[#0b213f] px-4 py-2 rounded-lg font-bold text-sm transition-colors"
+              className="flex items-center gap-2 bg-[#C6A45C] hover:bg-[#b89344] text-[#0b213f] px-4 py-2 rounded-lg font-bold text-sm transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" /> Nova Recolha
             </button>

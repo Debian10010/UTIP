@@ -263,12 +263,13 @@ export default function ReportsView({ allData }) {
   const handleExportXLSX = () => {
     exportMultiSheetXLSX(
       [
-        { name: 'M1_Estratégica', data: filteredData.fStrategic },
-        { name: 'M2_Criminal', data: filteredData.fCriminal },
-        { name: 'M3_Operacional', data: filteredData.fOperational },
-        { name: 'M4_Digital_IA', data: filteredData.fDigital },
+        { name: 'M1 - Estratégica', data: filteredData.fStrategic },
+        { name: 'M2 - Criminal', data: filteredData.fCriminal },
+        { name: 'M3 - Operacional', data: filteredData.fOperational },
+        { name: 'M4 - Digital e IA', data: filteredData.fDigital },
+        { name: 'Análise de Segurança', data: securityStats },
       ],
-      `UTIP_${activeFormatObj.name.replace(/\s+/g, '_')}_${selectedPeriod}.xlsx`
+      `UTIP_Relatorio_${activeFormatObj.name.replace(/\s+/g, '_')}_${selectedPeriod}.xlsx`
     )
   }
 
