@@ -60,6 +60,9 @@ import { useTheme } from '../../hooks/useTheme'
 import { PROVINCES } from '../../constants'
 import { calculateProvincialSecurityStats } from '../../services/securityAnalytics'
 import SIIPNationalReportView from './SIIPNationalReportView'
+import Module1InfographicReport from './Module1InfographicReport'
+import Module2InfographicReport from './Module2InfographicReport'
+import Module3InfographicReport from './Module3InfographicReport'
 
 export default function ReportsView({ allData }) {
   const { isDark } = useTheme()
@@ -403,6 +406,36 @@ export default function ReportsView({ allData }) {
             }`}
           >
             <Shield size={14} /> Relatório SIIP-UTIP (9 Secções)
+          </button>
+          <button
+            onClick={() => setActiveTab('infographic_m1')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition cursor-pointer ${
+              activeTab === 'infographic_m1'
+                ? 'bg-[#1E60AA] text-white ring-2 ring-blue-400'
+                : 'bg-white/10 hover:bg-white/20 text-white'
+            }`}
+          >
+            <Globe2 size={13} /> Infográfico M1
+          </button>
+          <button
+            onClick={() => setActiveTab('infographic_m2')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition cursor-pointer ${
+              activeTab === 'infographic_m2'
+                ? 'bg-[#D01B28] text-white ring-2 ring-red-400'
+                : 'bg-white/10 hover:bg-white/20 text-white'
+            }`}
+          >
+            <ShieldAlert size={13} /> Infográfico M2
+          </button>
+          <button
+            onClick={() => setActiveTab('infographic_m3')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition cursor-pointer ${
+              activeTab === 'infographic_m3'
+                ? 'bg-[#10b981] text-white ring-2 ring-emerald-400'
+                : 'bg-white/10 hover:bg-white/20 text-white'
+            }`}
+          >
+            <ShieldCheck size={13} /> Infográfico M3
           </button>
         </div>
       </div>
@@ -1127,6 +1160,21 @@ export default function ReportsView({ allData }) {
       {/* ── ABA 4: RELATÓRIO OFICIAL COMPLETO SIIP-UTIP (9 SECÇÕES & ANEXOS) ── */}
       {activeTab === 'siip_official' && (
         <SIIPNationalReportView allData={allData} />
+      )}
+
+      {/* ── ABA 5: INFOGRÁFICO MÓDULO 1 — INTELIGÊNCIA ESTRATÉGICA ── */}
+      {activeTab === 'infographic_m1' && (
+        <Module1InfographicReport records={strategic} />
+      )}
+
+      {/* ── ABA 6: INFOGRÁFICO MÓDULO 2 — INTELIGÊNCIA CRIMINAL ── */}
+      {activeTab === 'infographic_m2' && (
+        <Module2InfographicReport records={criminal} />
+      )}
+
+      {/* ── ABA 7: INFOGRÁFICO MÓDULO 3 — INTELIGÊNCIA OPERACIONAL ── */}
+      {activeTab === 'infographic_m3' && (
+        <Module3InfographicReport records={operational} />
       )}
     </div>
   )

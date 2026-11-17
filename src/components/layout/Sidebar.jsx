@@ -15,6 +15,7 @@ import {
   X,
   Shield,
   Layers,
+  Upload,
 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 
@@ -74,6 +75,13 @@ export default function Sidebar({
       icon: BrainCircuit,
       color: '#a855f7',
       badge: recordCounts?.digital,
+    },
+    {
+      id: 'import',
+      label: 'Importar Dados',
+      sub: 'Módulos 1, 2 e 3 — Excel',
+      icon: Upload,
+      color: '#C6A45C',
     },
     { divider: true },
     {

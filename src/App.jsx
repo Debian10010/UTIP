@@ -14,6 +14,7 @@ import Module4Digital from './components/modules/Module4Digital'
 import AllRecordsView from './components/records/AllRecordsView'
 import MapsView from './components/maps/MapsView'
 import ReportsView from './components/reports/ReportsView'
+import DataImportView from './components/import/DataImportView'
 import GovernanceView from './components/governance/GovernanceView'
 import AlertsView from './components/alerts/AlertsView'
 import UsersView from './components/users/UsersView'
@@ -97,6 +98,7 @@ function AppContent() {
     operational: 'Módulo 3 — Inteligência Operacional e Territorial',
     digital: 'Módulo 4 — Inteligência Digital, Dados e IA',
     records: 'Centro de Registos Integrados',
+    import: 'Importação de Dados — Módulos 1, 2 e 3',
     alerts: 'Alertas e Notificações de Segurança',
     maps: 'Mapa de Moçambique & Georreferência',
     reports: 'Relatórios Integrados',
@@ -234,6 +236,10 @@ function AppContent() {
                 onDeleteRecord={handleDeleteRecord}
                 onUpdateStatus={handleUpdateStatus}
               />
+            )}
+
+            {currentPage === 'import' && (
+              <DataImportView onImportSuccess={() => loadAll()} />
             )}
 
             {currentPage === 'alerts' && <AlertsView />}
