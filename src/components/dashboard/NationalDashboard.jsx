@@ -206,6 +206,40 @@ export default function NationalDashboard({
   return (
     <div className="space-y-6">
 
+      {/* ══ BARRA RESUMO NACIONAL ══════════════════════════════════════════════ */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-sm">
+          <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center shrink-0">
+            <Activity size={18} className="text-[#245B8F]" />
+          </div>
+          <div>
+            <div className="text-[11px] text-slate-500 font-semibold uppercase tracking-wide">Total Nacional de Ocorrências</div>
+            <div className="text-xl font-black text-slate-800 leading-tight">{securityStats.totalOccurrences.toLocaleString('pt-PT')}</div>
+          </div>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-sm">
+          <div className="w-9 h-9 rounded-xl bg-orange-50 flex items-center justify-center shrink-0">
+            <MapPin size={18} className="text-orange-500" />
+          </div>
+          <div>
+            <div className="text-[11px] text-slate-500 font-semibold uppercase tracking-wide">Província com Maior Pressão</div>
+            <div className="text-base font-black text-slate-800 leading-tight">
+              {securityStats.stats[0]?.province || '—'}
+              <span className="ml-1.5 text-xs font-bold text-orange-500">({securityStats.stats[0]?.occurrences?.toLocaleString('pt-PT') || 0} ocorr.)</span>
+            </div>
+          </div>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-sm">
+          <div className="w-9 h-9 rounded-xl bg-red-50 flex items-center justify-center shrink-0">
+            <ShieldAlert size={18} className="text-red-500" />
+          </div>
+          <div>
+            <div className="text-[11px] text-slate-500 font-semibold uppercase tracking-wide">Nível de Risco Nacional</div>
+            <div className="text-base font-black text-slate-800 leading-tight">{securityStats.nationalRisk || '—'}</div>
+          </div>
+        </div>
+      </div>
+
       {/* ══════════════════════════════════════════════════════════════════════
           1. PRIMEIRA LINHA — INDICADORES PRINCIPAIS (KPI CARDS)
       ══════════════════════════════════════════════════════════════════════ */}

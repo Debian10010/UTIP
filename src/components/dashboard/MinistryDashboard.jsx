@@ -246,6 +246,41 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
 
   return (
     <div className="space-y-5">
+
+      {/* ══ BARRA RESUMO NACIONAL ══════════════════════════════════════════════ */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="bg-[#163A5F]/30 border border-[#C6A45C]/30 rounded-2xl px-4 py-3 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-[#C6A45C]/10 flex items-center justify-center shrink-0">
+            <BarChart3 size={18} className="text-[#C6A45C]" />
+          </div>
+          <div>
+            <div className="text-[11px] text-slate-400 font-semibold uppercase tracking-wide">Total Nacional de Ocorrências</div>
+            <div className="text-xl font-black text-white leading-tight">{securityStats.totalOccurrences.toLocaleString('pt-PT')}</div>
+          </div>
+        </div>
+        <div className="bg-[#163A5F]/30 border border-[#C6A45C]/30 rounded-2xl px-4 py-3 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-orange-500/10 flex items-center justify-center shrink-0">
+            <MapPin size={18} className="text-orange-400" />
+          </div>
+          <div>
+            <div className="text-[11px] text-slate-400 font-semibold uppercase tracking-wide">Província com Maior Pressão</div>
+            <div className="text-base font-black text-white leading-tight">
+              {securityStats.stats[0]?.province || '—'}
+              <span className="ml-1.5 text-xs font-bold text-orange-400">({securityStats.stats[0]?.occurrences?.toLocaleString('pt-PT') || 0} ocorr.)</span>
+            </div>
+          </div>
+        </div>
+        <div className="bg-[#163A5F]/30 border border-[#C6A45C]/30 rounded-2xl px-4 py-3 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-red-500/10 flex items-center justify-center shrink-0">
+            <ShieldAlert size={18} className="text-red-400" />
+          </div>
+          <div>
+            <div className="text-[11px] text-slate-400 font-semibold uppercase tracking-wide">Nível de Risco Nacional</div>
+            <div className="text-base font-black text-white leading-tight">{securityStats.nationalRisk || '—'}</div>
+          </div>
+        </div>
+      </div>
+
       {/* ── TOPO INSTITUCIONAL — GABINETE DO MINISTRO DO INTERIOR ──────────── */}
       <div className="bg-gradient-to-r from-[#163A5F] via-[#1d4875] to-[#122842] text-white p-6 rounded-3xl border-2 border-[#C6A45C]/50 shadow-2xl relative overflow-hidden">
         {/* Marca d'água subtil do Emblema */}

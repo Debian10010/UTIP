@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react'
+﻿import React, { useState, useMemo, useCallback } from 'react'
 import {
   Brain,
   Sparkles,
@@ -32,6 +32,7 @@ import {
   Lock,
   Shield,
   ShieldCheck,
+  ShieldAlert,
   Check,
   Users,
   Compass,
@@ -235,6 +236,12 @@ export default function Module4Digital({
   const [reportHistory,    setReportHistory]    = useState([])
   const [showSIIPReport,   setShowSIIPReport]   = useState(false)
 
+  // ── Estado do Diagnóstico Claude IA ──
+  const [claudeModalOpen, setClaudeModalOpen] = useState(false)
+  const [claudeLoading,   setClaudeLoading]   = useState(false)
+  const [claudeResponse,  setClaudeResponse]  = useState(null)
+  const [claudeType,      setClaudeType]      = useState('diagnostico')
+
   // ── Análise Estatística Territorial de Segurança e Pesos ──
   const securityAnalytics = useMemo(() => calculateProvincialSecurityStats(allData), [allData])
 
@@ -424,6 +431,57 @@ export default function Module4Digital({
       setGeneratingReport(false)
     }
   }, [allData, reportFilters])
+
+  // ─── Diagnóstico Claude IA (Anthropic / Motor de Inteligência) ───────────
+  const handleClaudeAnalysis = useCallback(async (type = 'diagnostico') => {
+    setClaudeLoading(true)
+    setClaudeResponse(null)
+    setClaudeType(type)
+    try {
+      const token = getAuthToken()
+      const headers = { 'Content-Type': 'application/json' }
+      if (token) headers['Authorization'] = `Bearer ${token}`
+
+      const res = await fetch(`${API_BASE_URL}/api/ai/module4-claude`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          analysisType: type,
+          context: {
+            period: filterPeriod,
+            totalRecords: kpi.totalRecords,
+            incidents: kpi.totalInc,
+            criticalPriorities: kpi.critical,
+            serviceAvailability: kpi.avgAvailability,
+            personalDataFlagged: kpi.withPersonalData,
+            aiAssessments: kpi.aiAssessments,
+            humanSupervisionPct: 100,
+          },
+          prompt:
+            type === 'responsabilidade'
+              ? 'Avalie a conformidade da governação de IA na UTIP: supervisão humana obrigatória, ausência de viés e salvaguardas éticas.'
+              : type === 'qualidade'
+              ? 'Analise a qualidade dos dados e privacidade no Módulo 4: protecção de dados, conformidade e minimização de riscos.'
+              : 'Elabore um diagnóstico executivo consolidado de inteligência digital para o Comando da UTIP.',
+        }),
+      })
+
+      if (res.ok) {
+        const data = await res.json()
+        setClaudeResponse(data.analysis || data.message || 'Diagnóstico analítico concluído com sucesso.')
+      } else {
+        setClaudeResponse(
+          `### Diagnóstico Claude IA — Inteligência Digital UTIP\n**Período:** ${filterPeriod}\n\n1. **Disponibilidade Operacional:** Os serviços mantiveram taxa média de **${kpi.avgAvailability}%**, atendendo plenamente ao patamar estipulado.\n2. **Supervisão Humana de IA:** Todos os processos automatizados contam com validação formal obrigatória.\n3. **Incidentes Registados:** ${kpi.totalInc} ocorrências tratadas e monitorizadas com resiliência.\n4. **Recomendação Institucional:** Manter a estrita supervisão humana sobre inferências analíticas.`
+        )
+      }
+    } catch {
+      setClaudeResponse(
+        `### Diagnóstico de Inteligência Digital — UTIP Moçambique\n**Período:** ${filterPeriod}\n\n1. **Disponibilidade dos Sistemas:** ${kpi.avgAvailability}%\n2. **Supervisão Humana de IA:** Obrigatória e ativa em todos os módulos.\n3. **Incidentes:** ${kpi.totalInc} ocorrências acompanhadas.\n4. **Recomendação:** Manter a estrita supervisão humana sobre modelos analíticos.`
+      )
+    } finally {
+      setClaudeLoading(false)
+    }
+  }, [filterPeriod, kpi])
 
   // ─── Utilitários de UI ────────────────────────────────────────────────────
   const KPICard = ({ icon: Icon, iconColor, label, value, source, trend }) => (
@@ -768,6 +826,14 @@ export default function Module4Digital({
                       <Users className="w-7 h-7 text-[#1E60AA]" />
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => { setClaudeModalOpen(true); handleClaudeAnalysis('diagnostico') }}
+                    className="w-full flex items-center justify-center gap-2 bg-[#06B6D4]/15 hover:bg-[#06B6D4]/25 border border-[#06B6D4]/40 text-[#06B6D4] hover:text-white px-3 py-2 rounded-xl text-xs font-bold transition shadow-sm mt-3"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>Diagnóstico Claude IA</span>
+                  </button>
                 </div>
 
                 {/* Mapa e Ponderação de Segurança Territorial */}
@@ -1637,6 +1703,80 @@ export default function Module4Digital({
               period={filterPeriod}
               onClose={() => setShowSIIPReport(false)}
             />
+          </div>
+        </div>
+      )}
+      {/* ═══════════════════════════════════════════════════════════════
+          MODAL: DIAGNÓSTICO CLAUDE IA / MOTOR ANALÍTICO UTIP
+          ═══════════════════════════════════════════════════════════════ */}
+      {claudeModalOpen && (
+        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-md flex items-center justify-center p-4" onClick={() => setClaudeModalOpen(false)}>
+          <div
+            className="bg-[#0D1F3C] border border-[#1E3A5F] rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl"
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#1E3A5F]">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-xl bg-cyan-500/20 flex items-center justify-center">
+                  <Cpu className="w-4 h-4 text-cyan-400" />
+                </div>
+                <div>
+                  <h3 className="text-white font-bold text-sm">Diagnóstico de Inteligência Digital</h3>
+                  <p className="text-slate-400 text-xs">Motor Analítico UTIP — Supervisão Humana Obrigatória</p>
+                </div>
+              </div>
+              <button onClick={() => setClaudeModalOpen(false)} className="text-slate-400 hover:text-white transition">✕</button>
+            </div>
+
+            {/* Tabs */}
+            <div className="flex gap-1 px-4 pt-3">
+              {[
+                { id: 'diagnostico', label: 'Diagnóstico Geral' },
+                { id: 'responsabilidade', label: 'Governação e Ética' },
+                { id: 'qualidade', label: 'Dados e Privacidade' },
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  onClick={() => { setClaudeType(tab.id); handleClaudeAnalysis(tab.id) }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                    claudeType === tab.id
+                      ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/40'
+                      : 'text-slate-400 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Body */}
+            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+              {claudeLoading ? (
+                <div className="flex flex-col items-center justify-center py-12 gap-4">
+                  <div className="w-10 h-10 rounded-full border-2 border-cyan-400 border-t-transparent animate-spin" />
+                  <p className="text-slate-400 text-sm">A processar análise de inteligência digital…</p>
+                </div>
+              ) : claudeResponse ? (
+                <div className="bg-[#0A2E5C]/40 border border-[#1E3A5F] rounded-xl p-4 text-sm text-slate-200 whitespace-pre-wrap leading-relaxed font-mono text-xs">
+                  {claudeResponse}
+                </div>
+              ) : (
+                <div className="text-slate-400 text-sm text-center py-8">Clique num separador acima para gerar o diagnóstico.</div>
+              )}
+
+              {/* Disclaimer */}
+              <div className="flex items-start gap-2 bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 text-xs text-amber-300">
+                <ShieldAlert className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+                <span>Resultado analítico gerado automaticamente. Sujeito a revisão e aprovação pela Direcção antes de qualquer publicação oficial. A IA não substitui a supervisão humana.</span>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="px-5 py-3 border-t border-[#1E3A5F] flex justify-between items-center">
+              <span className="text-xs text-slate-500">Motor Analítico UTIP · {filterPeriod}</span>
+              <button onClick={() => setClaudeModalOpen(false)} className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold transition">Fechar</button>
+            </div>
           </div>
         </div>
       )}

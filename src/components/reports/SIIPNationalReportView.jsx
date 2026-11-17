@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import {
   Shield,
   Download,
@@ -56,8 +56,42 @@ export default function SIIPNationalReportView({
   const { totalOccurrences, stats, nationalRisk, nationalResponse, nationalConfidence } =
     calculateProvincialSecurityStats(allData)
 
+  const [pdfLoading, setPdfLoading] = useState(false)
+
   const handlePrint = () => {
     window.print()
+  }
+
+  const handleExportPDF = async () => {
+    setPdfLoading(true)
+    try {
+      const token = localStorage.getItem('utip_token') || localStorage.getItem('token')
+      const headers = { 'Content-Type': 'application/json' }
+      if (token) headers['Authorization'] = `Bearer ${token}`
+
+      const res = await fetch('/api/reports/siip-national', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ format: 'pdf', period }),
+      })
+
+      if (res.ok) {
+        const blob = await res.blob()
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = `SIIP-UTIP-${period || new Date().getFullYear()}.pdf`
+        a.click()
+        URL.revokeObjectURL(url)
+      } else {
+        window.print()
+      }
+    } catch (err) {
+      console.error('Erro ao exportar PDF:', err)
+      window.print()
+    } finally {
+      setPdfLoading(false)
+    }
   }
 
   const handleExportExcel = () => {
@@ -165,6 +199,13 @@ export default function SIIPNationalReportView({
             className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition cursor-pointer"
           >
             <FileSpreadsheet size={15} /> Exportar Excel (.xlsx)
+          </button>
+          <button
+            onClick={handleExportPDF}
+            disabled={pdfLoading}
+            className="px-3.5 py-1.5 bg-red-700 hover:bg-red-800 disabled:opacity-60 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition cursor-pointer"
+          >
+            <Download size={15} /> {pdfLoading ? 'A exportar…' : 'Exportar PDF'}
           </button>
           <button
             onClick={handlePrint}
@@ -749,14 +790,13 @@ export default function SIIPNationalReportView({
                   <tr>
                     <th className="py-3 px-2 text-center w-8">#</th>
                     <th className="py-3 px-3">Província</th>
-                    <th className="py-3 px-3 text-right">Ocorrências</th>
-                    <th className="py-3 px-2 text-right">Variação</th>
-                    <th className="py-3 px-2 text-right">Risco</th>
-                    <th className="py-3 px-2 text-right">Resposta</th>
-                    <th className="py-3 px-2 text-right">Confiança</th>
-                    <th className="py-3 px-3">Crime Mais Comum</th>
+                    <th className="py-3 px-3 text-right">Total Ocorrências</th>
+                    <th className="py-3 px-2 text-right">Variação (%)</th>
                     <th className="py-3 px-3 text-right bg-[#163A5F] text-[#C6A45C]">Peso (%)</th>
+                    <th className="py-3 px-2 text-right">Pontuação Risco</th>
+                    <th className="py-3 px-2 text-right">Capacidade Resposta</th>
                     <th className="py-3 px-3 text-center bg-[#163A5F] text-white">Nível de Segurança</th>
+                    <th className="py-3 px-3">Categoria Mais Frequente</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 font-medium">
@@ -768,13 +808,11 @@ export default function SIIPNationalReportView({
                         {row.occurrences.toLocaleString('pt-PT')}
                       </td>
                       <td className="py-2.5 px-2 text-right font-bold text-red-600">{row.variation}</td>
-                      <td className="py-2.5 px-2 text-right font-mono text-slate-800">{row.risk}</td>
-                      <td className="py-2.5 px-2 text-right font-mono text-slate-800">{row.response}</td>
-                      <td className="py-2.5 px-2 text-right font-mono text-slate-800">{row.confidence}</td>
-                      <td className="py-2.5 px-3 text-slate-700">{row.dominantCrime}</td>
                       <td className="py-2.5 px-3 text-right font-mono font-black text-slate-900 bg-amber-50/80 border-l border-r border-slate-200">
                         {row.peso}
                       </td>
+                      <td className="py-2.5 px-2 text-right font-mono text-slate-800">{row.risk}</td>
+                      <td className="py-2.5 px-2 text-right font-mono text-slate-800">{row.response}</td>
                       <td className="py-2.5 px-3 text-center">
                         <span
                           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black border ${row.levelBadgeColor}`}
@@ -783,6 +821,7 @@ export default function SIIPNationalReportView({
                           {row.securityLevel}
                         </span>
                       </td>
+                      <td className="py-2.5 px-3 text-slate-700 font-semibold">{row.dominantCrime}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -795,18 +834,17 @@ export default function SIIPNationalReportView({
                       {totalOccurrences.toLocaleString('pt-PT')}
                     </td>
                     <td className="py-3 px-2 text-right font-black text-red-600">+24,4%</td>
-                    <td className="py-3 px-2 text-right font-mono">{nationalRisk}</td>
-                    <td className="py-3 px-2 text-right font-mono">{nationalResponse}</td>
-                    <td className="py-3 px-2 text-right font-mono">{nationalConfidence}</td>
-                    <td className="py-3 px-3 text-slate-500 italic">Furto / Roubo (Nac.)</td>
                     <td className="py-3 px-3 text-right font-mono font-black text-[#163A5F] bg-amber-100/90 text-sm">
                       100,0%
                     </td>
+                    <td className="py-3 px-2 text-right font-mono">{nationalRisk}</td>
+                    <td className="py-3 px-2 text-right font-mono">{nationalResponse}</td>
                     <td className="py-3 px-3 text-center">
                       <span className="px-2 py-0.5 rounded bg-slate-800 text-white font-mono text-[10px]">
                         Nacional Ponderado
                       </span>
                     </td>
+                    <td className="py-3 px-3 text-slate-500 italic">Furto / Roubo (Nac.)</td>
                   </tr>
                 </tfoot>
               </table>
