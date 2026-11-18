@@ -830,3 +830,63 @@ function triggerDownload(blob, filename) {
   a.click()
   URL.revokeObjectURL(a.href)
 }
+
+// ── EXPORTAÇÃO DE INFOGRÁFICO COMO PDF (html2canvas → jsPDF) ─────────────────
+// Captura o elemento React já renderizado e gera PDF com visual idêntico ao ecrã.
+// Uso: exportInfographicPDF(elementRef.current, 'UTIP_Modulo1_Infografico.pdf')
+export async function exportInfographicPDF(element, filename = 'UTIP_Infografico.pdf') {
+  if (!element) {
+    console.error('exportInfographicPDF: elemento não encontrado')
+    return
+  }
+  try {
+    // importação dinâmica para não aumentar bundle quando não utilizado
+    const html2canvas = (await import('html2canvas')).default
+
+    // Capturar o elemento com alta resolução (escala 2 = 2× pixels → melhor qualidade)
+    const canvas = await html2canvas(element, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: '#ffffff',
+      logging: false,
+      imageTimeout: 15000,
+      removeContainer: true,
+    })
+
+    const imgData = canvas.toDataURL('image/jpeg', 0.95)
+
+    // Dimensões em mm (A4 paisagem para caber o layout de 3 colunas)
+    // Se o infográfico for mais alto que largo → retrato; se mais largo → paisagem
+    const canvasW = canvas.width
+    const canvasH = canvas.height
+    const isLandscape = canvasW > canvasH * 0.9
+
+    const orientation = isLandscape ? 'landscape' : 'portrait'
+    const pageW = isLandscape ? 297 : 210
+    const pageH = isLandscape ? 210 : 297
+    const marginMM = 8
+
+    const availW = pageW - marginMM * 2
+    const availH = pageH - marginMM * 2
+
+    // Calcular dimensões mantendo proporção do canvas
+    const ratio = canvasW / canvasH
+    let imgW = availW
+    let imgH = imgW / ratio
+
+    // Se a altura calculada exceder a página → escalar pela altura
+    if (imgH > availH) {
+      imgH = availH
+      imgW = imgH * ratio
+    }
+
+    const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation })
+    doc.addImage(imgData, 'JPEG', marginMM, marginMM, imgW, imgH)
+    doc.save(filename.toLowerCase().endsWith('.pdf') ? filename : `${filename}.pdf`)
+  } catch (err) {
+    console.error('Falha ao exportar infográfico PDF:', err)
+    // fallback: impressão do browser
+    window.print()
+  }
+}

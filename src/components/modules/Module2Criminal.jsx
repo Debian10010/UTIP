@@ -5,7 +5,7 @@ import {
   TrendingUp, TrendingDown, Minus, FileSpreadsheet, FileText,
   Calendar, MapPin, BarChart3, Bell, ClipboardList, Shield,
   ArrowRight, RefreshCw, Info, Lock, Flame, ChevronRight,
-  X, FileCheck, Users, Hash, Activity, Package, Printer,
+  X, FileCheck, Users, Hash, Activity, Package, Printer, FileBarChart,
 } from 'lucide-react'
 import {
   PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart,
@@ -27,7 +27,8 @@ import {
   CRIMINAL_CONFIDENCE_LEVELS,
   CRIMINAL_REQUIRED_PRODUCTS,
 } from '../../constants'
-import { exportXLSX } from '../../services/exportService'
+import { exportXLSX, exportCriminalPDF } from '../../services/exportService'
+import Module2InfographicReport from '../reports/Module2InfographicReport'
 
 // ── Paleta Institucional ──────────────────────────────────────────────────────
 const C = {
@@ -356,6 +357,7 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
   // ── Tabs ──────────────────────────────────────────────────────────────────────
   const tabs = [
     { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
+    { id: 'infografico', label: 'Infográfico M2', icon: FileBarChart },
     { id: 'recolha', label: 'Recolha Criminal', icon: ClipboardList },
     { id: 'instrucoes', label: 'Instruções', icon: Info },
     { id: 'relatorios', label: 'Relatórios', icon: FileText },
@@ -906,13 +908,29 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
         </div>
       )}
 
+      {/* ─── INFOGRÁFICO MÓDULO 2 ────────────────────────────────────────────── */}
+      {tab === 'infografico' && (
+        <div className="p-4 md:p-6 max-w-6xl mx-auto space-y-4">
+          <Module2InfographicReport records={filtered.length ? filtered : records} />
+        </div>
+      )}
+
       {/* ─── RELATÓRIOS ─────────────────────────────────────────────────────────── */}
       {tab === 'relatorios' && (
-        <div className="p-4 md:p-6 max-w-4xl mx-auto space-y-4">
-          <div className="bg-[#163A5F] border border-[#245B8F]/60 rounded-2xl p-5">
-            <h2 className="text-xl font-bold text-white mb-1">Relatórios — Módulo 2</h2>
-            <p className="text-slate-400 text-sm">Produtos de inteligência criminal geráveis com base nos registos validados.</p>
+        <div className="p-4 md:p-6 max-w-6xl mx-auto space-y-6">
+          <div className="bg-[#163A5F] border border-[#245B8F]/60 rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-bold text-white mb-1">Relatórios — Módulo 2</h2>
+              <p className="text-slate-400 text-sm">Produtos de inteligência criminal geráveis com base nos registos consolidados e validados.</p>
+            </div>
+            <button
+              onClick={() => exportXLSX(filtered.length ? filtered : records, `UTIP_Modulo2_Base_Geral_${new Date().toISOString().slice(0, 10)}.xlsx`, 'Inteligência Criminal')}
+              className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md cursor-pointer self-start md:self-auto"
+            >
+              <FileSpreadsheet className="w-4 h-4" /> Baixar Todos em Excel (.xlsx)
+            </button>
           </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {[
               { label: 'Relatório Estatístico Criminal', icon: FileSpreadsheet, desc: 'Sumário estatístico das ocorrências agregadas por província, categoria e período.', color: C.mid },
@@ -929,17 +947,32 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
                   <div className="font-bold text-white mb-1">{p.label}</div>
                   <div className="text-xs text-slate-400 mb-3">{p.desc}</div>
                   <div className="flex gap-2">
-                    <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#245B8F]/40 hover:bg-[#245B8F]/70 text-sm text-white transition-colors">
+                    <button
+                      onClick={() => exportCriminalPDF(filtered.length ? filtered : records, filterPeriod)}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#245B8F]/60 hover:bg-[#245B8F] text-xs font-bold text-white transition-colors cursor-pointer"
+                      title="Baixar Relatório em PDF"
+                    >
                       <Printer className="w-3.5 h-3.5" /> PDF
                     </button>
-                    <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#245B8F]/40 hover:bg-[#245B8F]/70 text-sm text-white transition-colors">
-                      <Download className="w-3.5 h-3.5" /> Excel
+                    <button
+                      onClick={() => exportXLSX(filtered.length ? filtered : records, `UTIP_Modulo2_${p.label.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.xlsx`, 'Inteligência Criminal')}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600/70 hover:bg-emerald-600 text-xs font-bold text-white transition-colors cursor-pointer"
+                      title="Baixar Relatório em Excel (.xlsx) com cabeçalhos oficiais em Português"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Excel (.xlsx)
                     </button>
                   </div>
                 </div>
               </div>
             ))}
           </div>
+
+          {/* Painel Infográfico Integrado do Módulo 2 */}
+          <div className="pt-4 border-t border-[#245B8F]/30">
+            <h3 className="text-sm font-bold text-[#C6A45C] uppercase tracking-wider mb-3">Painel Infográfico Oficial — Inteligência Criminal</h3>
+            <Module2InfographicReport records={filtered.length ? filtered : records} />
+          </div>
+
           <div className="bg-amber-900/20 border border-amber-500/40 rounded-xl p-4 text-sm text-amber-200">
             <strong>Nota:</strong> Os relatórios são gerados com base nos dados actualmente disponíveis na base de dados local. Dados simulados para fins de demonstração — não constituem estatísticas criminais oficiais.
           </div>
