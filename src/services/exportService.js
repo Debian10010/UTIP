@@ -1516,6 +1516,10 @@ function pdfKpi(doc, y, kpis) {
 }
 
 export function exportStrategicPDF(records, period) {
+  const el = typeof document !== 'undefined' && document.getElementById('utip-infographic-m1')
+  if (el) {
+    return exportInfographicPDF(el, `UTIP_Modulo1_Inteligencia_Estrategica_${(period || 'Outubro_2026').replace(/\s+/g, '_')}.pdf`)
+  }
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   let y = pdfHeader(doc, 'Relatório — Módulo 1: Inteligência Estratégica', 'Cenários, riscos e ameaças à segurança nacional', period)
 
@@ -1563,6 +1567,10 @@ export function exportStrategicPDF(records, period) {
 }
 
 export function exportCriminalPDF(records, period) {
+  const el = typeof document !== 'undefined' && document.getElementById('utip-infographic-m2')
+  if (el) {
+    return exportInfographicPDF(el, `UTIP_Modulo2_Inteligencia_Criminal_${(period || 'Outubro_2026').replace(/\s+/g, '_')}.pdf`)
+  }
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   let y = pdfHeader(doc, 'Relatório — Módulo 2: Inteligência Criminal', 'Ocorrências agregadas por categoria e província', period)
 
@@ -1593,6 +1601,10 @@ export function exportCriminalPDF(records, period) {
 }
 
 export function exportOperationalPDF(records, period) {
+  const el = typeof document !== 'undefined' && document.getElementById('utip-infographic-m3')
+  if (el) {
+    return exportInfographicPDF(el, `UTIP_Modulo3_Inteligencia_Operacional_${(period || 'Outubro_2026').replace(/\s+/g, '_')}.pdf`)
+  }
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   let y = pdfHeader(doc, 'Relatório — Módulo 3: Inteligência Operacional e Territorial', 'Execução de actividades, coordenação e cobertura territorial', period)
 
@@ -1635,6 +1647,10 @@ export function exportOperationalPDF(records, period) {
 }
 
 export function exportDigitalPDF(records, period) {
+  const el = typeof document !== 'undefined' && (document.getElementById('utip-infographic-m4') || document.getElementById('utip-infographic-m1'))
+  if (el) {
+    return exportInfographicPDF(el, `UTIP_Modulo4_Relatorio_Geral_${(period || 'Outubro_2026').replace(/\s+/g, '_')}.pdf`)
+  }
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   let y = pdfHeader(doc, 'Relatório — Módulo 4: Inteligência Digital, Dados e IA', 'Sistemas de informação, cibersegurança agregada e supervisão de IA', period)
 
@@ -1676,6 +1692,10 @@ export function exportDigitalPDF(records, period) {
 }
 
 export function exportNationalPDF(allData, period) {
+  const el = typeof document !== 'undefined' && (document.getElementById('utip-infographic-m4') || document.getElementById('utip-infographic-m1'))
+  if (el) {
+    return exportInfographicPDF(el, `UTIP_Relatorio_Nacional_Integrado_${(period || 'Outubro_2026').replace(/\s+/g, '_')}.pdf`)
+  }
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   let y = pdfHeader(doc, 'Relatório Nacional Integrado — UTIP', 'Situação Nacional — Quatro módulos integrados', period)
 
@@ -1921,61 +1941,68 @@ function triggerDownload(blob, filename) {
 }
 
 // ── EXPORTAÇÃO DE INFOGRÁFICO COMO PDF (html2canvas → jsPDF) ─────────────────
-// Captura o elemento React já renderizado e gera PDF com visual idêntico ao ecrã.
-// Uso: exportInfographicPDF(elementRef.current, 'UTIP_Modulo1_Infografico.pdf')
-export async function exportInfographicPDF(element, filename = 'UTIP_Infografico.pdf') {
-  if (!element) {
-    console.error('exportInfographicPDF: elemento não encontrado')
+// Captura o elemento com proporção 3:2 idêntica ao design de inteligência estratégica.
+// Suporta passagem de DOM Node ou ID (string).
+export async function exportInfographicPDF(elementOrId, filename = 'UTIP_Infografico.pdf') {
+  let targetEl = elementOrId
+  if (typeof elementOrId === 'string') {
+    targetEl = document.getElementById(elementOrId)
+  }
+  if (!targetEl && typeof document !== 'undefined') {
+    targetEl = document.getElementById('utip-infographic-m1') ||
+               document.getElementById('utip-infographic-m2') ||
+               document.getElementById('utip-infographic-m3') ||
+               document.getElementById('utip-infographic-m4')
+  }
+
+  if (!targetEl) {
+    console.error('exportInfographicPDF: elemento infográfico não encontrado')
+    window.print()
     return
   }
+
   try {
-    // importação dinâmica para não aumentar bundle quando não utilizado
     const html2canvas = (await import('html2canvas')).default
 
-    // Capturar o elemento com alta resolução (escala 2 = 2× pixels → melhor qualidade)
-    const canvas = await html2canvas(element, {
+    // Capturar o elemento com alta resolução (scale: 2)
+    const canvas = await html2canvas(targetEl, {
       scale: 2,
       useCORS: true,
       allowTaint: true,
-      backgroundColor: '#ffffff',
+      backgroundColor: '#F4F8FC',
       logging: false,
       imageTimeout: 15000,
       removeContainer: true,
     })
 
-    const imgData = canvas.toDataURL('image/jpeg', 0.95)
+    const imgData = canvas.toDataURL('image/jpeg', 0.98)
 
-    // Dimensões em mm (A4 paisagem para caber o layout de 3 colunas)
-    // Se o infográfico for mais alto que largo → retrato; se mais largo → paisagem
+    // Dimensões do canvas gerado
     const canvasW = canvas.width
     const canvasH = canvas.height
-    const isLandscape = canvasW > canvasH * 0.9
-
-    const orientation = isLandscape ? 'landscape' : 'portrait'
-    const pageW = isLandscape ? 297 : 210
-    const pageH = isLandscape ? 210 : 297
-    const marginMM = 8
-
-    const availW = pageW - marginMM * 2
-    const availH = pageH - marginMM * 2
-
-    // Calcular dimensões mantendo proporção do canvas
     const ratio = canvasW / canvasH
-    let imgW = availW
-    let imgH = imgW / ratio
 
-    // Se a altura calculada exceder a página → escalar pela altura
-    if (imgH > availH) {
-      imgH = availH
-      imgW = imgH * ratio
+    // Proporção 3:2 institucional (300mm x 200mm) para visual executivo sem margens cortadas
+    let pdfW = 300
+    let pdfH = 200
+    if (ratio < 1.1) {
+      pdfW = 210
+      pdfH = 297
+    } else {
+      pdfW = 300
+      pdfH = Math.round((300 / ratio) * 10) / 10
     }
 
-    const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation })
-    doc.addImage(imgData, 'JPEG', marginMM, marginMM, imgW, imgH)
+    const doc = new jsPDF({
+      unit: 'mm',
+      format: [pdfW, pdfH],
+      orientation: ratio >= 1.1 ? 'landscape' : 'portrait',
+    })
+
+    doc.addImage(imgData, 'JPEG', 0, 0, pdfW, pdfH, undefined, 'FAST')
     doc.save(filename.toLowerCase().endsWith('.pdf') ? filename : `${filename}.pdf`)
   } catch (err) {
     console.error('Falha ao exportar infográfico PDF:', err)
-    // fallback: impressão do browser
     window.print()
   }
 }

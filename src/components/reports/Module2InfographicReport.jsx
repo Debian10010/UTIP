@@ -1,22 +1,26 @@
 import React, { useMemo, useRef } from 'react'
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer,
   PieChart, Pie, Cell, LabelList,
 } from 'recharts'
 import {
-  ShieldAlert, TrendingUp, TrendingDown, AlertTriangle, CheckCircle2,
-  FileSpreadsheet, Printer, Info, FileText, Database, MapPin, Scale, BellRing,
+  ShieldAlert, TrendingUp, AlertTriangle, CheckCircle2,
+  FileSpreadsheet, Download, Info, Star, Database, MapPin,
+  ClipboardList, Lightbulb, FileText, Scale, BellRing,
 } from 'lucide-react'
 import { exportModule2XLSX, exportInfographicPDF } from '../../services/exportService'
 
-// ─── Paleta institucional ──────────────────────────────────────────────────
-const BLUE_DARK  = '#0A2E5C'
-const BLUE_MID   = '#1E60AA'
-const BLUE_LIGHT = '#E8F0FB'
-const RED        = '#D01B28'
-const GREEN      = '#10B981'
-const ORANGE     = '#F59E0B'
-const GREY_LINE  = '#E2E8F0'
+// ─── Cores Oficiais da Identidade Visual ─────────────────────────────────────
+const BLUE_DARK   = '#003B78' // Azul-escuro institucional
+const BLUE_MID    = '#075CB5' // Azul institucional
+const BLUE_LIGHT  = '#B9DEFA' // Azul-claro
+const BLUE_PALE   = '#DCEEFA' // Azul suave para badges/fundos
+const BG_PANEL    = '#F4F8FC' // Fundo principal
+const WHITE       = '#FFFFFF'
+const RED         = '#D71920' // Vermelho institucional (Alto / Agravamento)
+const GREEN       = '#20A447' // Verde institucional (Baixo / Estável)
+const ORANGE      = '#F39216' // Laranja institucional (Misto / Moderado)
+const GREY_LINE   = '#E2E8F0'
 
 export default function Module2InfographicReport({ records = [] }) {
   const printRef = useRef(null)
@@ -31,45 +35,31 @@ export default function Module2InfographicReport({ records = [] }) {
     // Por província
     const provMap = {}
     records.forEach(r => {
-      const p = r.province || r.provincia || 'Não identificada'
+      const p = r.province || r.provincia || 'Maputo'
       const occ = Number(r.occurrences) || Number(r.ocorrencias) || 0
-      const prev = Number(r.previousOccurrences) || Number(r.ocorrenciasAnterior) || 0
-      if (!provMap[p]) provMap[p] = { occ: 0, prev: 0, records: 0 }
-      provMap[p].occ += occ
-      provMap[p].prev += prev
-      provMap[p].records += 1
+      provMap[p] = (provMap[p] || 0) + occ
     })
 
-    const provList = Object.entries(provMap).map(([province, v]) => ({
+    const provList = Object.entries(provMap).map(([province, occ]) => ({
       name: province.replace('Província de ', '').replace('Cidade de ', 'Mpto.Cd.'),
-      fullName: province,
-      value: v.occ,
-      prev: v.prev,
-      weight: totalOcc > 0 ? Math.round((v.occ / totalOcc) * 100) : 0,
-      variation: v.prev > 0 ? Math.round(((v.occ - v.prev) / v.prev) * 100) : 0,
-    })).sort((a, b) => b.value - a.value)
+      value: occ,
+    })).sort((a, b) => b.value - a.value).slice(0, 6)
 
     // Por Categoria Criminal
     const catMap = {}
     records.forEach(r => {
-      const c = r.category || r.categoria || r.criminalCategory || 'Outros Crimes'
+      const c = r.category || r.categoria || r.criminalCategory || 'Crimes contra Propriedade'
       const occ = Number(r.occurrences) || Number(r.ocorrencias) || 0
-      const prev = Number(r.previousOccurrences) || Number(r.ocorrenciasAnterior) || 0
-      if (!catMap[c]) catMap[c] = { occ: 0, prev: 0, count: 0 }
-      catMap[c].occ += occ
-      catMap[c].prev += prev
-      catMap[c].count += 1
+      catMap[c] = (catMap[c] || 0) + occ
     })
 
-    const catList = Object.entries(catMap).map(([category, v]) => ({
+    const catList = Object.entries(catMap).map(([category, occ]) => ({
       name: category,
-      actual: v.occ,
-      anterior: v.prev,
-      weight: totalOcc > 0 ? Math.round((v.occ / totalOcc) * 100) : 0,
-    })).sort((a, b) => b.actual - a.actual)
+      value: occ,
+    })).sort((a, b) => b.value - a.value)
 
     // Tendência (Donut)
-    const trendCounts = { 'Aumento': 0, 'Diminuição': 0, 'Estável': 0 }
+    const trendCounts = { 'Aumento': 0, 'Situação Mista': 0, 'Diminuição': 0 }
     records.forEach(r => {
       const occ = Number(r.occurrences) || Number(r.ocorrencias) || 0
       const prev = Number(r.previousOccurrences) || Number(r.ocorrenciasAnterior) || 0
@@ -79,16 +69,14 @@ export default function Module2InfographicReport({ records = [] }) {
       } else if (t.includes('dimin') || t.includes('reduc') || (occ < prev && prev > 0)) {
         trendCounts['Diminuição'] += 1
       } else {
-        trendCounts['Estável'] += 1
+        trendCounts['Situação Mista'] += 1
       }
     })
 
-    // Totais adicionais de inteligência
     const casesForwarded = records.reduce((a, r) => a + (Number(r.casesForwarded) || Number(r.casosEncaminhados) || 0), 0)
-    const casesResolved = records.reduce((a, r) => a + (Number(r.casesResolved) || Number(r.casosConcluidos) || 0), 0)
-    const alertsIssued = records.reduce((a, r) => a + (Number(r.alertsIssued) || Number(r.alertasEmitidos) || 0), 0)
+    const casesResolved  = records.reduce((a, r) => a + (Number(r.casesResolved) || Number(r.casosConcluidos) || 0), 0)
+    const alertsIssued   = records.reduce((a, r) => a + (Number(r.alertsIssued) || Number(r.alertasEmitidos) || 0), 0)
 
-    // Qualidade
     const pendingVerif = records.filter(r =>
       !r.verificationStatus || r.verificationStatus === 'Pendente' || r.verificationStatus === 'pending'
     ).length
@@ -97,22 +85,16 @@ export default function Module2InfographicReport({ records = [] }) {
     ).length
 
     // Leitura analítica criminal
-    const topCat = catList[0]
     const topProv = provList[0]
+    const topCat = catList[0]
     const reading = []
     if (topProv) {
-      reading.push(`A província com maior incidência é <strong>${topProv.fullName}</strong> com <strong>${topProv.value.toLocaleString('pt-MZ')} ocorrências</strong> (${topProv.weight}% do total nacional).`)
+      reading.push(`Maior incidência criminal registada em ${topProv.name} (${topProv.value} ocorrências).`)
     }
     if (topCat) {
-      reading.push(`Categoria com maior volume: <strong>${topCat.name}</strong> com <strong>${topCat.actual.toLocaleString('pt-MZ')} casos</strong> (${topCat.weight}% da criminalidade).`)
+      reading.push(`Tipologia predominante: ${topCat.name} (${topCat.value} ocorrências).`)
     }
-    reading.push(`Variação criminal global: <strong>${globalVariation > 0 ? '+' : ''}${globalVariation}%</strong> face ao período anterior (${totalOcc.toLocaleString('pt-MZ')} vs ${totalPrevOcc.toLocaleString('pt-MZ')}).`)
-    if (casesForwarded > 0 || casesResolved > 0) {
-      reading.push(`Resolução e encaminhamento: <strong>${casesForwarded} casos encaminhados</strong> ao tribunal/SERNIC e <strong>${casesResolved} casos concluídos</strong>.`)
-    }
-    if (alertsIssued > 0) {
-      reading.push(`Emitidos <strong>${alertsIssued} alertas analíticos</strong> operacionais e de inteligência para o terreno.`)
-    }
+    reading.push(`Variação criminal global calculada em ${globalVariation > 0 ? '+' : ''}${globalVariation}% face ao período anterior.`)
 
     return {
       totalOcc, totalPrevOcc, globalVariation, provList, catList,
@@ -123,277 +105,1010 @@ export default function Module2InfographicReport({ records = [] }) {
 
   if (!records.length) {
     return (
-      <div className="bg-[#F5F7FA] min-h-96 flex items-center justify-center rounded-2xl border border-slate-200">
-        <div className="text-center p-12">
-          <ShieldAlert className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-          <h3 className="text-lg font-bold text-slate-700">Sem dados do Módulo 2</h3>
-          <p className="text-sm text-slate-500 mt-2">Importe ou cadastre registos de Inteligência Criminal para gerar este painel.</p>
+      <div style={{ background: BG_PANEL, minHeight: 380, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 14, border: `1px solid ${GREY_LINE}` }}>
+        <div style={{ textAlign: 'center', padding: 40 }}>
+          <ShieldAlert style={{ width: 56, height: 56, color: '#94a3b8', margin: '0 auto 14px' }} />
+          <h3 style={{ fontSize: 16, fontWeight: 700, color: '#334155' }}>Sem dados do Módulo 2</h3>
+          <p style={{ fontSize: 13, color: '#64748b', marginTop: 6 }}>Importe ou registe dados de Inteligência Criminal para gerar este infográfico.</p>
         </div>
       </div>
     )
   }
 
   const trendPieData = [
-    { name: 'Aumento', value: stats.trendCounts['Aumento'], color: RED },
-    { name: 'Estável', value: stats.trendCounts['Estável'], color: BLUE_MID },
-    { name: 'Diminuição', value: stats.trendCounts['Diminuição'], color: GREEN },
+    { name: 'Aumento',        value: stats.trendCounts['Aumento'] || 0,        color: RED      },
+    { name: 'Situação Mista', value: stats.trendCounts['Situação Mista'] || 0, color: ORANGE   },
+    { name: 'Diminuição',     value: stats.trendCounts['Diminuição'] || 0,     color: GREEN    },
   ].filter(d => d.value > 0)
 
-  // Comparação top categorias
-  const comparisonData = stats.catList.slice(0, 5).map(c => ({
-    name: c.name.length > 20 ? c.name.slice(0, 20) + '…' : c.name,
-    Actual: c.actual,
-    Anterior: c.anterior,
+  // Top 3 Tipologias criminais para o gráfico de barras
+  const topCategoriesData = stats.catList.slice(0, 3).map((c, i) => ({
+    name: c.name.length > 14 ? c.name.slice(0, 14) + '…' : c.name,
+    value: c.value,
+    color: i === 0 ? RED : (i === 1 ? BLUE_MID : GREEN),
   }))
 
+  const period = records[0]?.referencePeriod || records[0]?.period || '01 – 31 Outubro 2026'
+
   return (
-    <div ref={printRef} style={{ fontFamily: 'Inter, Arial, sans-serif', backgroundColor: '#F5F7FA', borderRadius: 16, overflow: 'hidden' }}>
+    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
 
-      {/* ── CABEÇALHO INSTITUCIONAL ───────────────────────────────────────── */}
-      <div style={{ background: `linear-gradient(135deg, #1C0A35 0%, #0A2E5C 50%, #1E60AA 100%)`, padding: '20px 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ width: 56, height: 56, background: 'rgba(255,255,255,0.15)', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <ShieldAlert style={{ width: 32, height: 32, color: '#fff' }} />
-          </div>
-          <div>
-            <div style={{ fontSize: 22, fontWeight: 900, color: '#fff', letterSpacing: '-0.5px', lineHeight: 1 }}>MÓDULO 2 — INTELIGÊNCIA CRIMINAL</div>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 4 }}>PAINEL DE ANÁLISE DE CRIMINALIDADE AGREGADA</div>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.6)', marginTop: 2 }}>Incidência Criminal • Padrões Recorrentes • Alertas Analíticos</div>
-          </div>
+      {/* Barra de Ações Superior (Não incluída no PDF) */}
+      <div
+        data-html2canvas-ignore="true"
+        style={{
+          width: '100%',
+          maxWidth: 1024,
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 10,
+          padding: '8px 4px',
+        }}
+      >
+        <div style={{ fontSize: 13, fontWeight: 700, color: BLUE_DARK, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <ShieldAlert style={{ width: 16, height: 16, color: RED }} />
+          <span>Infográfico Institucional Oficial — Módulo 2</span>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
-          <div style={{ background: 'rgba(255,255,255,0.15)', borderRadius: 8, padding: '6px 14px', fontSize: 12, fontWeight: 700, color: '#fff' }}>
-            Período: {records[0]?.referencePeriod || records[0]?.period || 'Outubro 2026'}
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button
-              onClick={() => exportModule2XLSX(records, records[0]?.referencePeriod || records[0]?.period || 'Outubro 2026', `UTIP_Modulo2_Criminal_${new Date().toISOString().slice(0,10)}.xlsx`)}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: '#10B981', borderRadius: 8, border: 'none', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
-            >
-              <FileSpreadsheet style={{ width: 14, height: 14 }} /> Excel (.xlsx)
-            </button>
-            <button
-              onClick={() => exportInfographicPDF(printRef.current, `UTIP_Infografico_Modulo2_${new Date().toISOString().slice(0,10)}.pdf`)}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: 'rgba(255,255,255,0.2)', borderRadius: 8, border: 'none', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
-            >
-              <Printer style={{ width: 14, height: 14 }} /> PDF (.pdf)
-            </button>
-          </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            onClick={() => exportModule2XLSX(records, period, `UTIP_Modulo2_Criminal_${new Date().toISOString().slice(0,10)}.xlsx`)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '7px 14px',
+              background: '#10B981',
+              borderRadius: 8,
+              border: 'none',
+              color: '#fff',
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: 'pointer',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
+            }}
+          >
+            <FileSpreadsheet style={{ width: 14, height: 14 }} /> Baixar Excel (.xlsx)
+          </button>
+          <button
+            onClick={() => exportInfographicPDF(printRef.current, `UTIP_Modulo2_Inteligencia_Criminal_${new Date().toISOString().slice(0,10)}.pdf`)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '7px 16px',
+              background: BLUE_MID,
+              borderRadius: 8,
+              border: 'none',
+              color: '#fff',
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: 'pointer',
+              boxShadow: '0 2px 6px rgba(7,92,181,0.3)',
+            }}
+          >
+            <Download style={{ width: 14, height: 14 }} /> Descarregar PDF (Infográfico)
+          </button>
         </div>
       </div>
 
-      {/* ── FAIXA DE AVISO ────────────────────────────────────────────────── */}
-      <div style={{ background: '#FEF3C7', borderLeft: `4px solid ${ORANGE}`, padding: '10px 24px', display: 'flex', alignItems: 'center', gap: 10 }}>
-        <Info style={{ width: 18, height: 18, color: ORANGE, flexShrink: 0 }} />
-        <span style={{ fontSize: 12, fontWeight: 700, color: '#92400E' }}>
-          DADOS AGREGADOS DE INTELIGÊNCIA CRIMINAL — CONTAGENS CONSOLIDADAS SEM DADOS NOMINAIS SENSÍVEIS
-        </span>
-      </div>
+      {/* ═══════════════════════════════════════════════════════════════════════
+          PAINEL INFOGRÁFICO PIXEL-PERFECT (MÓDULO 2 — INTELIGÊNCIA CRIMINAL)
+          Proporção Exata 3:2 (1024px x 682px)
+         ═══════════════════════════════════════════════════════════════════════ */}
+      <div
+        id="utip-infographic-m2"
+        ref={printRef}
+        style={{
+          width: 1024,
+          minWidth: 1024,
+          maxWidth: 1024,
+          height: 682,
+          minHeight: 682,
+          maxHeight: 682,
+          backgroundColor: BG_PANEL,
+          borderRadius: 12,
+          overflow: 'hidden',
+          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
+          border: '1px solid #CBD5E1',
+          position: 'relative',
+          display: 'flex',
+          flexDirection: 'column',
+          fontFamily: "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
+          boxSizing: 'border-box',
+        }}
+      >
 
-      {/* ── CONTEÚDO PRINCIPAL ────────────────────────────────────────────── */}
-      <div style={{ padding: '20px 24px' }}>
+        {/* ── 1. CABEÇALHO INSTITUCIONAL AZUL-ESCURO ─────────────────────────── */}
+        <div
+          style={{
+            height: 98,
+            minHeight: 98,
+            maxHeight: 98,
+            background: `linear-gradient(90deg, #1C0A35 0%, ${BLUE_DARK} 50%, #054C96 100%)`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '0 24px',
+            position: 'relative',
+            overflow: 'hidden',
+          }}
+        >
+          {/* Lado Esquerdo: Escudo + Títulos */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16, zIndex: 2 }}>
+            <div
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: '50%',
+                background: '#1C0A35',
+                border: `3px solid ${BLUE_LIGHT}`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
+                flexShrink: 0,
+              }}
+            >
+              <div
+                style={{
+                  width: 46,
+                  height: 46,
+                  borderRadius: 8,
+                  background: 'rgba(255,255,255,0.08)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <ShieldAlert style={{ width: 28, height: 28, color: '#FFFFFF', strokeWidth: 2.4 }} />
+              </div>
+            </div>
 
-        {/* ── LINHA 1: 3 painéis ─────────────────────────────────────────── */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 0.9fr 1fr', gap: 16, marginBottom: 16 }}>
-
-          {/* Painel 1 — Distribuição por Província */}
-          <div style={cardStyle}>
-            <PanelHeader icon={<MapPin style={{ width: 15, height: 15, color: BLUE_MID }} />} title="Distribuição por Província (Ocorrências)" />
-            <ResponsiveContainer width="100%" height={170}>
-              <BarChart data={stats.provList} margin={{ top: 10, right: 10, left: -15, bottom: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={GREY_LINE} />
-                <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#64748b' }} angle={-20} textAnchor="end" interval={0} />
-                <YAxis tick={{ fontSize: 10, fill: '#64748b' }} />
-                <Tooltip formatter={(v) => [`${v} ocorrências`, 'Total']} />
-                <Bar dataKey="value" fill={BLUE_MID} radius={[4, 4, 0, 0]}>
-                  <LabelList dataKey="value" position="top" style={{ fontSize: 10, fontWeight: 700, fill: BLUE_DARK }} />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-            <div style={{ textAlign: 'center', fontSize: 11, color: '#64748b', fontWeight: 600, marginTop: 4 }}>
-              Total Nacional: <span style={{ color: RED, fontWeight: 900 }}>{stats.totalOcc.toLocaleString('pt-MZ')} ocorrências</span>
+            <div>
+              <div
+                style={{
+                  fontSize: 22,
+                  fontWeight: 900,
+                  color: WHITE,
+                  letterSpacing: '0.2px',
+                  lineHeight: 1.1,
+                  textTransform: 'uppercase',
+                }}
+              >
+                MÓDULO 2 — INTELIGÊNCIA CRIMINAL
+              </div>
+              <div
+                style={{
+                  fontSize: 16,
+                  fontWeight: 800,
+                  fontStyle: 'italic',
+                  color: WHITE,
+                  letterSpacing: '0.5px',
+                  marginTop: 3,
+                  textTransform: 'uppercase',
+                }}
+              >
+                PAINEL DOS DADOS SIMULADOS
+              </div>
+              <div
+                style={{
+                  fontSize: 12,
+                  fontStyle: 'italic',
+                  color: BLUE_LIGHT,
+                  marginTop: 2,
+                  letterSpacing: '0.2px',
+                }}
+              >
+                Incidência Criminal • Padrões Recorrentes • Alertas Analíticos
+              </div>
             </div>
           </div>
 
-          {/* Painel 2 — Tendência Criminal (donut) */}
-          <div style={cardStyle}>
-            <PanelHeader icon={<TrendingUp style={{ width: 15, height: 15, color: stats.globalVariation > 0 ? RED : GREEN }} />} title="Tendência Criminal Observada" />
-            <div style={{ position: 'relative', height: 160 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={trendPieData} dataKey="value" nameKey="name"
-                    cx="45%" cy="50%" innerRadius={45} outerRadius={70}
-                    startAngle={90} endAngle={-270}
-                    label={({ cx, cy, midAngle, innerRadius, outerRadius, percent }) => {
-                      const RADIAN = Math.PI / 180
-                      const radius = innerRadius + (outerRadius - innerRadius) * 0.5
-                      const x = cx + (radius + 20) * Math.cos(-midAngle * RADIAN)
-                      const y = cy + (radius + 20) * Math.sin(-midAngle * RADIAN)
-                      return percent > 0.05 ? (
-                        <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={11} fontWeight={700} fill={BLUE_DARK}>
-                          {`${(percent * 100).toFixed(0)}%`}
-                        </text>
-                      ) : null
-                    }}
-                    labelLine={false}
-                  >
-                    {trendPieData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-              {/* Centro do donut */}
-              <div style={{ position: 'absolute', top: '50%', left: '45%', transform: 'translate(-50%, -50%)', textAlign: 'center', pointerEvents: 'none' }}>
-                <div style={{ fontSize: 18, fontWeight: 900, color: stats.globalVariation > 0 ? RED : GREEN }}>
-                  {stats.globalVariation > 0 ? '+' : ''}{stats.globalVariation}%
-                </div>
-                <div style={{ fontSize: 9, color: '#64748b', fontWeight: 600 }}>Variação</div>
+          {/* Lado Direito: Skyline com degradê suave e badge de período */}
+          <div
+            style={{
+              position: 'absolute',
+              right: 0,
+              top: 0,
+              height: '100%',
+              width: 380,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              paddingRight: 20,
+              zIndex: 1,
+            }}
+          >
+            <img
+              src="/skyline-header.png"
+              alt="Skyline"
+              style={{
+                position: 'absolute',
+                right: 0,
+                top: 0,
+                height: '100%',
+                width: 320,
+                objectFit: 'cover',
+                opacity: 0.9,
+                maskImage: 'linear-gradient(to left, rgba(0,0,0,1) 60%, rgba(0,0,0,0) 100%)',
+                WebkitMaskImage: 'linear-gradient(to left, rgba(0,0,0,1) 60%, rgba(0,0,0,0) 100%)',
+                pointerEvents: 'none',
+              }}
+            />
+
+            <div
+              style={{
+                position: 'relative',
+                zIndex: 3,
+                background: 'rgba(0, 39, 84, 0.85)',
+                border: `1.5px solid ${BLUE_LIGHT}`,
+                borderRadius: 20,
+                padding: '5px 16px',
+                fontSize: 12,
+                fontWeight: 700,
+                color: WHITE,
+                letterSpacing: '0.2px',
+                boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
+              }}
+            >
+              Período: {period}
+            </div>
+          </div>
+        </div>
+
+        {/* ── 2. FAIXA DE AVISO DE DADOS SIMULADOS ───────────────────────────── */}
+        <div
+          style={{
+            height: 28,
+            minHeight: 28,
+            maxHeight: 28,
+            background: BLUE_PALE,
+            borderBottom: `1px solid ${BLUE_LIGHT}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '0 20px',
+            position: 'relative',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div
+              style={{
+                width: 18,
+                height: 18,
+                borderRadius: '50%',
+                background: BLUE_MID,
+                color: WHITE,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 11,
+                fontWeight: 900,
+                fontFamily: 'serif',
+                fontStyle: 'italic',
+                flexShrink: 0,
+              }}
+            >
+              i
+            </div>
+            <span
+              style={{
+                fontSize: 11.5,
+                fontWeight: 800,
+                color: RED,
+                letterSpacing: '0.3px',
+                textTransform: 'uppercase',
+              }}
+            >
+              100% DADOS SIMULADOS — NÃO REPRESENTAM REGISTOS OU ESTATÍSTICAS OFICIAIS
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', gap: 4, transform: 'skewX(-25deg)', marginRight: 4 }}>
+            <div style={{ width: 6, height: 14, background: BLUE_MID }} />
+            <div style={{ width: 6, height: 14, background: BLUE_MID }} />
+            <div style={{ width: 6, height: 14, background: BLUE_MID }} />
+          </div>
+        </div>
+
+        {/* ── ÁREA DE CONTEÚDO (LINHAS 1, 2 E 3) ─────────────────────────────── */}
+        <div
+          style={{
+            flex: 1,
+            padding: '10px 18px 8px 18px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            position: 'relative',
+          }}
+        >
+
+          {/* ── LINHA 1: 3 CARTÕES PRINCIPAIS ─────────────────────────────────── */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, height: 182 }}>
+
+            {/* Cartão 1: Distribuição por Província (Ocorrências) */}
+            <div
+              style={{
+                background: WHITE,
+                border: `1px solid ${GREY_LINE}`,
+                borderRadius: 10,
+                overflow: 'hidden',
+                display: 'flex',
+                flexDirection: 'column',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+              }}
+            >
+              <div
+                style={{
+                  background: BLUE_DARK,
+                  height: 27,
+                  minHeight: 27,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '0 12px',
+                }}
+              >
+                <MapPin style={{ width: 14, height: 14, color: WHITE }} />
+                <span style={{ fontSize: 11.5, fontWeight: 800, color: WHITE, letterSpacing: '0.2px' }}>
+                  Distribuição por Província
+                </span>
               </div>
-              {/* Legenda lateral */}
-              <div style={{ position: 'absolute', right: 0, top: '15%', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {trendPieData.map((d, i) => (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                    <div style={{ width: 10, height: 10, borderRadius: '50%', background: d.color, flexShrink: 0 }} />
-                    <span style={{ fontSize: 10, color: '#374151' }}>{d.name} ({d.value})</span>
+
+              <div style={{ flex: 1, padding: '4px 6px 0 0' }}>
+                <ResponsiveContainer width="100%" height={124}>
+                  <BarChart data={stats.provList} margin={{ top: 14, right: 8, left: -22, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                    <XAxis
+                      dataKey="name"
+                      tick={{ fontSize: 9.5, fill: '#334155', fontWeight: 600 }}
+                      interval={0}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 9, fill: '#64748b' }}
+                      allowDecimals={false}
+                    />
+                    <Bar dataKey="value" fill={BLUE_MID} radius={[2, 2, 0, 0]} barSize={28}>
+                      <LabelList
+                        dataKey="value"
+                        position="top"
+                        style={{ fontSize: 11, fontWeight: 800, fill: '#00224A' }}
+                      />
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+
+              <div
+                style={{
+                  background: BLUE_PALE,
+                  height: 22,
+                  minHeight: 22,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  color: BLUE_DARK,
+                }}
+              >
+                Total de Ocorrências: {stats.totalOcc}
+              </div>
+            </div>
+
+            {/* Cartão 2: Tendência Criminal Observada */}
+            <div
+              style={{
+                background: WHITE,
+                border: `1px solid ${GREY_LINE}`,
+                borderRadius: 10,
+                overflow: 'hidden',
+                display: 'flex',
+                flexDirection: 'column',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+              }}
+            >
+              <div
+                style={{
+                  background: BLUE_DARK,
+                  height: 27,
+                  minHeight: 27,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '0 12px',
+                }}
+              >
+                <TrendingUp style={{ width: 14, height: 14, color: WHITE }} />
+                <span style={{ fontSize: 11.5, fontWeight: 800, color: WHITE, letterSpacing: '0.2px' }}>
+                  Tendência Face ao Período Anterior
+                </span>
+              </div>
+
+              <div
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '0 10px',
+                  position: 'relative',
+                }}
+              >
+                <div style={{ position: 'relative', width: 140, height: 140 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={trendPieData}
+                        dataKey="value"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={36}
+                        outerRadius={58}
+                        startAngle={90}
+                        endAngle={-270}
+                        label={({ cx, cy, midAngle, innerRadius, outerRadius, percent }) => {
+                          const RADIAN = Math.PI / 180
+                          const radius = innerRadius + (outerRadius - innerRadius) * 0.5
+                          const x = cx + radius * Math.cos(-midAngle * RADIAN)
+                          const y = cy + radius * Math.sin(-midAngle * RADIAN)
+                          return percent > 0.1 ? (
+                            <text
+                              x={x}
+                              y={y}
+                              textAnchor="middle"
+                              dominantBaseline="central"
+                              fontSize={9.5}
+                              fontWeight={800}
+                              fill={WHITE}
+                            >
+                              {`${(percent * 100).toFixed(0)}%`}
+                            </text>
+                          ) : null
+                        }}
+                        labelLine={false}
+                      >
+                        {trendPieData.map((entry, i) => (
+                          <Cell key={i} fill={entry.color} />
+                        ))}
+                      </Pie>
+                    </PieChart>
+                  </ResponsiveContainer>
+
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: '50%',
+                      left: '50%',
+                      transform: 'translate(-50%, -50%)',
+                      textAlign: 'center',
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    <div style={{ fontSize: 16, fontWeight: 900, color: stats.globalVariation > 0 ? RED : GREEN, lineHeight: 1 }}>
+                      {stats.globalVariation > 0 ? '+' : ''}{stats.globalVariation}%
+                    </div>
+                    <div style={{ fontSize: 8.5, fontWeight: 700, color: '#64748b', marginTop: 1 }}>
+                      Variação
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 7, flex: 1, paddingLeft: 6 }}>
+                  {trendPieData.map((d, i) => (
+                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <div
+                        style={{
+                          width: 10,
+                          height: 10,
+                          borderRadius: '50%',
+                          background: d.color,
+                          flexShrink: 0,
+                        }}
+                      />
+                      <span style={{ fontSize: 10.5, color: '#1e293b', fontWeight: 600, lineHeight: 1.2 }}>
+                        {d.name} <br />
+                        <span style={{ color: '#64748b', fontWeight: 700 }}>({d.value})</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Cartão 3: Tipologias Criminais Prevalentes */}
+            <div
+              style={{
+                background: WHITE,
+                border: `1px solid ${GREY_LINE}`,
+                borderRadius: 10,
+                overflow: 'hidden',
+                display: 'flex',
+                flexDirection: 'column',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+              }}
+            >
+              <div
+                style={{
+                  background: BLUE_DARK,
+                  height: 27,
+                  minHeight: 27,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '0 12px',
+                }}
+              >
+                <AlertTriangle style={{ width: 14, height: 14, color: WHITE }} />
+                <span style={{ fontSize: 11.5, fontWeight: 800, color: WHITE, letterSpacing: '0.2px' }}>
+                  Tipologias Prevalentes
+                </span>
+              </div>
+
+              <div style={{ flex: 1, padding: '8px 10px 4px 0' }}>
+                <ResponsiveContainer width="100%" height={140}>
+                  <BarChart data={topCategoriesData} margin={{ top: 14, right: 10, left: -22, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                    <XAxis
+                      dataKey="name"
+                      tick={{ fontSize: 9.5, fill: '#334155', fontWeight: 600 }}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 9, fill: '#64748b' }}
+                      allowDecimals={false}
+                    />
+                    <Bar dataKey="value" radius={[2, 2, 0, 0]} barSize={34}>
+                      <LabelList
+                        dataKey="value"
+                        position="top"
+                        style={{ fontSize: 11, fontWeight: 800, fill: '#00224A' }}
+                      />
+                      {topCategoriesData.map((entry, i) => (
+                        <Cell key={i} fill={entry.color} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+          </div>
+
+          {/* ── LINHA 2: ANÁLISE COMPLEMENTAR (3 CARTÕES) ────────────────────── */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, height: 182 }}>
+
+            {/* Cartão 4: Resolução e Encaminhamento */}
+            <div
+              style={{
+                background: WHITE,
+                border: `1px solid ${GREY_LINE}`,
+                borderRadius: 10,
+                overflow: 'hidden',
+                display: 'flex',
+                flexDirection: 'column',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+              }}
+            >
+              <div
+                style={{
+                  background: BLUE_DARK,
+                  height: 27,
+                  minHeight: 27,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '0 12px',
+                }}
+              >
+                <Scale style={{ width: 14, height: 14, color: WHITE }} />
+                <span style={{ fontSize: 11.5, fontWeight: 800, color: WHITE, letterSpacing: '0.2px' }}>
+                  Resolução e Resposta
+                </span>
+              </div>
+
+              <div
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-around',
+                  padding: '8px 12px',
+                }}
+              >
+                {[
+                  { label: 'Casos Encaminhados', val: stats.casesForwarded, color: BLUE_MID },
+                  { label: 'Casos Concluídos / Resolvidos', val: stats.casesResolved, color: GREEN },
+                  { label: 'Alertas Analíticos Emitidos', val: stats.alertsIssued, color: ORANGE },
+                ].map((item, i) => (
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 0', borderBottom: i < 2 ? '1px solid #F1F5F9' : 'none' }}>
+                    <span style={{ fontSize: 10.5, color: '#334155', fontWeight: 600 }}>{item.label}</span>
+                    <span style={{ fontSize: 13, fontWeight: 900, color: item.color }}>{item.val}</span>
                   </div>
                 ))}
               </div>
             </div>
+
+            {/* Cartão 5: Categorias Criminais Monitorizadas */}
+            <div
+              style={{
+                background: WHITE,
+                border: `1px solid ${GREY_LINE}`,
+                borderRadius: 10,
+                overflow: 'hidden',
+                display: 'flex',
+                flexDirection: 'column',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+              }}
+            >
+              <div
+                style={{
+                  background: BLUE_DARK,
+                  height: 27,
+                  minHeight: 27,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '0 12px',
+                }}
+              >
+                <Star style={{ width: 14, height: 14, color: WHITE }} />
+                <span style={{ fontSize: 11.5, fontWeight: 800, color: WHITE, letterSpacing: '0.2px' }}>
+                  Incidência por Categoria
+                </span>
+              </div>
+
+              <div
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-around',
+                  padding: '6px 10px',
+                }}
+              >
+                {stats.catList.slice(0, 5).map((item, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '2px 0',
+                      borderBottom: i < 4 ? '1px solid #F1F5F9' : 'none',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                      <div
+                        style={{
+                          width: 18,
+                          height: 18,
+                          borderRadius: '50%',
+                          background: BLUE_MID,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: WHITE,
+                          fontSize: 9,
+                          fontWeight: 700,
+                          flexShrink: 0,
+                        }}
+                      >
+                        ✓
+                      </div>
+                      <span
+                        style={{
+                          fontSize: 10,
+                          color: '#1e293b',
+                          fontWeight: 600,
+                          maxWidth: 170,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {item.name}
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        background: BLUE_PALE,
+                        color: BLUE_DARK,
+                        fontSize: 9.5,
+                        fontWeight: 700,
+                        padding: '1px 8px',
+                        borderRadius: 10,
+                      }}
+                    >
+                      {item.value} casos
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Cartão 6: Qualidade / Estado dos Dados */}
+            <div
+              style={{
+                background: WHITE,
+                border: `1px solid ${GREY_LINE}`,
+                borderRadius: 10,
+                overflow: 'hidden',
+                display: 'flex',
+                flexDirection: 'column',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+              }}
+            >
+              <div
+                style={{
+                  background: BLUE_DARK,
+                  height: 27,
+                  minHeight: 27,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '0 12px',
+                }}
+              >
+                <Database style={{ width: 14, height: 14, color: WHITE }} />
+                <span style={{ fontSize: 11.5, fontWeight: 800, color: WHITE, letterSpacing: '0.2px' }}>
+                  Qualidade / Estado dos Registos
+                </span>
+              </div>
+
+              <div
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-around',
+                  padding: '6px 10px',
+                }}
+              >
+                {[
+                  {
+                    label: 'Verificação analítica pendente',
+                    icon: '!',
+                    iconBg: ORANGE,
+                    val: stats.pendingVerif,
+                  },
+                  {
+                    label: 'Registos em rascunho de recolha',
+                    icon: '≡',
+                    iconBg: '#64748b',
+                    val: stats.draftCount,
+                  },
+                  {
+                    label: 'Confiabilidade das fontes apurada',
+                    icon: '✓',
+                    iconBg: GREEN,
+                    val: stats.totalRecords - stats.pendingVerif,
+                  },
+                  {
+                    label: 'Validação territorial operacional',
+                    icon: 'i',
+                    iconBg: BLUE_MID,
+                    val: stats.totalRecords,
+                  },
+                ].map((row, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '2px 0',
+                      borderBottom: i < 3 ? '1px solid #F1F5F9' : 'none',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                      <div
+                        style={{
+                          width: 18,
+                          height: 18,
+                          borderRadius: '50%',
+                          background: row.iconBg,
+                          color: WHITE,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: 10,
+                          fontWeight: 900,
+                          flexShrink: 0,
+                        }}
+                      >
+                        {row.icon}
+                      </div>
+                      <span
+                        style={{
+                          fontSize: 10,
+                          color: '#1e293b',
+                          fontWeight: 500,
+                          maxWidth: 165,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {row.label}
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        background: BLUE_PALE,
+                        color: BLUE_DARK,
+                        fontSize: 9.5,
+                        fontWeight: 800,
+                        padding: '1px 8px',
+                        borderRadius: 10,
+                      }}
+                    >
+                      {row.val} / {stats.totalRecords}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
           </div>
 
-          {/* Painel 3 — Comparação Período Actual vs Anterior */}
-          <div style={cardStyle}>
-            <PanelHeader icon={<Scale style={{ width: 15, height: 15, color: BLUE_MID }} />} title="Ocorrências: Actual vs. Anterior" />
-            <ResponsiveContainer width="100%" height={170}>
-              <BarChart data={comparisonData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={GREY_LINE} />
-                <XAxis dataKey="name" tick={{ fontSize: 9, fill: '#64748b' }} angle={-15} textAnchor="end" interval={0} />
-                <YAxis tick={{ fontSize: 9, fill: '#64748b' }} />
-                <Tooltip />
-                <Bar dataKey="Actual" fill={RED} radius={[3, 3, 0, 0]} name="Período Actual" />
-                <Bar dataKey="Anterior" fill="#94A3B8" radius={[3, 3, 0, 0]} name="Período Anterior" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+          {/* ── LINHA 3: LEITURA ANALÍTICA E ALERTA INSTITUCIONAL ────────────── */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1.25fr 0.75fr', gap: 12, height: 114 }}>
 
-        {/* ── LINHA 2: 3 painéis ─────────────────────────────────────────── */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.9fr 0.9fr', gap: 16, marginBottom: 16 }}>
+            {/* Painel Esquerdo: Leitura Analítica Criminal */}
+            <div
+              style={{
+                background: WHITE,
+                border: `1px solid ${GREY_LINE}`,
+                borderRadius: 10,
+                overflow: 'hidden',
+                display: 'flex',
+                flexDirection: 'column',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+              }}
+            >
+              <div
+                style={{
+                  background: BLUE_DARK,
+                  height: 27,
+                  minHeight: 27,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '0 12px',
+                }}
+              >
+                <Lightbulb style={{ width: 14, height: 14, color: WHITE }} />
+                <span style={{ fontSize: 11.5, fontWeight: 800, color: WHITE, letterSpacing: '0.2px' }}>
+                  Leitura Analítica Criminal
+                </span>
+              </div>
 
-          {/* Painel 4 — Categorias Criminais e Peso % */}
-          <div style={cardStyle}>
-            <PanelHeader icon={<Database style={{ width: 15, height: 15, color: BLUE_MID }} />} title="Categorias Criminais & Peso Nacional" />
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginTop: 8 }}>
-              {stats.catList.slice(0, 5).map((cat, i) => (
-                <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: i % 2 === 0 ? BLUE_LIGHT : '#fff', borderRadius: 8, padding: '6px 10px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: BLUE_DARK, maxWidth: 170, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {cat.name}
+              <div
+                style={{
+                  flex: 1,
+                  background: '#F0F6FC',
+                  padding: '8px 12px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-around',
+                }}
+              >
+                {stats.reading.map((line, i) => (
+                  <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 7 }}>
+                    <div
+                      style={{
+                        width: 14,
+                        height: 14,
+                        borderRadius: '50%',
+                        background: BLUE_MID,
+                        color: WHITE,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: 9,
+                        fontWeight: 900,
+                        flexShrink: 0,
+                        marginTop: 1,
+                      }}
+                    >
+                      ✓
+                    </div>
+                    <span style={{ fontSize: 10.5, color: '#0f172a', lineHeight: 1.35, fontWeight: 500 }}>
+                      {line}
                     </span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <span style={{ fontSize: 11, fontWeight: 800, color: RED }}>{cat.actual.toLocaleString('pt-MZ')}</span>
-                    <span style={{ fontSize: 10, fontWeight: 700, color: BLUE_MID, background: '#fff', border: `1px solid ${BLUE_LIGHT}`, borderRadius: 20, padding: '1px 7px' }}>
-                      {cat.weight}%
-                    </span>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
+
+            {/* Painel Direito: Caixa de Alerta Criminal */}
+            <div
+              style={{
+                background: BLUE_PALE,
+                border: `1px solid ${BLUE_LIGHT}`,
+                borderRadius: 10,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '0 16px',
+                gap: 12,
+                position: 'relative',
+                overflow: 'hidden',
+              }}
+            >
+              <div
+                style={{
+                  width: 44,
+                  height: 44,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <svg width="44" height="40" viewBox="0 0 44 40" fill="none">
+                  <path
+                    d="M22 2L42 37H2L22 2Z"
+                    fill={BLUE_DARK}
+                    stroke={WHITE}
+                    strokeWidth="1.5"
+                  />
+                  <rect x="20.5" y="14" width="3" height="12" rx="1.5" fill={WHITE} />
+                  <circle cx="22" cy="30" r="1.8" fill={WHITE} />
+                </svg>
+              </div>
+
+              <div
+                style={{
+                  fontSize: 11.5,
+                  fontWeight: 800,
+                  color: '#002754',
+                  lineHeight: 1.45,
+                }}
+              >
+                Este módulo monitoriza incidência criminal agregada<br />
+                e apoio analítico operacional para as forças policiais.
+              </div>
+            </div>
+
           </div>
 
-          {/* Painel 5 — Casos e Alertas Operacionais */}
-          <div style={cardStyle}>
-            <PanelHeader icon={<BellRing style={{ width: 15, height: 15, color: ORANGE }} />} title="Casos & Alertas Emitidos" />
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10 }}>
-              {[
-                { label: 'Casos Encaminhados (Tribunal/SERNIC)', value: stats.casesForwarded, color: BLUE_MID },
-                { label: 'Casos Concluídos / Resolvidos', value: stats.casesResolved, color: GREEN },
-                { label: 'Alertas Analíticos Emitidos', value: stats.alertsIssued, color: RED },
-                { label: 'Fichas Registadas no Período', value: stats.totalRecords, color: BLUE_DARK },
-              ].map((item, i) => (
-                <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0', borderBottom: i < 3 ? `1px solid ${GREY_LINE}` : 'none' }}>
-                  <span style={{ fontSize: 10, color: '#374151', fontWeight: 600 }}>{item.label}</span>
-                  <span style={{ fontSize: 14, fontWeight: 900, color: item.color }}>{item.value}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Painel 6 — Qualidade / Estado dos Dados */}
-          <div style={cardStyle}>
-            <PanelHeader icon={<Database style={{ width: 15, height: 15, color: BLUE_MID }} />} title="Qualidade & Validação" />
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10 }}>
-              {[
-                { label: 'Verificação pendente', value: stats.pendingVerif, icon: '⚠️', color: ORANGE },
-                { label: 'Estado dos Registos: Rascunho', value: stats.draftCount, icon: '📄', color: '#64748b' },
-                { label: 'Registos Auditados / Aprovados', value: stats.totalRecords - stats.pendingVerif, icon: '✅', color: GREEN },
-              ].map((item, i) => (
-                <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0', borderBottom: i < 2 ? `1px solid ${GREY_LINE}` : 'none' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span>{item.icon}</span>
-                    <span style={{ fontSize: 10, color: '#374151', fontWeight: 500 }}>{item.label}</span>
-                  </div>
-                  <span style={{ fontSize: 12, fontWeight: 900, color: item.color }}>
-                    {item.value} / {stats.totalRecords}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
 
-        {/* ── LINHA 3: Leitura Analítica + Disclaimer ────────────────────── */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: 16 }}>
-
-          {/* Painel 7 — Leitura Analítica Criminal */}
-          <div style={{ ...cardStyle, background: BLUE_LIGHT, border: `1px solid #BFDBFE` }}>
-            <PanelHeader icon={<CheckCircle2 style={{ width: 15, height: 15, color: BLUE_MID }} />} title="Leitura Analítica Criminal" />
-            <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {stats.reading.map((line, i) => (
-                <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                  <CheckCircle2 style={{ width: 14, height: 14, color: GREEN, flexShrink: 0, marginTop: 1 }} />
-                  <span style={{ fontSize: 11, color: BLUE_DARK, lineHeight: 1.5 }}
-                    dangerouslySetInnerHTML={{ __html: line }} />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Painel 8 — Disclaimer */}
-          <div style={{ ...cardStyle, background: '#FFF8E1', border: `1px solid #FCD34D`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div style={{ textAlign: 'center' }}>
-              <AlertTriangle style={{ width: 32, height: 32, color: ORANGE, margin: '0 auto 10px' }} />
-              <p style={{ fontSize: 12, fontWeight: 700, color: '#78350F', lineHeight: 1.6, textAlign: 'center' }}>
-                Este módulo apresenta dados agregados de inteligência criminal,<br />
-                tendências e alertas analíticos para suporte à decisão policial.
-              </p>
-            </div>
-          </div>
+        {/* ── 4. ELEMENTOS DECORATIVOS NO RODAPÉ (ONDAS AZUIS) ──────────────── */}
+        <div
+          style={{
+            position: 'absolute',
+            bottom: 0,
+            right: 0,
+            width: 260,
+            height: 40,
+            pointerEvents: 'none',
+            zIndex: 0,
+            overflow: 'hidden',
+          }}
+        >
+          <img
+            src="/waves-footer.png"
+            alt="Waves"
+            style={{
+              position: 'absolute',
+              bottom: 0,
+              right: 0,
+              height: 40,
+              width: 260,
+              objectFit: 'cover',
+              opacity: 0.95,
+            }}
+          />
         </div>
 
-        {/* Rodapé */}
-        <div style={{ textAlign: 'center', marginTop: 16, fontSize: 10, color: '#94a3b8' }}>
-          Sistema UTIP — Unidade Técnica de Inteligência Policial • Relatório de Inteligência Criminal
-        </div>
       </div>
-    </div>
-  )
-}
 
-const cardStyle = {
-  background: '#fff',
-  border: `1px solid ${GREY_LINE}`,
-  borderRadius: 12,
-  padding: '14px 16px',
-  boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-}
-
-function PanelHeader({ icon, title }) {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2, paddingBottom: 8, borderBottom: `2px solid #0A2E5C` }}>
-      {icon}
-      <span style={{ fontSize: 12, fontWeight: 800, color: '#0A2E5C', textTransform: 'uppercase', letterSpacing: '0.3px' }}>{title}</span>
     </div>
   )
 }
