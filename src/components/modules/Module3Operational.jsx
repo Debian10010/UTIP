@@ -65,6 +65,7 @@ import {
   OPERATIONAL_REQUIRED_PRODUCTS,
 } from '../../constants'
 import { exportOperationalPDF, exportXLSX, exportModule3XLSX, exportCSV } from '../../services/exportService'
+import Module3InfographicReport from '../reports/Module3InfographicReport'
 
 // Cores corporativas UTIP
 const C = {
@@ -1312,6 +1313,9 @@ export default function Module3Operational({
               </p>
             </div>
           </div>
+
+          {/* Infográfico do Módulo 3 — capturado pelo botão Exportar PDF */}
+          <Module3InfographicReport records={filtered.length ? filtered : records} />
         </div>
       )}
 
