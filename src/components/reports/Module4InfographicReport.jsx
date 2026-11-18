@@ -8,19 +8,10 @@ import {
   CheckCircle2, FileSpreadsheet, Download, Info, Star, Database, MapPin,
   ClipboardList, Lightbulb, FileText, Activity, Layers,
 } from 'lucide-react'
-import { exportAllModulesXLSX, exportInfographicPDF } from '../../services/exportService'
+import { exportAllModulesXLSX } from '../../services/exportService'
+import UTIPPDFTemplate, { UTIP_COLORS } from './UTIPPDFTemplate'
 
-// ─── Cores Oficiais da Identidade Visual ─────────────────────────────────────
-const BLUE_DARK   = '#003B78' // Azul-escuro institucional
-const BLUE_MID    = '#075CB5' // Azul institucional
-const BLUE_LIGHT  = '#B9DEFA' // Azul-claro
-const BLUE_PALE   = '#DCEEFA' // Azul suave para badges/fundos
-const BG_PANEL    = '#F4F8FC' // Fundo principal
-const WHITE       = '#FFFFFF'
-const RED         = '#D71920' // Vermelho institucional (Alto / Agravamento)
-const GREEN       = '#20A447' // Verde institucional (Baixo / Estável)
-const ORANGE      = '#F39216' // Laranja institucional (Misto / Moderado)
-const GREY_LINE   = '#E2E8F0'
+const { BLUE_DARK, BLUE_MID, BLUE_LIGHT, BLUE_PALE, BG_PANEL, WHITE, RED, GREEN, ORANGE, GREY_LINE } = UTIP_COLORS
 
 export default function Module4InfographicReport({ records = [], allData = {} }) {
   const printRef = useRef(null)
@@ -93,941 +84,217 @@ export default function Module4InfographicReport({ records = [], allData = {} })
     { name: 'M1 Estratégica',  value: Math.max(1, stats.m1Total), color: BLUE_MID },
     { name: 'M2 Criminal',     value: Math.max(1, criminal.length), color: RED },
     { name: 'M3 Operacional',  value: Math.max(1, operational.length), color: GREEN },
-    { name: 'M4 Digital e IA', value: Math.max(1, digital.length), color: ORANGE },
+    { name: 'M4 Integrado',    value: Math.max(1, digital.length), color: ORANGE },
   ]
 
   const period = '01 – 31 Outubro 2026'
 
-  return (
-    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-
-      {/* Barra de Ações Superior (Não incluída no PDF) */}
-      <div
-        data-html2canvas-ignore="true"
-        style={{
-          width: '100%',
-          maxWidth: 1024,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: 10,
-          padding: '8px 4px',
-        }}
-      >
-        <div style={{ fontSize: 13, fontWeight: 700, color: BLUE_DARK, display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Brain style={{ width: 16, height: 16, color: BLUE_MID }} />
-          <span>Infográfico Institucional Oficial — Módulo 4 (Geral Integrado)</span>
-        </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button
-            onClick={() => exportAllModulesXLSX({ strategic, criminal, operational, digital }, period, `UTIP_Relatorio_Geral_Integrado_${new Date().toISOString().slice(0,10)}.xlsx`)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '7px 14px',
-              background: '#10B981',
-              borderRadius: 8,
-              border: 'none',
-              color: '#fff',
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: 'pointer',
-              boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
-            }}
-          >
-            <FileSpreadsheet style={{ width: 14, height: 14 }} /> Baixar Excel Completo
-          </button>
-          <button
-            onClick={() => exportInfographicPDF(printRef.current, `UTIP_Modulo4_Relatorio_Geral_Integrado_${new Date().toISOString().slice(0,10)}.pdf`)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '7px 16px',
-              background: BLUE_MID,
-              borderRadius: 8,
-              border: 'none',
-              color: '#fff',
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: 'pointer',
-              boxShadow: '0 2px 6px rgba(7,92,181,0.3)',
-            }}
-          >
-            <Download style={{ width: 14, height: 14 }} /> Descarregar PDF (Infográfico)
-          </button>
-        </div>
-      </div>
-
-      {/* ═══════════════════════════════════════════════════════════════════════
-          PAINEL INFOGRÁFICO PIXEL-PERFECT (MÓDULO 4 — GERAL INTEGRADO)
-          Proporção Exata 3:2 (1024px x 682px)
-         ═══════════════════════════════════════════════════════════════════════ */}
-      <div
-        id="utip-infographic-m4"
-        ref={printRef}
-        style={{
-          width: 1024,
-          minWidth: 1024,
-          maxWidth: 1024,
-          height: 682,
-          minHeight: 682,
-          maxHeight: 682,
-          backgroundColor: BG_PANEL,
-          borderRadius: 12,
-          overflow: 'hidden',
-          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
-          border: '1px solid #CBD5E1',
-          position: 'relative',
-          display: 'flex',
-          flexDirection: 'column',
-          fontFamily: "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
-          boxSizing: 'border-box',
-        }}
-      >
-
-        {/* ── 1. CABEÇALHO INSTITUCIONAL AZUL-ESCURO ─────────────────────────── */}
-        <div
-          style={{
-            height: 98,
-            minHeight: 98,
-            maxHeight: 98,
-            background: `linear-gradient(90deg, #021833 0%, ${BLUE_DARK} 50%, #054C96 100%)`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 24px',
-            position: 'relative',
-            overflow: 'hidden',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16, zIndex: 2 }}>
-            <div
-              style={{
-                width: 64,
-                height: 64,
-                borderRadius: '50%',
-                background: '#021833',
-                border: `3px solid ${BLUE_LIGHT}`,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
-                flexShrink: 0,
-              }}
-            >
-              <div
-                style={{
-                  width: 46,
-                  height: 46,
-                  borderRadius: 8,
-                  background: 'rgba(255,255,255,0.08)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Layers style={{ width: 28, height: 28, color: '#FFFFFF', strokeWidth: 2.4 }} />
-              </div>
-            </div>
-
-            <div>
-              <div
-                style={{
-                  fontSize: 22,
-                  fontWeight: 900,
-                  color: WHITE,
-                  letterSpacing: '0.2px',
-                  lineHeight: 1.1,
-                  textTransform: 'uppercase',
-                }}
-              >
-                MÓDULO 4 — ANÁLISE INTEGRADA E RELATÓRIO GERAL
-              </div>
-              <div
-                style={{
-                  fontSize: 16,
-                  fontWeight: 800,
-                  fontStyle: 'italic',
-                  color: WHITE,
-                  letterSpacing: '0.5px',
-                  marginTop: 3,
-                  textTransform: 'uppercase',
-                }}
-              >
-                PAINEL NACIONAL INTEGRADO DOS DADOS SIMULADOS
-              </div>
-              <div
-                style={{
-                  fontSize: 12,
-                  fontStyle: 'italic',
-                  color: BLUE_LIGHT,
-                  marginTop: 2,
-                  letterSpacing: '0.2px',
-                }}
-              >
-                Consolidação dos Módulos 1, 2 e 3 • Estratégica, Criminal e Operacional
-              </div>
-            </div>
-          </div>
-
-          <div
-            style={{
-              position: 'absolute',
-              right: 0,
-              top: 0,
-              height: '100%',
-              width: 380,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'flex-end',
-              paddingRight: 20,
-              zIndex: 1,
-            }}
-          >
-            <img
-              src="/skyline-header.png"
-              alt="Skyline"
-              style={{
-                position: 'absolute',
-                right: 0,
-                top: 0,
-                height: '100%',
-                width: 320,
-                objectFit: 'cover',
-                opacity: 0.9,
-                maskImage: 'linear-gradient(to left, rgba(0,0,0,1) 60%, rgba(0,0,0,0) 100%)',
-                WebkitMaskImage: 'linear-gradient(to left, rgba(0,0,0,1) 60%, rgba(0,0,0,0) 100%)',
-                pointerEvents: 'none',
-              }}
-            />
-
-            <div
-              style={{
-                position: 'relative',
-                zIndex: 3,
-                background: 'rgba(0, 39, 84, 0.85)',
-                border: `1.5px solid ${BLUE_LIGHT}`,
-                borderRadius: 20,
-                padding: '5px 16px',
-                fontSize: 12,
-                fontWeight: 700,
-                color: WHITE,
-                letterSpacing: '0.2px',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
-              }}
-            >
-              Período: {period}
-            </div>
-          </div>
-        </div>
-
-        {/* ── 2. FAIXA DE AVISO DE DADOS SIMULADOS ───────────────────────────── */}
-        <div
-          style={{
-            height: 28,
-            minHeight: 28,
-            maxHeight: 28,
-            background: BLUE_PALE,
-            borderBottom: `1px solid ${BLUE_LIGHT}`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 20px',
-            position: 'relative',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div
-              style={{
-                width: 18,
-                height: 18,
-                borderRadius: '50%',
-                background: BLUE_MID,
-                color: WHITE,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: 11,
-                fontWeight: 900,
-                fontFamily: 'serif',
-                fontStyle: 'italic',
-                flexShrink: 0,
-              }}
-            >
-              i
-            </div>
-            <span
-              style={{
-                fontSize: 11.5,
-                fontWeight: 800,
-                color: RED,
-                letterSpacing: '0.3px',
-                textTransform: 'uppercase',
-              }}
-            >
-              100% DADOS SIMULADOS — NÃO REPRESENTAM REGISTOS OU ESTATÍSTICAS OFICIAIS
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', gap: 4, transform: 'skewX(-25deg)', marginRight: 4 }}>
-            <div style={{ width: 6, height: 14, background: BLUE_MID }} />
-            <div style={{ width: 6, height: 14, background: BLUE_MID }} />
-            <div style={{ width: 6, height: 14, background: BLUE_MID }} />
-          </div>
-        </div>
-
-        {/* ── ÁREA DE CONTEÚDO (LINHAS 1, 2 E 3) ─────────────────────────────── */}
-        <div
-          style={{
-            flex: 1,
-            padding: '10px 18px 8px 18px',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            position: 'relative',
-          }}
-        >
-
-          {/* ── LINHA 1: 3 CARTÕES PRINCIPAIS ─────────────────────────────────── */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, height: 182 }}>
-
-            {/* Cartão 1: Actividade Consolidada por Província */}
-            <div
-              style={{
-                background: WHITE,
-                border: `1px solid ${GREY_LINE}`,
-                borderRadius: 10,
-                overflow: 'hidden',
-                display: 'flex',
-                flexDirection: 'column',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-              }}
-            >
-              <div
-                style={{
-                  background: BLUE_DARK,
-                  height: 27,
-                  minHeight: 27,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '0 12px',
-                }}
-              >
-                <MapPin style={{ width: 14, height: 14, color: WHITE }} />
-                <span style={{ fontSize: 11.5, fontWeight: 800, color: WHITE, letterSpacing: '0.2px' }}>
-                  Distribuição Provincial Integrada
-                </span>
-              </div>
-
-              <div style={{ flex: 1, padding: '4px 6px 0 0' }}>
-                <ResponsiveContainer width="100%" height={124}>
-                  <BarChart data={provBarsData} margin={{ top: 14, right: 8, left: -22, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-                    <XAxis
-                      dataKey="name"
-                      tick={{ fontSize: 9.5, fill: '#334155', fontWeight: 600 }}
-                      interval={0}
-                    />
-                    <YAxis
-                      tick={{ fontSize: 9, fill: '#64748b' }}
-                      allowDecimals={false}
-                    />
-                    <Bar dataKey="value" fill={BLUE_MID} radius={[2, 2, 0, 0]} barSize={28}>
-                      <LabelList
-                        dataKey="value"
-                        position="top"
-                        style={{ fontSize: 11, fontWeight: 800, fill: '#00224A' }}
-                      />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-
-              <div
-                style={{
-                  background: BLUE_PALE,
-                  height: 22,
-                  minHeight: 22,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: 10.5,
-                  fontWeight: 700,
-                  color: BLUE_DARK,
-                }}
-              >
-                Total de Registos Integrados: {stats.totalRecordsAll}
-              </div>
-            </div>
-
-            {/* Cartão 2: Proporção de Informação por Módulo */}
-            <div
-              style={{
-                background: WHITE,
-                border: `1px solid ${GREY_LINE}`,
-                borderRadius: 10,
-                overflow: 'hidden',
-                display: 'flex',
-                flexDirection: 'column',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-              }}
-            >
-              <div
-                style={{
-                  background: BLUE_DARK,
-                  height: 27,
-                  minHeight: 27,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '0 12px',
-                }}
-              >
-                <TrendingUp style={{ width: 14, height: 14, color: WHITE }} />
-                <span style={{ fontSize: 11.5, fontWeight: 800, color: WHITE, letterSpacing: '0.2px' }}>
-                  Composição por Módulo
-                </span>
-              </div>
-
-              <div
-                style={{
-                  flex: 1,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '0 10px',
-                  position: 'relative',
-                }}
-              >
-                <div style={{ position: 'relative', width: 140, height: 140 }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={modulesPieData}
-                        dataKey="value"
-                        nameKey="name"
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={36}
-                        outerRadius={58}
-                        startAngle={90}
-                        endAngle={-270}
-                        labelLine={false}
-                      >
-                        {modulesPieData.map((entry, i) => (
-                          <Cell key={i} fill={entry.color} />
-                        ))}
-                      </Pie>
-                    </PieChart>
-                  </ResponsiveContainer>
-
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: '50%',
-                      left: '50%',
-                      transform: 'translate(-50%, -50%)',
-                      textAlign: 'center',
-                      pointerEvents: 'none',
-                    }}
-                  >
-                    <div style={{ fontSize: 16, fontWeight: 900, color: BLUE_DARK, lineHeight: 1 }}>
-                      4
-                    </div>
-                    <div style={{ fontSize: 8.5, fontWeight: 700, color: '#64748b', marginTop: 1 }}>
-                      Módulos
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 7, flex: 1, paddingLeft: 6 }}>
-                  {modulesPieData.map((d, i) => (
-                    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <div
-                        style={{
-                          width: 10,
-                          height: 10,
-                          borderRadius: '50%',
-                          background: d.color,
-                          flexShrink: 0,
-                        }}
-                      />
-                      <span style={{ fontSize: 10.5, color: '#1e293b', fontWeight: 600, lineHeight: 1.2 }}>
-                        {d.name} <br />
-                        <span style={{ color: '#64748b', fontWeight: 700 }}>({d.value})</span>
-                      </span>
-                    </div>
+  // Cartões da Linha 1
+  const row1Cards = [
+    {
+      title: 'Distribuição Provincial Integrada',
+      icon: MapPin,
+      footerBadge: `Registos Globais nos 3 Módulos: ${stats.totalRecordsAll}`,
+      content: (
+        <ResponsiveContainer width="100%" height={124}>
+          <BarChart data={provBarsData} margin={{ top: 14, right: 8, left: -22, bottom: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+            <XAxis dataKey="name" tick={{ fontSize: 9.5, fill: '#334155', fontWeight: 600 }} interval={0} />
+            <YAxis tick={{ fontSize: 9, fill: '#64748b' }} allowDecimals={false} />
+            <Bar dataKey="value" fill={BLUE_MID} radius={[2, 2, 0, 0]} barSize={28}>
+              <LabelList dataKey="value" position="top" style={{ fontSize: 11, fontWeight: 800, fill: '#00224A' }} />
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      ),
+    },
+    {
+      title: 'Equilíbrio Inter-Módulos',
+      icon: TrendingUp,
+      padding: '4px 8px 4px 4px',
+      content: (
+        <div style={{ display: 'flex', height: '100%', alignItems: 'center' }}>
+          <div style={{ width: '50%', height: '100%', position: 'relative' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={modulesPieData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={32}
+                  outerRadius={50}
+                  paddingAngle={2}
+                  dataKey="value"
+                  label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
+                  labelLine={false}
+                >
+                  {modulesPieData.map((entry, index) => (
+                    <Cell key={`cell-m-${index}`} fill={entry.color} />
                   ))}
-                </div>
-              </div>
+                </Pie>
+              </PieChart>
+            </ResponsiveContainer>
+            <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+              <span style={{ fontSize: 15, fontWeight: 900, color: '#00224A', lineHeight: 1 }}>{stats.totalRecordsAll}</span>
+              <span style={{ fontSize: 9, fontWeight: 700, color: '#475569' }}>Total</span>
             </div>
-
-            {/* Cartão 3: Balanço de Indicadores-Chave */}
-            <div
-              style={{
-                background: WHITE,
-                border: `1px solid ${GREY_LINE}`,
-                borderRadius: 10,
-                overflow: 'hidden',
-                display: 'flex',
-                flexDirection: 'column',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-              }}
-            >
-              <div
-                style={{
-                  background: BLUE_DARK,
-                  height: 27,
-                  minHeight: 27,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '0 12px',
-                }}
-              >
-                <Activity style={{ width: 14, height: 14, color: WHITE }} />
-                <span style={{ fontSize: 11.5, fontWeight: 800, color: WHITE, letterSpacing: '0.2px' }}>
-                  Indicadores Integrados
-                </span>
-              </div>
-
-              <div
-                style={{
-                  flex: 1,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-around',
-                  padding: '8px 12px',
-                }}
-              >
-                {[
-                  { label: 'Estratégica (M1)', val: `${stats.m1Total} fichas`, color: BLUE_MID },
-                  { label: 'Ocorrências Criminais (M2)', val: `${stats.m2Occ}`, color: RED },
-                  { label: 'Taxa de Execução Missões (M3)', val: `${stats.m3ExecRate}%`, color: GREEN },
-                ].map((item, i) => (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 0', borderBottom: i < 2 ? '1px solid #F1F5F9' : 'none' }}>
-                    <span style={{ fontSize: 10.5, color: '#334155', fontWeight: 600 }}>{item.label}</span>
-                    <span style={{ fontSize: 13, fontWeight: 900, color: item.color }}>{item.val}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
           </div>
-
-          {/* ── LINHA 2: ANÁLISE COMPLEMENTAR (3 CARTÕES) ────────────────────── */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, height: 182 }}>
-
-            {/* Cartão 4: Análise de Riscos Integrados */}
-            <div
-              style={{
-                background: WHITE,
-                border: `1px solid ${GREY_LINE}`,
-                borderRadius: 10,
-                overflow: 'hidden',
-                display: 'flex',
-                flexDirection: 'column',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-              }}
-            >
-              <div
-                style={{
-                  background: BLUE_DARK,
-                  height: 27,
-                  minHeight: 27,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '0 12px',
-                }}
-              >
-                <AlertTriangle style={{ width: 14, height: 14, color: WHITE }} />
-                <span style={{ fontSize: 11.5, fontWeight: 800, color: WHITE, letterSpacing: '0.2px' }}>
-                  Matriz de Risco Nacional
+          <div style={{ width: '50%', paddingLeft: 6, display: 'flex', flexDirection: 'column', gap: 5, justifyContent: 'center' }}>
+            {modulesPieData.map(item => (
+              <div key={item.name} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ width: 9, height: 9, borderRadius: '50%', background: item.color, flexShrink: 0 }} />
+                <span style={{ fontSize: 10, fontWeight: 700, color: '#0f172a', lineHeight: 1.2 }}>
+                  {item.name} <span style={{ color: '#475569', fontWeight: 600 }}>({item.value})</span>
                 </span>
               </div>
-
-              <div
-                style={{
-                  flex: 1,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-around',
-                  padding: '8px 12px',
-                }}
-              >
-                {[
-                  { label: 'Risco Alto / Crítico', val: '1 Província', color: RED },
-                  { label: 'Risco Moderado', val: '3 Províncias', color: ORANGE },
-                  { label: 'Estabilidade Assegurada', val: '7 Províncias', color: GREEN },
-                ].map((item, i) => (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 0', borderBottom: i < 2 ? '1px solid #F1F5F9' : 'none' }}>
-                    <span style={{ fontSize: 10.5, color: '#334155', fontWeight: 600 }}>{item.label}</span>
-                    <span style={{ fontSize: 12, fontWeight: 900, color: item.color }}>{item.val}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Cartão 5: Temas Interdepartamentais */}
-            <div
-              style={{
-                background: WHITE,
-                border: `1px solid ${GREY_LINE}`,
-                borderRadius: 10,
-                overflow: 'hidden',
-                display: 'flex',
-                flexDirection: 'column',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-              }}
-            >
-              <div
-                style={{
-                  background: BLUE_DARK,
-                  height: 27,
-                  minHeight: 27,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '0 12px',
-                }}
-              >
-                <Star style={{ width: 14, height: 14, color: WHITE }} />
-                <span style={{ fontSize: 11.5, fontWeight: 800, color: WHITE, letterSpacing: '0.2px' }}>
-                  Frentes Estratégicas
-                </span>
-              </div>
-
-              <div
-                style={{
-                  flex: 1,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-around',
-                  padding: '6px 10px',
-                }}
-              >
-                {[
-                  { name: 'Segurança e Ordem Pública', count: 'M1 + M2' },
-                  { name: 'Controlo Territorial Integrado', count: 'M2 + M3' },
-                  { name: 'Combate à Criminalidade Organizada', count: 'M1 + M2' },
-                  { name: 'Vigilância de Infra-estruturas', count: 'M1 + M3' },
-                ].map((item, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '2px 0',
-                      borderBottom: i < 3 ? '1px solid #F1F5F9' : 'none',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                      <div
-                        style={{
-                          width: 18,
-                          height: 18,
-                          borderRadius: '50%',
-                          background: BLUE_MID,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          color: WHITE,
-                          fontSize: 9,
-                          fontWeight: 700,
-                          flexShrink: 0,
-                        }}
-                      >
-                        ✓
-                      </div>
-                      <span
-                        style={{
-                          fontSize: 10,
-                          color: '#1e293b',
-                          fontWeight: 600,
-                        }}
-                      >
-                        {item.name}
-                      </span>
-                    </div>
-
-                    <div
-                      style={{
-                        background: BLUE_PALE,
-                        color: BLUE_DARK,
-                        fontSize: 9.5,
-                        fontWeight: 700,
-                        padding: '1px 8px',
-                        borderRadius: 10,
-                      }}
-                    >
-                      {item.count}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Cartão 6: Governação e Qualidade de Dados */}
-            <div
-              style={{
-                background: WHITE,
-                border: `1px solid ${GREY_LINE}`,
-                borderRadius: 10,
-                overflow: 'hidden',
-                display: 'flex',
-                flexDirection: 'column',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-              }}
-            >
-              <div
-                style={{
-                  background: BLUE_DARK,
-                  height: 27,
-                  minHeight: 27,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '0 12px',
-                }}
-              >
-                <Database style={{ width: 14, height: 14, color: WHITE }} />
-                <span style={{ fontSize: 11.5, fontWeight: 800, color: WHITE, letterSpacing: '0.2px' }}>
-                  Governação dos Dados
-                </span>
-              </div>
-
-              <div
-                style={{
-                  flex: 1,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-around',
-                  padding: '6px 10px',
-                }}
-              >
-                {[
-                  { label: 'Fontes Oficiais Conectadas', icon: '✓', iconBg: GREEN, val: '4 / 4' },
-                  { label: 'Consistência Inter-módulos', icon: '✓', iconBg: GREEN, val: '100%' },
-                  { label: 'Auditoria de Registos', icon: 'i', iconBg: BLUE_MID, val: 'Conforme' },
-                  { label: 'Sincronização Provincial', icon: 'i', iconBg: BLUE_MID, val: 'Activa' },
-                ].map((row, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '2px 0',
-                      borderBottom: i < 3 ? '1px solid #F1F5F9' : 'none',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                      <div
-                        style={{
-                          width: 18,
-                          height: 18,
-                          borderRadius: '50%',
-                          background: row.iconBg,
-                          color: WHITE,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: 10,
-                          fontWeight: 900,
-                          flexShrink: 0,
-                        }}
-                      >
-                        {row.icon}
-                      </div>
-                      <span
-                        style={{
-                          fontSize: 10,
-                          color: '#1e293b',
-                          fontWeight: 500,
-                        }}
-                      >
-                        {row.label}
-                      </span>
-                    </div>
-
-                    <div
-                      style={{
-                        background: BLUE_PALE,
-                        color: BLUE_DARK,
-                        fontSize: 9.5,
-                        fontWeight: 800,
-                        padding: '1px 8px',
-                        borderRadius: 10,
-                      }}
-                    >
-                      {row.val}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
+            ))}
           </div>
-
-          {/* ── LINHA 3: CONCLUSÕES INTEGRADAS E ALERTA INSTITUCIONAL ─────────── */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1.25fr 0.75fr', gap: 12, height: 114 }}>
-
-            {/* Painel Esquerdo: Síntese e Conclusões Gerais */}
-            <div
-              style={{
-                background: WHITE,
-                border: `1px solid ${GREY_LINE}`,
-                borderRadius: 10,
-                overflow: 'hidden',
-                display: 'flex',
-                flexDirection: 'column',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-              }}
-            >
-              <div
-                style={{
-                  background: BLUE_DARK,
-                  height: 27,
-                  minHeight: 27,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '0 12px',
-                }}
-              >
-                <Lightbulb style={{ width: 14, height: 14, color: WHITE }} />
-                <span style={{ fontSize: 11.5, fontWeight: 800, color: WHITE, letterSpacing: '0.2px' }}>
-                  Conclusões e Recomendações Integradas
-                </span>
-              </div>
-
-              <div
-                style={{
-                  flex: 1,
-                  background: '#F0F6FC',
-                  padding: '8px 12px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-around',
-                }}
-              >
-                {stats.reading.map((line, i) => (
-                  <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 7 }}>
-                    <div
-                      style={{
-                        width: 14,
-                        height: 14,
-                        borderRadius: '50%',
-                        background: BLUE_MID,
-                        color: WHITE,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: 9,
-                        fontWeight: 900,
-                        flexShrink: 0,
-                        marginTop: 1,
-                      }}
-                    >
-                      ✓
-                    </div>
-                    <span style={{ fontSize: 10.5, color: '#0f172a', lineHeight: 1.35, fontWeight: 500 }}>
-                      {line}
-                    </span>
-                  </div>
-                ))}
-              </div>
+        </div>
+      ),
+    },
+    {
+      title: 'Indicadores Globais Consolidados',
+      icon: Activity,
+      padding: '6px 12px',
+      content: (
+        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-around', height: '100%' }}>
+          {[
+            { label: 'M1: Fichas com Agravamento', val: `${stats.m1Agrav} de ${stats.m1Total}`, color: stats.m1Agrav > 0 ? RED : GREEN },
+            { label: 'M2: Total Ocorrências Criminais', val: `${stats.m2Occ}`, color: BLUE_MID },
+            { label: 'M3: Taxa de Execução Operacional', val: `${stats.m3ExecRate}%`, color: GREEN },
+            { label: 'M3: Casos Criminais Concluídos', val: `${stats.m2CasesRes}`, color: BLUE_DARK },
+          ].map((item, i) => (
+            <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '3px 0', borderBottom: i < 3 ? '1px solid #F1F5F9' : 'none' }}>
+              <span style={{ fontSize: 10, color: '#334155', fontWeight: 600 }}>{item.label}</span>
+              <span style={{ fontSize: 11.5, fontWeight: 900, color: item.color }}>{item.val}</span>
             </div>
+          ))}
+        </div>
+      ),
+    },
+  ]
 
-            {/* Painel Direito: Caixa de Alerta Geral */}
+  // Cartões da Linha 2
+  const row2Cards = [
+    {
+      title: 'Matriz de Risco Estratégico-Operacional',
+      icon: AlertTriangle,
+      padding: '8px 12px',
+      content: (
+        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-around', height: '100%' }}>
+          {[
+            { label: 'Risco Alto / Crítico', val: '1 Província (Sofala)', color: RED },
+            { label: 'Risco Moderado', val: '3 Províncias (Maputo, Nampula, Tete)', color: ORANGE },
+            { label: 'Estabilidade Assegurada', val: '7 Províncias', color: GREEN },
+          ].map((item, i) => (
+            <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 0', borderBottom: i < 2 ? '1px solid #F1F5F9' : 'none' }}>
+              <span style={{ fontSize: 10, color: '#334155', fontWeight: 600 }}>{item.label}</span>
+              <span style={{ fontSize: 11, fontWeight: 900, color: item.color }}>{item.val}</span>
+            </div>
+          ))}
+        </div>
+      ),
+    },
+    {
+      title: 'Frentes Estratégicas Inter-Departamentais',
+      icon: Star,
+      padding: '4px 8px',
+      content: (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, justifyContent: 'space-between', height: '100%' }}>
+          {[
+            { name: 'Segurança e Ordem Pública', count: 'M1 + M2' },
+            { name: 'Controlo Territorial Integrado', count: 'M2 + M3' },
+            { name: 'Combate à Criminalidade Organizada', count: 'M1 + M2' },
+            { name: 'Vigilância de Infra-estruturas', count: 'M1 + M3' },
+          ].map((item, i) => (
             <div
+              key={i}
               style={{
-                background: BLUE_PALE,
-                border: `1px solid ${BLUE_LIGHT}`,
-                borderRadius: 10,
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center',
-                padding: '0 16px',
-                gap: 12,
-                position: 'relative',
-                overflow: 'hidden',
+                justifyContent: 'space-between',
+                padding: '3px 6px',
+                borderRadius: 4,
+                background: '#F8FAFC',
+                border: '1px solid #EEF2F6',
               }}
             >
-              <div
-                style={{
-                  width: 44,
-                  height: 44,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <svg width="44" height="40" viewBox="0 0 44 40" fill="none">
-                  <path
-                    d="M22 2L42 37H2L22 2Z"
-                    fill={BLUE_DARK}
-                    stroke={WHITE}
-                    strokeWidth="1.5"
-                  />
-                  <rect x="20.5" y="14" width="3" height="12" rx="1.5" fill={WHITE} />
-                  <circle cx="22" cy="30" r="1.8" fill={WHITE} />
-                </svg>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                <div style={{ width: 14, height: 14, borderRadius: '50%', background: BLUE_MID, display: 'flex', alignItems: 'center', justifyContent: 'center', color: WHITE, fontSize: 8, fontWeight: 900, flexShrink: 0 }}>
+                  ✓
+                </div>
+                <span style={{ fontSize: 10, color: '#1e293b', fontWeight: 600 }}>
+                  {item.name}
+                </span>
               </div>
-
-              <div
-                style={{
-                  fontSize: 11.5,
-                  fontWeight: 800,
-                  color: '#002754',
-                  lineHeight: 1.45,
-                }}
-              >
-                Relatório Geral Integrado consolidando a visão<br />
-                estratégica, criminal e operacional do território nacional.
-              </div>
+              <span style={{ fontSize: 9.5, fontWeight: 700, color: BLUE_DARK, background: BLUE_PALE, padding: '1px 8px', borderRadius: 10 }}>
+                {item.count}
+              </span>
             </div>
-
-          </div>
-
+          ))}
         </div>
-
-        {/* ── 4. ELEMENTOS DECORATIVOS NO RODAPÉ (ONDAS AZUIS) ──────────────── */}
-        <div
-          style={{
-            position: 'absolute',
-            bottom: 0,
-            right: 0,
-            width: 260,
-            height: 40,
-            pointerEvents: 'none',
-            zIndex: 0,
-            overflow: 'hidden',
-          }}
-        >
-          <img
-            src="/waves-footer.png"
-            alt="Waves"
-            style={{
-              position: 'absolute',
-              bottom: 0,
-              right: 0,
-              height: 40,
-              width: 260,
-              objectFit: 'cover',
-              opacity: 0.95,
-            }}
-          />
+      ),
+    },
+    {
+      title: 'Governação dos Dados & Auditoria',
+      icon: Database,
+      padding: '4px 8px',
+      content: (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, justifyContent: 'space-between', height: '100%' }}>
+          {[
+            { label: 'Módulos Integrados na Plataforma', val: '4 / 4 Módulos', color: GREEN },
+            { label: 'Consistência Inter-módulos', val: '100% Conforme', color: GREEN },
+            { label: 'Auditoria de Registos Institucionais', val: 'Validado', color: BLUE_MID },
+            { label: 'Sincronização Provincial em Tempo Real', val: 'Activa', color: BLUE_MID },
+          ].map((item, idx) => (
+            <div
+              key={idx}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '3px 6px',
+                borderRadius: 4,
+                background: '#F8FAFC',
+                border: '1px solid #EEF2F6',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7, maxWidth: '75%' }}>
+                <span style={{ width: 15, height: 15, borderRadius: '50%', background: item.color, color: WHITE, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9.5, fontWeight: 900, flexShrink: 0 }}>
+                  ✓
+                </span>
+                <span style={{ fontSize: 9.5, fontWeight: 600, color: '#334155', lineHeight: 1.2 }}>
+                  {item.label}
+                </span>
+              </div>
+              <span style={{ fontSize: 9.5, fontWeight: 800, color: BLUE_DARK, background: BLUE_PALE, padding: '2px 8px', borderRadius: 4, flexShrink: 0 }}>
+                {item.val}
+              </span>
+            </div>
+          ))}
         </div>
+      ),
+    },
+  ]
 
-      </div>
-
-    </div>
+  return (
+    <UTIPPDFTemplate
+      ref={printRef}
+      id="utip-infographic-m4"
+      moduleTag="MÓDULO 4 — ANÁLISE INTEGRADA E RELATÓRIO GERAL"
+      title="PAINEL DOS DADOS SIMULADOS"
+      subtitle="Consolidação Estratégica • Criminal • Operacional e Territorial"
+      period={period}
+      headerIcon={Brain}
+      headerGradient={`linear-gradient(90deg, #0A1628 0%, ${BLUE_DARK} 50%, #054C96 100%)`}
+      actionTitle="Infográfico Institucional Oficial — Módulo 4 (Geral Integrado)"
+      onExportExcel={() => exportAllModulesXLSX({ strategic, criminal, operational, digital }, period, `UTIP_Relatorio_Geral_Integrado_${new Date().toISOString().slice(0,10)}.xlsx`)}
+      pdfFilename={`UTIP_Modulo4_Relatorio_Geral_Integrado_${new Date().toISOString().slice(0,10)}.pdf`}
+      row1Cards={row1Cards}
+      row2Cards={row2Cards}
+      readingTitle="Síntese Executiva Integrada"
+      readingItems={stats.reading}
+      alertMessage="Este módulo consolida e cruza as informações dos Módulos 1, 2 e 3 para apoiar o Comando Geral e a Direcção Nacional."
+    />
   )
 }

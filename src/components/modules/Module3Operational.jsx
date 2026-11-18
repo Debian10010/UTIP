@@ -66,6 +66,8 @@ import {
 } from '../../constants'
 import { exportOperationalPDF, exportXLSX, exportModule3XLSX, exportCSV } from '../../services/exportService'
 import Module3InfographicReport from '../reports/Module3InfographicReport'
+import OperationalInlineForm from './OperationalInlineForm'
+import { useData } from '../../hooks/useData'
 
 // Cores corporativas UTIP
 const C = {
@@ -84,9 +86,10 @@ const C = {
 
 const TABS = [
   { id: 'dashboard', label: 'Dashboard', icon: BarChart2 },
+  { id: 'novo_registo', label: 'Novo Registo', icon: Plus },
   { id: 'recolha', label: 'Recolha Operacional', icon: Layers },
+  { id: 'relatorios', label: 'Relatórios & Infográfico', icon: FileText },
   { id: 'instrucoes', label: 'Instruções', icon: HelpCircle },
-  { id: 'relatorios', label: 'Relatórios', icon: FileText },
   { id: 'config', label: 'Configurações', icon: Settings },
 ]
 
@@ -97,6 +100,7 @@ export default function Module3Operational({
   onDeleteRecord,
   onUpdateStatus,
 }) {
+  const { save } = useData()
   const [tab, setTab] = useState('dashboard')
 
   // Filtros
@@ -356,8 +360,8 @@ export default function Module3Operational({
             </div>
           </div>
           <button
-            onClick={() => onOpenModal && onOpenModal('operational')}
-            className="flex items-center gap-2 bg-[#1890FF] hover:bg-blue-600 text-white font-semibold px-4 py-2.5 rounded-xl shadow-lg transition-all text-xs"
+            onClick={() => setTab('novo_registo')}
+            className="flex items-center gap-2 bg-[#1890FF] hover:bg-blue-600 text-white font-semibold px-4 py-2.5 rounded-xl shadow-lg transition-all text-xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Novo Registo</span>
@@ -374,9 +378,9 @@ export default function Module3Operational({
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
                 active
-                  ? 'bg-[#1890FF] text-white shadow-md'
+                  ? 'bg-[#1890FF] text-white shadow-md font-bold'
                   : 'text-slate-400 hover:text-white hover:bg-[#071527]'
               }`}
             >
@@ -386,6 +390,20 @@ export default function Module3Operational({
           )
         })}
       </div>
+
+      {/* ═════════════════════════════════════════════════════════════════════ */}
+      {/* ABA: NOVO REGISTO (FORMULÁRIO EMBUTIDO NO MÓDULO SEM POPUP)         */}
+      {/* ═════════════════════════════════════════════════════════════════════ */}
+      {tab === 'novo_registo' && (
+        <div className="space-y-5">
+          <OperationalInlineForm
+            onSave={async (newRecord) => {
+              await save('operational', newRecord)
+            }}
+            onCancel={() => setTab('recolha')}
+          />
+        </div>
+      )}
 
       {/* ═════════════════════════════════════════════════════════════════════ */}
       {/* ABA 1: DASHBOARD EXECUTIVO                                           */}

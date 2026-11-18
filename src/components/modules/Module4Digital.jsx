@@ -109,13 +109,10 @@ const COLORS = {
 
 // ─── Tabs ─────────────────────────────────────────────────────────────────────
 const TABS = [
-  { id: 'dashboard',   label: 'Dashboard',          icon: BarChart2 },
-  { id: 'infografico', label: 'Infográfico M4',     icon: FileBarChart },
-  { id: 'integrado',   label: 'Análise Integrada',  icon: Globe },
-  { id: 'relatorios',  label: 'Relatórios IA',      icon: Sparkles },
-  { id: 'recolha',     label: 'Recolha Digital',    icon: Layers },
-  { id: 'instrucoes',  label: 'Instruções',         icon: HelpCircle },
-  { id: 'config',      label: 'Configurações',      icon: Settings },
+  { id: 'infografico', label: 'Relatório Geral (M1, M2 e M3)', icon: FileBarChart },
+  { id: 'integrado',   label: 'Análise Integrada dos 3 Módulos', icon: Globe },
+  { id: 'dashboard',   label: 'Painel de Indicadores',       icon: BarChart2 },
+  { id: 'relatorios',  label: 'Relatórios Executivos',       icon: Sparkles },
 ]
 
 // ─── Helpers — funções puras (fora do componente) ─────────────────────────────
@@ -208,7 +205,7 @@ export default function Module4Digital({
   onDeleteRecord,
   onUpdateStatus,
 }) {
-  const [tab, setTab] = useState('dashboard')
+  const [tab, setTab] = useState('infografico')
 
   // ── Filtros globais ──
   const [filterPeriod,   setFilterPeriod]   = useState('Outubro 2026')
@@ -528,10 +525,10 @@ export default function Module4Digital({
             </div>
             <div>
               <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white">
-                Módulo 4 — Inteligência Digital, Dados e IA
+                Módulo 4 — Relatório Geral Integrado (M1, M2 e M3)
               </h1>
               <p className="text-sm text-slate-400">
-                Sistemas de informação, infraestrutura digital, cibersegurança e supervisão de IA
+                Consolidação executiva oficial dos dados de Inteligência Estratégica, Criminal e Operacional
               </p>
             </div>
           </div>
@@ -554,19 +551,20 @@ export default function Module4Digital({
             </div>
           </div>
           <button
+            onClick={() => exportDigitalPDF(filtered, filterPeriod)}
+            className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white font-semibold px-3.5 py-2.5 rounded-xl shadow-lg transition-all text-sm cursor-pointer"
+            title="Descarregar Relatório Geral Consolidado em formato PDF Infográfico Oficial"
+          >
+            <Download className="w-4 h-4" />
+            <span>Descarregar PDF</span>
+          </button>
+          <button
             onClick={() => exportAllModulesXLSX(allData, filterPeriod || 'Outubro 2026', `UTIP_Relatorio_Integrado_${filterPeriod.replace(/\s+/g, '_')}.xlsx`)}
             className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3.5 py-2.5 rounded-xl shadow-lg transition-all text-sm cursor-pointer"
-            title="Baixar todos os registos e indicadores do Módulo 4 em ficheiro oficial Excel (.xlsx)"
+            title="Baixar todos os registos e indicadores consolidados em ficheiro oficial Excel (.xlsx)"
           >
             <FileSpreadsheet className="w-4 h-4" />
             <span className="hidden sm:inline">Baixar em Excel (.xlsx)</span>
-          </button>
-          <button
-            onClick={() => onOpenModal && onOpenModal('digital')}
-            className="flex items-center gap-2 bg-[#1E60AA] hover:bg-[#0A2E5C] text-white font-semibold px-4 py-2.5 rounded-xl shadow-lg transition-all text-sm"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Novo Registo</span>
           </button>
         </div>
       </div>

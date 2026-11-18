@@ -29,6 +29,8 @@ import {
 } from '../../constants'
 import { exportXLSX, exportModule2XLSX, exportCriminalPDF } from '../../services/exportService'
 import Module2InfographicReport from '../reports/Module2InfographicReport'
+import CriminalInlineForm from './CriminalInlineForm'
+import { useData } from '../../hooks/useData'
 
 // ── Paleta Institucional ──────────────────────────────────────────────────────
 const C = {
@@ -220,6 +222,7 @@ function DetailModal({ record, onClose }) {
 
 // ── Componente Principal ──────────────────────────────────────────────────────
 export default function Module2Criminal({ records = [], onOpenModal, onEditRecord, onDeleteRecord, onUpdateStatus }) {
+  const { save } = useData()
   const [tab, setTab] = useState('dashboard')
   const [filterPeriod, setFilterPeriod] = useState('Todas')
   const [filterProv, setFilterProv] = useState('Todas')
@@ -357,10 +360,11 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
   // ── Tabs ──────────────────────────────────────────────────────────────────────
   const tabs = [
     { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
-    { id: 'infografico', label: 'Infográfico M2', icon: FileBarChart },
+    { id: 'nova_recolha', label: 'Nova Recolha', icon: Plus },
     { id: 'recolha', label: 'Recolha Criminal', icon: ClipboardList },
-    { id: 'instrucoes', label: 'Instruções', icon: Info },
+    { id: 'infografico', label: 'Infográfico M2', icon: FileBarChart },
     { id: 'relatorios', label: 'Relatórios', icon: FileText },
+    { id: 'instrucoes', label: 'Instruções', icon: Info },
     { id: 'config', label: 'Configurações', icon: Shield },
   ]
 
@@ -390,7 +394,7 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
               <span className="hidden sm:inline">Baixar em Excel (.xlsx)</span>
             </button>
             <button
-              onClick={() => onOpenModal?.('criminal')}
+              onClick={() => setTab('nova_recolha')}
               className="flex items-center gap-2 bg-[#C6A45C] hover:bg-[#b89344] text-[#0b213f] px-4 py-2 rounded-lg font-bold text-sm transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" /> Nova Recolha
@@ -416,6 +420,18 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
           </button>
         ))}
       </div>
+
+      {/* ─── NOVA RECOLHA (FORMULÁRIO EMBUTIDO NO PRÓPRIO MÓDULO SEM POPUP) ───────── */}
+      {tab === 'nova_recolha' && (
+        <div className="p-4 md:p-6 space-y-5">
+          <CriminalInlineForm
+            onSave={async (newRecord) => {
+              await save('criminal', newRecord)
+            }}
+            onCancel={() => setTab('recolha')}
+          />
+        </div>
+      )}
 
       {/* ─── DASHBOARD ─────────────────────────────────────────────────────────── */}
       {tab === 'dashboard' && (

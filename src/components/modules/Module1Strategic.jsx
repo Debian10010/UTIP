@@ -62,6 +62,8 @@ import {
 } from '../../constants'
 import { exportStrategicPDF, exportModule1XLSX, exportXLSX, exportCSV } from '../../services/exportService'
 import Module1InfographicReport from '../reports/Module1InfographicReport'
+import StrategicInlineForm from './StrategicInlineForm'
+import { useData } from '../../hooks/useData'
 
 export default function Module1Strategic({
   records = [],
@@ -70,8 +72,9 @@ export default function Module1Strategic({
   onDeleteRecord = () => {},
   onUpdateStatus = () => {},
 }) {
-  // Navegação interna do Módulo 1 (Dashboard, Recolha Provincial, Instruções, Relatórios, Configurações)
-  const [activeTab, setActiveTab] = useState('dashboard') // 'dashboard' | 'recolha' | 'instrucoes' | 'relatorios' | 'infografico' | 'configuracoes'
+  const { save } = useData()
+  // Navegação interna do Módulo 1 (Dashboard, Nova Recolha, Recolha Provincial, Instruções, Relatórios, Configurações)
+  const [activeTab, setActiveTab] = useState('dashboard') // 'dashboard' | 'nova_recolha' | 'recolha' | 'instrucoes' | 'relatorios' | 'infografico' | 'configuracoes'
 
   // Filtros Globais do Dashboard Executivo
   const [selectedPeriod, setSelectedPeriod] = useState('Outubro 2026')
@@ -450,6 +453,16 @@ export default function Module1Strategic({
               <BarChart3 size={14} /> Dashboard
             </button>
             <button
+              onClick={() => setActiveTab('nova_recolha')}
+              className={`px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 transition ${
+                activeTab === 'nova_recolha'
+                  ? 'bg-[#C6A45C] text-[#07172b] shadow-md'
+                  : 'text-amber-300 hover:text-white'
+              }`}
+            >
+              <Plus size={14} /> Nova Recolha
+            </button>
+            <button
               onClick={() => setActiveTab('recolha')}
               className={`px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 transition ${
                 activeTab === 'recolha'
@@ -504,7 +517,7 @@ export default function Module1Strategic({
           {/* Acções Rápidas */}
           <div className="flex items-center gap-2">
             <button
-              onClick={() => onOpenModal('strategic')}
+              onClick={() => setActiveTab('nova_recolha')}
               className="px-3.5 py-1.5 bg-[#C6A45C] hover:bg-[#b08f47] text-[#07172b] text-xs font-black rounded-lg flex items-center gap-1.5 shadow-md transition cursor-pointer"
             >
               <Plus size={14} /> Nova Recolha
@@ -655,6 +668,20 @@ export default function Module1Strategic({
       </div>
 
       {/* ── CONTEÚDO PRINCIPAL DE ACORDO COM A ABA SELECCIONADA ─────────────────── */}
+
+      {/* ══════════════════════════════════════════════════════════════════════════
+          ABA: NOVA RECOLHA (FORMULÁRIO EMBUTIDO NO PRÓPRIO MÓDULO SEM POPUP)
+      ══════════════════════════════════════════════════════════════════════════ */}
+      {activeTab === 'nova_recolha' && (
+        <div className="space-y-4">
+          <StrategicInlineForm
+            onSave={async (newRecord) => {
+              await save('strategic', newRecord)
+            }}
+            onCancel={() => setActiveTab('recolha')}
+          />
+        </div>
+      )}
 
       {/* ══════════════════════════════════════════════════════════════════════════
           ABA 1: DASHBOARD EXECUTIVO DE INTELIGÊNCIA ESTRATÉGICA (AS 9 SECÇÕES)

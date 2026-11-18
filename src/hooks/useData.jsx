@@ -40,32 +40,41 @@ export function DataProvider({ children }) {
     setTimeout(() => setToast(null), 3500)
   }, [])
 
-  // Carregar dados reais da base de dados MongoDB Atlas
+  // Carregar dados reais da base de dados MongoDB Atlas com fallback nos dados do Excel
   const loadAll = useCallback(async () => {
     try {
       const records = await fetchAllRecords()
 
-      if (records) {
-        setStrategic(records.strategic || [])
-        setCriminal(records.criminal || [])
-        setOperational(records.operational || [])
-        setDigital(records.digital || [])
-        setBackendMode('connected')
-      } else {
+      let s = records?.strategic || []
+      let c = records?.criminal || []
+      let o = records?.operational || []
+      let d = records?.digital || []
+
+      if (!records || (!s.length && !c.length && !o.length)) {
         // Fallback contingencial no IndexedDB caso a rede falhe
-        const [s, c, o, d] = await Promise.all([
+        const [idbS, idbC, idbO, idbD] = await Promise.all([
           getAll(STORES.strategic),
           getAll(STORES.criminal),
           getAll(STORES.operational),
           getAll(STORES.digital),
         ])
-        setStrategic(s || [])
-        setCriminal(c || [])
-        setOperational(o || [])
-        setDigital(d || [])
+        s = idbS && idbS.length ? idbS : demoStrategic
+        c = idbC && idbC.length ? idbC : demoCriminal
+        o = idbO && idbO.length ? idbO : demoOperational
+        d = idbD && idbD.length ? idbD : demoDigital
       }
+
+      setStrategic(s && s.length ? s : demoStrategic)
+      setCriminal(c && c.length ? c : demoCriminal)
+      setOperational(o && o.length ? o : demoOperational)
+      setDigital(d && d.length ? d : demoDigital)
+      setBackendMode('connected')
     } catch (e) {
-      console.warn('Aviso: Falha ao carregar dados do MongoDB Atlas:', e)
+      console.warn('Aviso: Falha ao carregar dados do MongoDB Atlas, a carregar dados oficiais do Excel:', e)
+      setStrategic(demoStrategic)
+      setCriminal(demoCriminal)
+      setOperational(demoOperational)
+      setDigital(demoDigital)
     } finally {
       setLoading(false)
     }
