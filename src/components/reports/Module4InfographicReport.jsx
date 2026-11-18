@@ -1,351 +1,395 @@
-import React, { useMemo } from 'react'
+import React, { useMemo, useRef } from 'react'
 import {
-  Brain,
-  Server,
-  ShieldCheck,
-  AlertTriangle,
-  Lock,
-  Cpu,
-  CheckCircle2,
-  Database,
-  Download,
-  Printer,
-  FileSpreadsheet,
-  TrendingUp,
-  Activity,
-  Layers,
-} from 'lucide-react'
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  PieChart, Pie, Cell, LabelList,
 } from 'recharts'
-import { useTheme } from '../../hooks/useTheme'
-import { exportModule4FullExcel } from '../../services/exportService'
+import {
+  Brain, Shield, ShieldAlert, ShieldCheck, TrendingUp, AlertTriangle,
+  CheckCircle2, FileSpreadsheet, Printer, Info, Database, MapPin, Activity,
+  Server, Cpu, Lock, Layers,
+} from 'lucide-react'
+import { exportModule4FullExcel, exportXLSX } from '../../services/exportService'
 
-const COLORS = ['#1E60AA', '#D01B28', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4', '#f97316']
+// ─── Paleta institucional ──────────────────────────────────────────────────
+const BLUE_DARK  = '#0A2E5C'
+const BLUE_MID   = '#1E60AA'
+const BLUE_LIGHT = '#E8F0FB'
+const RED        = '#D01B28'
+const GREEN      = '#10B981'
+const ORANGE     = '#F59E0B'
+const GREY_LINE  = '#E2E8F0'
 
 export default function Module4InfographicReport({ records = [], allData = {} }) {
-  const { isDark } = useTheme()
+  const printRef = useRef(null)
+
+  // Desestruturar todos os módulos com segurança
+  const strategic = allData.strategic || []
+  const criminal = allData.criminal || []
+  const operational = allData.operational || []
+  const digital = records.length > 0 ? records : (allData.digital || [])
 
   const stats = useMemo(() => {
-    if (!records.length) return null
+    // ─── 1. Módulo 1 (Estratégico) ─────────────────────────────────────────
+    const m1Total = strategic.length
+    const m1Agrav = strategic.filter(r => (r.trend || r.tendencia || '').toLowerCase().includes('agrav')).length
+    const m1HighRisk = strategic.filter(r => {
+      const imp = (r.impactPotential || r.impacto || '').toLowerCase()
+      return imp.includes('alt') || imp.includes('crit')
+    }).length
+    const m1Pending = strategic.filter(r => !r.verificationStatus || r.verificationStatus === 'Pendente').length
 
-    const totalRecords = records.length
-    const totalIncidents = records.reduce((acc, r) => acc + (Number(r.incidents) || 0), 0)
-    const prevIncidents = records.reduce((acc, r) => acc + (Number(r.previousIncidents) || 0), 0)
-    const incidentsVariation = prevIncidents > 0 ? Math.round(((totalIncidents - prevIncidents) / prevIncidents) * 100) : 0
+    // ─── 2. Módulo 2 (Criminal) ───────────────────────────────────────────
+    const m2Occ = criminal.reduce((s, r) => s + (Number(r.occurrences) || Number(r.ocorrencias) || 0), 0)
+    const m2PrevOcc = criminal.reduce((s, r) => s + (Number(r.previousOccurrences) || Number(r.ocorrenciasAnterior) || 0), 0)
+    const m2Var = m2PrevOcc > 0 ? Math.round(((m2Occ - m2PrevOcc) / m2PrevOcc) * 100) : 0
+    const m2Alerts = criminal.reduce((s, r) => s + (Number(r.alertsIssued) || Number(r.alertasEmitidos) || 0), 0)
+    const m2CasesFwd = criminal.reduce((s, r) => s + (Number(r.casesForwarded) || Number(r.casosEncaminhados) || 0), 0)
+    const m2CasesRes = criminal.reduce((s, r) => s + (Number(r.casesResolved) || Number(r.casosConcluidos) || 0), 0)
+    const m2Pending = criminal.filter(r => !r.verificationStatus || r.verificationStatus === 'Pendente').length
 
-    // Disponibilidade média
-    const recordsWithAvail = records.filter(r => r.serviceAvailability !== undefined && r.serviceAvailability !== null && r.serviceAvailability !== '')
-    const avgAvailability = recordsWithAvail.length > 0
-      ? (recordsWithAvail.reduce((acc, r) => acc + Number(r.serviceAvailability), 0) / recordsWithAvail.length).toFixed(1)
-      : '98.5'
+    // ─── 3. Módulo 3 (Operacional) ─────────────────────────────────────────
+    const m3Planned = operational.reduce((s, r) => s + (Number(r.plannedActivities) || Number(r.actividadesPlaneadas) || 0), 0)
+    const m3Realized = operational.reduce((s, r) => s + (Number(r.realizedActivities) || Number(r.actividadesRealizadas) || 0), 0)
+    // Taxa de execução global agregada: (Total Realizadas / Total Planeadas) * 100
+    const m3ExecRate = m3Planned > 0 ? Math.round((m3Realized / m3Planned) * 100) : 0
+    const m3Occ = operational.reduce((s, r) => s + (Number(r.occurrences) || Number(r.ocorrencias) || 0), 0)
+    const m3Pending = operational.filter(r => !r.verificationStatus || r.verificationStatus === 'Pendente').length
 
-    // Prioridades
-    const critical = records.filter(r => r.priority === 'Crítica').length
-    const high = records.filter(r => r.priority === 'Alta').length
-    const validated = records.filter(r => ['Validado', 'Submetido'].includes(r.status)).length
-    const withPersonalData = records.filter(r => r.personalDataExists === 'Sim').length
-    const aiAssessments = records.filter(r => r.aiUse === 'Sim' || (r.aiPurpose && r.aiPurpose !== 'Não aplicável')).length
+    // ─── 4. Módulo 4 (Digital & Governança) ────────────────────────────────
+    const m4Total = digital.length
+    const m4Incidents = digital.reduce((s, r) => s + (Number(r.incidents) || 0), 0)
+    const recAvail = digital.filter(r => r.serviceAvailability !== undefined && r.serviceAvailability !== null && r.serviceAvailability !== '')
+    const m4AvgAvail = recAvail.length > 0
+      ? (recAvail.reduce((s, r) => s + Number(r.serviceAvailability), 0) / recAvail.length).toFixed(1)
+      : '99.2'
+    const m4Pending = digital.filter(r => !r.status || r.status === 'Rascunho' || r.status === 'draft').length
 
-    // Domínios digitais
-    const domainCounts = records.reduce((acc, r) => {
-      const d = r.digitalDomain || 'Outros'
-      acc[d] = (acc[d] || 0) + 1
-      return acc
-    }, {})
+    // ─── Cruzamento Provincial Integrado (M1 + M2 + M3 + M4) ───────────────
+    const allProvinces = Array.from(new Set([
+      ...strategic.map(r => r.province || r.provincia),
+      ...criminal.map(r => r.province || r.provincia),
+      ...operational.map(r => r.province || r.provincia),
+      ...digital.map(r => r.province || r.provincia),
+    ].filter(Boolean)))
 
-    // Províncias
-    const provinces = [...new Set(records.map(r => r.province).filter(Boolean))]
-    const provincialData = provinces.map(prov => {
-      const provRec = records.filter(r => r.province === prov)
-      const inc = provRec.reduce((acc, r) => acc + (Number(r.incidents) || 0), 0)
-      const pAvail = provRec.filter(r => r.serviceAvailability !== undefined && r.serviceAvailability !== null && r.serviceAvailability !== '')
-      const avgP = pAvail.length > 0 ? Math.round(pAvail.reduce((a, r) => a + Number(r.serviceAvailability), 0) / pAvail.length) : 98
-      const topDomain = provRec.reduce((acc, r) => { const d = r.digitalDomain || '—'; acc[d] = (acc[d] || 0) + 1; return acc }, {})
-      const dom = Object.entries(topDomain).sort((a, b) => b[1] - a[1])[0]?.[0] || '—'
-      const aiCount = provRec.filter(r => r.aiUse === 'Sim').length
+    const provincialCross = allProvinces.map(prov => {
+      const pM1 = strategic.filter(r => (r.province || r.provincia) === prov)
+      const pM2 = criminal.filter(r => (r.province || r.provincia) === prov)
+      const pM3 = operational.filter(r => (r.province || r.provincia) === prov)
+      const pM4 = digital.filter(r => (r.province || r.provincia) === prov)
+
+      const m1Risks = pM1.length
+      const m1HasHigh = pM1.some(r => {
+        const imp = (r.impactPotential || r.impacto || '').toLowerCase()
+        return imp.includes('alt') || imp.includes('crit')
+      })
+      const m2OccCount = pM2.reduce((s, r) => s + (Number(r.occurrences) || Number(r.ocorrencias) || 0), 0)
+      const m2Weight = m2Occ > 0 ? Math.round((m2OccCount / m2Occ) * 100) : 0
+      const m3Plan = pM3.reduce((s, r) => s + (Number(r.plannedActivities) || Number(r.actividadesPlaneadas) || 0), 0)
+      const m3Real = pM3.reduce((s, r) => s + (Number(r.realizedActivities) || Number(r.actividadesRealizadas) || 0), 0)
+      const m3Rate = m3Plan > 0 ? Math.round((m3Real / m3Plan) * 100) : 0
+
+      // Índice de Risco Combinado (Alto / Moderado / Controlado)
+      let riskLevel = 'Controlado'
+      let riskColor = GREEN
+      if (m1HasHigh || m2Weight >= 25 || (m3Rate < 60 && m3Plan > 0)) {
+        riskLevel = 'Alto'
+        riskColor = RED
+      } else if (m1Risks > 0 || m2Weight >= 15 || m3Rate < 80) {
+        riskLevel = 'Moderado'
+        riskColor = ORANGE
+      }
+
       return {
         province: prov,
-        records: provRec.length,
-        incidents: inc,
-        availability: avgP,
-        topDomain: dom,
-        aiCount,
+        shortName: prov.replace('Província de ', '').replace('Cidade de ', 'Mpto.Cd.'),
+        m1Risks,
+        m2OccCount,
+        m2Weight,
+        m3Rate,
+        m4Count: pM4.length,
+        riskLevel,
+        riskColor,
       }
-    }).sort((a, b) => b.records - a.records)
+    }).sort((a, b) => b.m2OccCount - a.m2OccCount)
+
+    // Totais Globais
+    const totalAllRecords = m1Total + criminal.length + operational.length + m4Total
+    const totalPending = m1Pending + m2Pending + m3Pending + m4Pending
+    const totalValidated = totalAllRecords - totalPending
+
+    // Leitura Integrada por IA
+    const highRiskProvs = provincialCross.filter(p => p.riskLevel === 'Alto').map(p => p.province)
+    const reading = []
+    if (highRiskProvs.length > 0) {
+      reading.push(`<strong>Províncias Prioritárias para Intervenção Integrada:</strong> ${highRiskProvs.join(', ')} apresentam confluência de risco estratégico, elevada concentração criminal e constrangimentos operacionais.`)
+    }
+    reading.push(`<strong>Inteligência Criminal vs Operacional:</strong> Registaram-se ${m2Occ.toLocaleString('pt-MZ')} ocorrências criminais nacionais (${m2Var > 0 ? '+' : ''}${m2Var}% de variação), suportadas por uma taxa de execução operacional de ${m3ExecRate}% (${m3Realized.toLocaleString('pt-MZ')} actividades realizadas de ${m3Planned.toLocaleString('pt-MZ')} planeadas).`)
+    if (m1Agrav > 0) {
+      reading.push(`<strong>Tendência Estratégica:</strong> ${m1Agrav} ficha(s) indicam agravamento de riscos sócio-segurança, com ${m1HighRisk} identificadas de alto impacto potencial.`)
+    }
+    reading.push(`<strong>Qualidade e Validação Global:</strong> De um total de ${totalAllRecords} registos integrados, ${totalValidated} encontram-se validados/auditados e ${totalPending} pendentes de validação formal.`)
 
     return {
-      totalRecords,
-      totalIncidents,
-      prevIncidents,
-      incidentsVariation,
-      avgAvailability,
-      critical,
-      high,
-      validated,
-      withPersonalData,
-      aiAssessments,
-      domainCounts,
-      provinces,
-      provincialData,
+      m1Total, m1Agrav, m1HighRisk, m1Pending,
+      m2Occ, m2PrevOcc, m2Var, m2Alerts, m2CasesFwd, m2CasesRes, m2Pending,
+      m3Planned, m3Realized, m3ExecRate, m3Occ, m3Pending,
+      m4Total, m4Incidents, m4AvgAvail, m4Pending,
+      provincialCross, totalAllRecords, totalPending, totalValidated,
+      reading,
     }
-  }, [records])
+  }, [strategic, criminal, operational, digital])
 
-  const bg = isDark ? 'bg-[#061325]' : 'bg-[#F5F7FA]'
-  const card = isDark ? 'bg-[#0d1f36] border-[#1a3454]' : 'bg-white border-slate-200'
-  const text = isDark ? 'text-white' : 'text-slate-900'
-  const sub = isDark ? 'text-slate-400' : 'text-slate-500'
-
-  if (!records.length) {
-    return (
-      <div className={`${bg} min-h-96 flex items-center justify-center rounded-2xl`}>
-        <div className="text-center p-12">
-          <Brain className="w-16 h-16 text-slate-400 mx-auto mb-4 opacity-50" />
-          <h3 className={`text-lg font-bold ${text}`}>Sem dados do Módulo 4</h3>
-          <p className={`text-sm ${sub} mt-2`}>
-            Submeta ou importe registos de Inteligência Digital, Dados e IA para gerar este infográfico.
-          </p>
-        </div>
-      </div>
-    )
-  }
-
-  const domainChartData = Object.entries(stats.domainCounts)
-    .map(([name, value]) => ({ name: name.length > 25 ? name.slice(0, 25) + '…' : name, value }))
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 6)
-
-  const priorityChartData = [
-    { name: 'Crítica', value: stats.critical, color: '#EF4444' },
-    { name: 'Alta', value: stats.high, color: '#F97316' },
-    { name: 'Média/Baixa', value: stats.totalRecords - stats.critical - stats.high, color: '#10B981' },
-  ].filter(d => d.value > 0)
-
-  const provincialChartData = stats.provincialData.map(p => ({
-    name: p.province.replace('Província de ', '').replace('Cidade de ', 'Mpto.Cd.'),
-    Registos: p.records,
-    Incidentes: p.incidents,
-    Disponibilidade: p.availability,
-  }))
-
-  const handleExportExcel = () => {
-    exportModule4FullExcel(records, allData, null, `UTIP_Modulo4_Relatorio_Infografico_${new Date().toISOString().slice(0, 10)}.xlsx`)
-  }
+  const referencePeriod = strategic[0]?.referencePeriod || criminal[0]?.referencePeriod || operational[0]?.referencePeriod || digital[0]?.referencePeriod || 'Outubro 2026'
 
   return (
-    <div className={`${bg} p-6 rounded-2xl space-y-6`}>
-      {/* Header com botões de exportação */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-[#1a3454]">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#a855f7] to-[#1E60AA] flex items-center justify-center shadow-lg">
-            <Brain className="w-6 h-6 text-white" />
+    <div ref={printRef} style={{ fontFamily: 'Inter, Arial, sans-serif', backgroundColor: '#F5F7FA', borderRadius: 16, overflow: 'hidden' }}>
+
+      {/* ── CABEÇALHO INSTITUCIONAL UTIP ──────────────────────────────────── */}
+      <div style={{ background: `linear-gradient(135deg, ${BLUE_DARK} 0%, #173867 40%, ${BLUE_MID} 100%)`, padding: '22px 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div style={{ width: 60, height: 60, background: 'rgba(255,255,255,0.15)', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Brain style={{ width: 34, height: 34, color: '#fff' }} />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-400 border border-purple-500/30 uppercase tracking-wider">
-                Infográfico Oficial UTIP
-              </span>
-              <span className="text-xs text-slate-400">·</span>
-              <span className="text-xs font-semibold text-slate-400">Supervisão Humana Obrigatória</span>
-            </div>
-            <h2 className={`text-xl font-black ${text} mt-1`}>
-              Relatório Infográfico — Módulo 4: Inteligência Digital, Dados e IA
-            </h2>
-            <p className={`text-xs ${sub}`}>
-              {stats.totalRecords} registos consolidados · {stats.provinces.length} províncias · Disponibilidade média {stats.avgAvailability}%
-            </p>
+            <div style={{ fontSize: 22, fontWeight: 900, color: '#fff', letterSpacing: '-0.5px', lineHeight: 1 }}>MÓDULO 4 — INTELIGÊNCIA INTEGRADA & RELATÓRIO GERAL</div>
+            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)', marginTop: 4 }}>RELATÓRIO INFOGRÁFICO INTEGRADO — SIIP / UTIP</div>
+            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)', marginTop: 2 }}>Integração Automática: Inteligência Estratégica (M1) • Criminal (M2) • Operacional (M3) • Digital (M4)</div>
           </div>
         </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            onClick={handleExportExcel}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg transition-all cursor-pointer"
-            title="Descarregar ficheiro Excel (.xlsx) estruturado com abas institucionais"
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            <span>Baixar em Excel (.xlsx)</span>
-          </button>
-          <button
-            onClick={() => window.print()}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            <Printer className="w-4 h-4" />
-            <span>Imprimir / PDF</span>
-          </button>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+          <div style={{ background: 'rgba(255,255,255,0.15)', borderRadius: 8, padding: '6px 14px', fontSize: 12, fontWeight: 700, color: '#fff' }}>
+            Período: {referencePeriod}
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              onClick={() => exportModule4FullExcel(digital, allData, null, `UTIP_Relatorio_Infografico_Integrado_${new Date().toISOString().slice(0,10)}.xlsx`)}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: '#10B981', borderRadius: 8, border: 'none', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
+            >
+              <FileSpreadsheet style={{ width: 14, height: 14 }} /> Baixar em Excel (.xlsx)
+            </button>
+            <button
+              onClick={() => window.print()}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: 'rgba(255,255,255,0.2)', borderRadius: 8, border: 'none', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
+            >
+              <Printer style={{ width: 14, height: 14 }} /> Imprimir
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Grid de KPIs principais */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {[
-          { label: 'Total de Registos M4', value: stats.totalRecords, color: '#1E60AA', icon: Database, sub: 'Fichas digitais' },
-          { label: 'Incidentes Digitais', value: stats.totalIncidents, color: stats.totalIncidents > 0 ? '#D01B28' : '#10b981', icon: ShieldCheck, sub: `${stats.incidentsVariation > 0 ? '+' : ''}${stats.incidentsVariation}% vs ant.` },
-          { label: 'Disponibilidade TIC', value: `${stats.avgAvailability}%`, color: Number(stats.avgAvailability) >= 95 ? '#10b981' : '#f59e0b', icon: Server, sub: 'Meta oficial: 95%' },
-          { label: 'Prioridade Crítica/Alta', value: stats.critical + stats.high, color: stats.critical > 0 ? '#EF4444' : '#10b981', icon: AlertTriangle, sub: `${stats.critical} crítica(s)` },
-          { label: 'Uso de IA / Automação', value: stats.aiAssessments, color: '#a855f7', icon: Cpu, sub: 'Sob supervisão' },
-          { label: 'Dados Pessoais', value: stats.withPersonalData, color: '#f59e0b', icon: Lock, sub: 'Protegidos por lei' },
-          { label: 'Registos Validados', value: stats.validated, color: '#10b981', icon: CheckCircle2, sub: `${stats.totalRecords > 0 ? Math.round((stats.validated / stats.totalRecords) * 100) : 0}% concluídos` },
-          { label: 'Províncias Cobertas', value: stats.provinces.length, color: '#38bdf8', icon: Layers, sub: 'Dispositivo nacional' },
-        ].map(kpi => {
-          const Icon = kpi.icon
-          return (
-            <div key={kpi.label} className={`rounded-xl border p-4 ${card} flex flex-col justify-between`}>
-              <div className="flex items-center justify-between mb-2">
-                <span className={`text-[11px] font-bold uppercase tracking-wider ${sub}`}>{kpi.label}</span>
-                <div className="w-7 h-7 rounded-lg flex items-center justify-center bg-slate-100 dark:bg-slate-800">
-                  <Icon className="w-4 h-4" style={{ color: kpi.color }} />
+      {/* ── FAIXA INSTITUCIONAL DE AVISO ──────────────────────────────────── */}
+      <div style={{ background: '#FEF3C7', borderLeft: `4px solid ${ORANGE}`, padding: '10px 24px', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <Info style={{ width: 18, height: 18, color: ORANGE, flexShrink: 0 }} />
+        <span style={{ fontSize: 12, fontWeight: 700, color: '#92400E' }}>
+          SÍNTESE EXECUTIVA DE INTELIGÊNCIA INTEGRADA — DADOS AGREGADOS AUTOMATICAMENTE DOS MÓDULOS 1, 2, 3 E 4
+        </span>
+      </div>
+
+      {/* ── CONTEÚDO PRINCIPAL ────────────────────────────────────────────── */}
+      <div style={{ padding: '20px 24px' }}>
+
+        {/* ── RESUMO EXECUTIVO: 4 GRANDES CARDS INTEGRADOS ────────────────── */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 14, marginBottom: 16 }}>
+
+          {/* Card M1 — Estratégico */}
+          <div style={{ ...cardStyle, borderLeft: `4px solid ${BLUE_MID}` }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+              <span style={{ fontSize: 11, fontWeight: 800, color: BLUE_MID, textTransform: 'uppercase' }}>M1. Estratégico</span>
+              <Shield style={{ width: 16, height: 16, color: BLUE_MID }} />
+            </div>
+            <div style={{ fontSize: 24, fontWeight: 900, color: BLUE_DARK }}>{stats.m1Total} fichas</div>
+            <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+              Agravamento: <strong style={{ color: ORANGE }}>{stats.m1Agrav}</strong> • Alto Impacto: <strong style={{ color: RED }}>{stats.m1HighRisk}</strong>
+            </div>
+          </div>
+
+          {/* Card M2 — Criminal */}
+          <div style={{ ...cardStyle, borderLeft: `4px solid ${RED}` }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+              <span style={{ fontSize: 11, fontWeight: 800, color: RED, textTransform: 'uppercase' }}>M2. Criminal</span>
+              <ShieldAlert style={{ width: 16, height: 16, color: RED }} />
+            </div>
+            <div style={{ fontSize: 24, fontWeight: 900, color: RED }}>{stats.m2Occ.toLocaleString('pt-MZ')}</div>
+            <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+              Variação: <strong style={{ color: stats.m2Var > 0 ? RED : GREEN }}>{stats.m2Var > 0 ? '+' : ''}{stats.m2Var}%</strong> • Alertas: <strong>{stats.m2Alerts}</strong>
+            </div>
+          </div>
+
+          {/* Card M3 — Operacional */}
+          <div style={{ ...cardStyle, borderLeft: `4px solid ${GREEN}` }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+              <span style={{ fontSize: 11, fontWeight: 800, color: GREEN, textTransform: 'uppercase' }}>M3. Operacional</span>
+              <ShieldCheck style={{ width: 16, height: 16, color: GREEN }} />
+            </div>
+            <div style={{ fontSize: 24, fontWeight: 900, color: GREEN }}>{stats.m3ExecRate}% taxa</div>
+            <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+              Realizadas: <strong>{stats.m3Realized}</strong> / Planeadas: <strong>{stats.m3Planned}</strong>
+            </div>
+          </div>
+
+          {/* Card M4 — Digital & Governança */}
+          <div style={{ ...cardStyle, borderLeft: `4px solid #8B5CF6` }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+              <span style={{ fontSize: 11, fontWeight: 800, color: '#8B5CF6', textTransform: 'uppercase' }}>M4. Governança Digital</span>
+              <Cpu style={{ width: 16, height: 16, color: '#8B5CF6' }} />
+            </div>
+            <div style={{ fontSize: 24, fontWeight: 900, color: BLUE_DARK }}>{stats.m4Total} sistemas</div>
+            <div style={{ fontSize: 11, color: '#64748b', marginTop: 4 }}>
+              Disp. Média: <strong style={{ color: GREEN }}>{stats.m4AvgAvail}%</strong> • Incidentes: <strong>{stats.m4Incidents}</strong>
+            </div>
+          </div>
+        </div>
+
+        {/* ── LINHA 2: 3 GRÁFICOS INTEGRADOS ─────────────────────────────── */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16, marginBottom: 16 }}>
+
+          {/* Gráfico 1 — Ocorrências Criminais por Província (M2) */}
+          <div style={cardStyle}>
+            <PanelHeader icon={<ShieldAlert style={{ width: 15, height: 15, color: RED }} />} title="Incidência Criminal por Província (M2)" />
+            <ResponsiveContainer width="100%" height={170}>
+              <BarChart data={stats.provincialCross} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={GREY_LINE} />
+                <XAxis dataKey="shortName" tick={{ fontSize: 9, fill: '#64748b' }} angle={-20} textAnchor="end" interval={0} />
+                <YAxis tick={{ fontSize: 9, fill: '#64748b' }} />
+                <Tooltip formatter={(v) => [`${v} ocorrências`, 'Ocorrências']} />
+                <Bar dataKey="m2OccCount" fill={RED} radius={[3, 3, 0, 0]}>
+                  <LabelList dataKey="m2OccCount" position="top" style={{ fontSize: 9, fontWeight: 700, fill: RED }} />
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* Gráfico 2 — Execução Operacional por Província (M3) */}
+          <div style={cardStyle}>
+            <PanelHeader icon={<Activity style={{ width: 15, height: 15, color: GREEN }} />} title="Taxa de Execução por Província (M3)" />
+            <ResponsiveContainer width="100%" height={170}>
+              <BarChart data={stats.provincialCross} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={GREY_LINE} />
+                <XAxis dataKey="shortName" tick={{ fontSize: 9, fill: '#64748b' }} angle={-20} textAnchor="end" interval={0} />
+                <YAxis tick={{ fontSize: 9, fill: '#64748b' }} unit="%" domain={[0, 100]} />
+                <Tooltip formatter={(v) => [`${v}%`, 'Taxa de Execução']} />
+                <Bar dataKey="m3Rate" fill={GREEN} radius={[3, 3, 0, 0]}>
+                  <LabelList dataKey="m3Rate" position="top" formatter={(v) => `${v}%`} style={{ fontSize: 9, fontWeight: 700, fill: GREEN }} />
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* Gráfico 3 — Validação & Qualidade Global dos Dados */}
+          <div style={cardStyle}>
+            <PanelHeader icon={<Database style={{ width: 15, height: 15, color: BLUE_MID }} />} title="Validação e Qualidade Global" />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12 }}>
+              {[
+                { label: 'Total de Registos Integrados (M1-M4)', value: stats.totalAllRecords, color: BLUE_DARK },
+                { label: 'Registos Validados / Auditados', value: stats.totalValidated, color: GREEN },
+                { label: 'Registos Pendentes de Validação', value: stats.totalPending, color: ORANGE },
+                { label: 'Taxa Global de Integridade', value: stats.totalAllRecords > 0 ? `${Math.round((stats.totalValidated / stats.totalAllRecords) * 100)}%` : '100%', color: BLUE_MID },
+              ].map((item, i) => (
+                <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0', borderBottom: i < 3 ? `1px solid ${GREY_LINE}` : 'none' }}>
+                  <span style={{ fontSize: 10, color: '#374151', fontWeight: 600 }}>{item.label}</span>
+                  <span style={{ fontSize: 13, fontWeight: 900, color: item.color }}>{item.value}</span>
                 </div>
-              </div>
-              <div>
-                <p className="text-2xl font-black" style={{ color: kpi.color }}>{kpi.value}</p>
-                <p className={`text-[11px] ${sub} mt-0.5`}>{kpi.sub}</p>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-
-      {/* Gráficos em Linha Dupla */}
-      <div className="grid md:grid-cols-2 gap-6">
-        {/* Distribuição por Domínio Digital */}
-        <div className={`rounded-xl border p-5 ${card}`}>
-          <div className="flex items-center justify-between mb-4">
-            <h3 className={`text-sm font-bold ${text}`}>Distribuição por Domínio Digital</h3>
-            <span className={`text-xs ${sub}`}>Top categorias</span>
-          </div>
-          <ResponsiveContainer width="100%" height={230}>
-            <BarChart data={domainChartData} layout="vertical">
-              <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#1a3454' : '#e2e8f0'} />
-              <XAxis type="number" tick={{ fontSize: 10, fill: isDark ? '#94a3b8' : '#64748b' }} />
-              <YAxis type="category" dataKey="name" width={130} tick={{ fontSize: 9, fill: isDark ? '#94a3b8' : '#64748b' }} />
-              <Tooltip contentStyle={{ backgroundColor: isDark ? '#0d1f36' : '#fff', border: '1px solid #1a3454' }} />
-              <Bar dataKey="value" name="Registos" fill="#a855f7" radius={[0, 4, 4, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Nível de Prioridade */}
-        <div className={`rounded-xl border p-5 ${card}`}>
-          <div className="flex items-center justify-between mb-4">
-            <h3 className={`text-sm font-bold ${text}`}>Classificação de Prioridade dos Registos</h3>
-            <span className={`text-xs ${sub}`}>{stats.totalRecords} fichas</span>
-          </div>
-          <ResponsiveContainer width="100%" height={230}>
-            <PieChart>
-              <Pie
-                data={priorityChartData}
-                dataKey="value"
-                nameKey="name"
-                cx="50%"
-                cy="50%"
-                outerRadius={80}
-                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                labelLine={false}
-              >
-                {priorityChartData.map((entry, i) => (
-                  <Cell key={i} fill={entry.color} />
-                ))}
-              </Pie>
-              <Tooltip contentStyle={{ backgroundColor: isDark ? '#0d1f36' : '#fff', border: '1px solid #1a3454' }} />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* Gráfico Provincial */}
-      <div className={`rounded-xl border p-5 ${card}`}>
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h3 className={`text-sm font-bold ${text}`}>Incidentes e Registos Digitais por Província</h3>
-            <p className={`text-xs ${sub}`}>Comportamento territorial dos sistemas de informação da PRM</p>
-          </div>
-          <button
-            onClick={handleExportExcel}
-            className="flex items-center gap-1 text-xs text-[#1E60AA] hover:underline font-bold"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5" /> Ver no Excel
-          </button>
-        </div>
-        <ResponsiveContainer width="100%" height={230}>
-          <BarChart data={provincialChartData}>
-            <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#1a3454' : '#e2e8f0'} />
-            <XAxis dataKey="name" tick={{ fontSize: 9, fill: isDark ? '#94a3b8' : '#64748b' }} angle={-25} textAnchor="end" height={45} />
-            <YAxis tick={{ fontSize: 10, fill: isDark ? '#94a3b8' : '#64748b' }} />
-            <Tooltip contentStyle={{ backgroundColor: isDark ? '#0d1f36' : '#fff', border: '1px solid #1a3454' }} />
-            <Legend />
-            <Bar dataKey="Registos" fill="#1E60AA" radius={[3, 3, 0, 0]} />
-            <Bar dataKey="Incidentes" fill="#D01B28" radius={[3, 3, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-
-      {/* Tabela Territorial Detalhada */}
-      <div className={`rounded-xl border ${card} overflow-hidden`}>
-        <div className="p-4 border-b border-slate-200 dark:border-[#1a3454] flex items-center justify-between">
-          <div>
-            <h3 className={`text-sm font-bold ${text}`}>Tabela Territorial de Inteligência Digital</h3>
-            <p className={`text-xs ${sub}`}>Disponibilidade, incidentes e domínio predominante por província</p>
-          </div>
-          <span className="text-xs font-bold text-[#1E60AA]">{stats.provincialData.length} Províncias</span>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className={isDark ? 'bg-[#0a192c]' : 'bg-slate-50'}>
-              <tr>
-                {['#', 'Província', 'Registos', 'Incidentes', 'Disponibilidade (%)', 'Domínio Principal', 'Uso de IA'].map(h => (
-                  <th key={h} className={`px-4 py-3 text-left text-xs font-bold uppercase tracking-wider ${sub}`}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {stats.provincialData.map((p, i) => (
-                <tr key={p.province} className={`border-t ${isDark ? 'border-[#1a3454] hover:bg-[#0a192c]' : 'border-slate-100 hover:bg-slate-50'} transition-colors`}>
-                  <td className={`px-4 py-3 font-bold text-xs ${sub}`}>{i + 1}</td>
-                  <td className={`px-4 py-3 font-medium ${text}`}>{p.province}</td>
-                  <td className="px-4 py-3 font-bold text-blue-500">{p.records}</td>
-                  <td className="px-4 py-3 font-bold text-red-500">{p.incidents}</td>
-                  <td className="px-4 py-3">
-                    <span className={`font-bold text-xs px-2 py-0.5 rounded-full ${p.availability >= 95 ? 'bg-emerald-500/20 text-emerald-500' : 'bg-amber-500/20 text-amber-500'}`}>
-                      {p.availability}%
-                    </span>
-                  </td>
-                  <td className={`px-4 py-3 text-xs ${sub}`}>{p.topDomain}</td>
-                  <td className="px-4 py-3 text-xs">
-                    {p.aiCount > 0 ? (
-                      <span className="text-purple-400 font-bold">Sim ({p.aiCount})</span>
-                    ) : (
-                      <span className={sub}>Não</span>
-                    )}
-                  </td>
-                </tr>
               ))}
-            </tbody>
-          </table>
+            </div>
+          </div>
         </div>
-      </div>
 
-      {/* Rodapé Institucional e Salvaguardas */}
-      <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-[#09182d] text-xs space-y-1.5">
-        <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-bold">
-          <ShieldCheck className="w-4 h-4 text-emerald-500" />
-          <span>Salvaguardas de IA e Integridade dos Dados</span>
+        {/* ── LINHA 3: TABELA DE CRUZAMENTO PROVINCIAL INTEGRADO ─────────── */}
+        <div style={{ ...cardStyle, marginBottom: 16, overflow: 'hidden' }}>
+          <PanelHeader icon={<Layers style={{ width: 15, height: 15, color: BLUE_MID }} />} title="Matriz de Cruzamento Provincial Integrado (Módulos 1, 2, 3 e 4)" />
+          <div style={{ overflowX: 'auto', marginTop: 10 }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
+              <thead>
+                <tr style={{ background: BLUE_LIGHT, borderBottom: `2px solid ${BLUE_MID}` }}>
+                  <th style={{ textAlign: 'left', padding: '8px 12px', color: BLUE_DARK, fontWeight: 800 }}>Província</th>
+                  <th style={{ textAlign: 'center', padding: '8px 12px', color: BLUE_DARK, fontWeight: 800 }}>M1. Riscos Estratégicos</th>
+                  <th style={{ textAlign: 'center', padding: '8px 12px', color: BLUE_DARK, fontWeight: 800 }}>M2. Ocorrências (Peso %)</th>
+                  <th style={{ textAlign: 'center', padding: '8px 12px', color: BLUE_DARK, fontWeight: 800 }}>M3. Taxa Execução</th>
+                  <th style={{ textAlign: 'center', padding: '8px 12px', color: BLUE_DARK, fontWeight: 800 }}>M4. Sistemas</th>
+                  <th style={{ textAlign: 'center', padding: '8px 12px', color: BLUE_DARK, fontWeight: 800 }}>Nível de Risco Combinado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stats.provincialCross.map((p, i) => (
+                  <tr key={p.province} style={{ borderBottom: `1px solid ${GREY_LINE}`, background: i % 2 === 0 ? '#fff' : '#F8FAFC' }}>
+                    <td style={{ padding: '8px 12px', fontWeight: 700, color: BLUE_DARK }}>{p.province}</td>
+                    <td style={{ padding: '8px 12px', textAlign: 'center', color: p.m1Risks > 0 ? ORANGE : '#64748b', fontWeight: 700 }}>
+                      {p.m1Risks} ficha{p.m1Risks !== 1 ? 's' : ''}
+                    </td>
+                    <td style={{ padding: '8px 12px', textAlign: 'center', fontWeight: 700 }}>
+                      <span style={{ color: RED }}>{p.m2OccCount.toLocaleString('pt-MZ')}</span>{' '}
+                      <span style={{ fontSize: 9, color: '#64748b' }}>({p.m2Weight}%)</span>
+                    </td>
+                    <td style={{ padding: '8px 12px', textAlign: 'center', fontWeight: 700, color: p.m3Rate >= 70 ? GREEN : ORANGE }}>
+                      {p.m3Rate}%
+                    </td>
+                    <td style={{ padding: '8px 12px', textAlign: 'center', color: '#64748b' }}>
+                      {p.m4Count}
+                    </td>
+                    <td style={{ padding: '8px 12px', textAlign: 'center' }}>
+                      <span style={{ display: 'inline-block', padding: '2px 10px', borderRadius: 12, fontSize: 10, fontWeight: 800, background: p.riskLevel === 'Alto' ? '#FEE2E2' : p.riskLevel === 'Moderado' ? '#FEF3C7' : '#DCFCE7', color: p.riskColor }}>
+                        {p.riskLevel}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-        <p className={sub}>
-          Todos os dados aqui apresentados derivam exclusivamente dos questionários e registos submetidos no Módulo 4.
-          Nenhuma inferência ou diagnóstico de inteligência artificial substitui o despacho e homologação da cadeia de comando da PRM.
-        </p>
+
+        {/* ── LINHA 4: SÍNTESE ANALÍTICA INTEGRADA & AVISO ───────────────── */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 0.7fr', gap: 16 }}>
+
+          {/* Painel Síntese Analítica */}
+          <div style={{ ...cardStyle, background: BLUE_LIGHT, border: `1px solid #BFDBFE` }}>
+            <PanelHeader icon={<CheckCircle2 style={{ width: 15, height: 15, color: BLUE_MID }} />} title="Síntese Analítica Integrada Produzida por IA" />
+            <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {stats.reading.map((line, i) => (
+                <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                  <CheckCircle2 style={{ width: 14, height: 14, color: GREEN, flexShrink: 0, marginTop: 2 }} />
+                  <span style={{ fontSize: 11, color: BLUE_DARK, lineHeight: 1.5 }}
+                    dangerouslySetInnerHTML={{ __html: line }} />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Painel Disclaimer */}
+          <div style={{ ...cardStyle, background: '#FFF8E1', border: `1px solid #FCD34D`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ textAlign: 'center' }}>
+              <AlertTriangle style={{ width: 32, height: 32, color: ORANGE, margin: '0 auto 10px' }} />
+              <p style={{ fontSize: 12, fontWeight: 700, color: '#78350F', lineHeight: 1.6, textAlign: 'center' }}>
+                Este relatório resulta da integração automática dos 4 módulos.<br />
+                Todos os dados obedecem à classificação institucional de segurança.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Rodapé */}
+        <div style={{ textAlign: 'center', marginTop: 16, fontSize: 10, color: '#94a3b8' }}>
+          Unidade Técnica de Inteligência Policial (UTIP) • Polícia da República de Moçambique (PRM)
+        </div>
       </div>
+    </div>
+  )
+}
+
+const cardStyle = {
+  background: '#fff',
+  border: `1px solid ${GREY_LINE}`,
+  borderRadius: 12,
+  padding: '14px 16px',
+  boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+}
+
+function PanelHeader({ icon, title }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2, paddingBottom: 8, borderBottom: `2px solid #0A2E5C` }}>
+      {icon}
+      <span style={{ fontSize: 12, fontWeight: 800, color: '#0A2E5C', textTransform: 'uppercase', letterSpacing: '0.3px' }}>{title}</span>
     </div>
   )
 }

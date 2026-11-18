@@ -87,22 +87,23 @@ export default function Module1Strategic({
   // Modal de inspecção detalhada dos 29 campos
   const [detailRecord, setDetailRecord] = useState(null)
 
-  // Períodos únicos presentes nos dados
+  // Períodos únicos presentes nos dados (suporta tanto 'period' como 'referencePeriod')
   const availablePeriods = useMemo(() => {
-    const set = new Set(records.map((r) => r.period).filter(Boolean))
+    const set = new Set(records.map((r) => r.period || r.referencePeriod).filter(Boolean))
     if (!set.has('Outubro 2026')) set.add('Outubro 2026')
     if (!set.has('Setembro 2026')) set.add('Setembro 2026')
     if (!set.has('Agosto 2026')) set.add('Agosto 2026')
     return Array.from(set)
   }, [records])
 
-  // Filtragem dinâmica para o Dashboard
+  // Filtragem dinâmica para o Dashboard (suporta period e referencePeriod)
   const filteredDashboardRecords = useMemo(() => {
     return records.filter((r) => {
+      const recPeriod = (r.period || r.referencePeriod || '').toLowerCase()
       const matchPeriod =
         selectedPeriod === 'Todos' || !selectedPeriod
           ? true
-          : (r.period || '').toLowerCase() === selectedPeriod.toLowerCase()
+          : recPeriod === selectedPeriod.toLowerCase()
       const matchProv =
         selectedProvince === 'Todas' || !selectedProvince
           ? true
@@ -115,13 +116,13 @@ export default function Module1Strategic({
     })
   }, [records, selectedPeriod, selectedProvince, selectedStatus])
 
-  // Registos do período anterior (para comparação temporal dinâmica)
+  // Registos do período anterior (para comparação temporal dinâmica; suporta period e referencePeriod)
   const previousPeriodRecords = useMemo(() => {
     if (selectedPeriod === 'Outubro 2026') {
-      return records.filter((r) => (r.period || '').toLowerCase() === 'setembro 2026')
+      return records.filter((r) => (r.period || r.referencePeriod || '').toLowerCase() === 'setembro 2026')
     }
     if (selectedPeriod === 'Setembro 2026') {
-      return records.filter((r) => (r.period || '').toLowerCase() === 'agosto 2026')
+      return records.filter((r) => (r.period || r.referencePeriod || '').toLowerCase() === 'agosto 2026')
     }
     return []
   }, [records, selectedPeriod])
