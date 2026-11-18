@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react'
+﻿import React, { useState, useMemo } from 'react'
 import {
   FileBarChart,
   Download,
@@ -50,8 +50,8 @@ import {
   exportOperationalPDF,
   exportDigitalPDF,
   exportNationalPDF,
+  exportAllModulesXLSX,
   exportXLSX,
-  exportMultiSheetXLSX,
   exportCSV,
   exportWordDocument,
 } from '../../services/exportService'
@@ -261,14 +261,14 @@ export default function ReportsView({ allData }) {
   }
 
   const handleExportXLSX = () => {
-    exportMultiSheetXLSX(
-      [
-        { name: 'M1 - Estratégica', data: filteredData.fStrategic },
-        { name: 'M2 - Criminal', data: filteredData.fCriminal },
-        { name: 'M3 - Operacional', data: filteredData.fOperational },
-        { name: 'M4 - Digital e IA', data: filteredData.fDigital },
-        { name: 'Análise de Segurança', data: securityStats },
-      ],
+    exportAllModulesXLSX(
+      {
+        strategic: filteredData.fStrategic,
+        criminal: filteredData.fCriminal,
+        operational: filteredData.fOperational,
+        digital: filteredData.fDigital,
+      },
+      selectedPeriod,
       `UTIP_Relatorio_${activeFormatObj.name.replace(/\s+/g, '_')}_${selectedPeriod}.xlsx`
     )
   }

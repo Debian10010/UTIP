@@ -80,7 +80,7 @@ import {
   DIGITAL_RECORD_STATES,
   DIGITAL_INTELLIGENCE_PRODUCTS,
 } from '../../constants'
-import { exportDigitalPDF, exportXLSX, exportCSV, exportModule4FullExcel } from '../../services/exportService'
+import { exportDigitalPDF, exportXLSX, exportCSV, exportModule4FullExcel, exportAllModulesXLSX } from '../../services/exportService'
 import { API_BASE_URL, getAuthToken } from '../../services/apiClient'
 import { calculateProvincialSecurityStats } from '../../services/securityAnalytics'
 import SIIPNationalReportView from '../reports/SIIPNationalReportView'
@@ -554,7 +554,7 @@ export default function Module4Digital({
             </div>
           </div>
           <button
-            onClick={() => exportModule4FullExcel(filtered, allData, generatedReport, `UTIP_Modulo4_Relatorio_${filterPeriod.replace(/\s+/g, '_')}.xlsx`)}
+            onClick={() => exportAllModulesXLSX(allData, filterPeriod || 'Outubro 2026', `UTIP_Relatorio_Integrado_${filterPeriod.replace(/\s+/g, '_')}.xlsx`)}
             className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3.5 py-2.5 rounded-xl shadow-lg transition-all text-sm cursor-pointer"
             title="Baixar todos os registos e indicadores do Módulo 4 em ficheiro oficial Excel (.xlsx)"
           >

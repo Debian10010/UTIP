@@ -27,7 +27,7 @@ import {
   CRIMINAL_CONFIDENCE_LEVELS,
   CRIMINAL_REQUIRED_PRODUCTS,
 } from '../../constants'
-import { exportXLSX, exportCriminalPDF } from '../../services/exportService'
+import { exportXLSX, exportModule2XLSX, exportCriminalPDF } from '../../services/exportService'
 import Module2InfographicReport from '../reports/Module2InfographicReport'
 
 // ── Paleta Institucional ──────────────────────────────────────────────────────
@@ -382,7 +382,7 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
               <div className="text-sm font-bold text-[#C6A45C]">{now}</div>
             </div>
             <button
-              onClick={() => exportXLSX(filtered, `UTIP_Modulo2_Inteligencia_Criminal_${new Date().toISOString().slice(0, 10)}.xlsx`, 'Inteligência Criminal')}
+              onClick={() => exportModule2XLSX(filtered, filterPeriod || 'Outubro 2026', `UTIP_Modulo2_Inteligencia_Criminal_${new Date().toISOString().slice(0, 10)}.xlsx`)}
               className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-lg font-bold text-sm transition-colors cursor-pointer"
               title="Baixar registos criminais em Excel (.xlsx) com cabeçalhos oficiais em Português"
             >
@@ -924,7 +924,7 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
               <p className="text-slate-400 text-sm">Produtos de inteligência criminal geráveis com base nos registos consolidados e validados.</p>
             </div>
             <button
-              onClick={() => exportXLSX(filtered.length ? filtered : records, `UTIP_Modulo2_Base_Geral_${new Date().toISOString().slice(0, 10)}.xlsx`, 'Inteligência Criminal')}
+              onClick={() => exportModule2XLSX(filtered.length ? filtered : records, filterPeriod || 'Outubro 2026', `UTIP_Modulo2_Base_Geral_${new Date().toISOString().slice(0, 10)}.xlsx`)}
               className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md cursor-pointer self-start md:self-auto"
             >
               <FileSpreadsheet className="w-4 h-4" /> Baixar Todos em Excel (.xlsx)
@@ -955,7 +955,7 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
                       <Printer className="w-3.5 h-3.5" /> PDF
                     </button>
                     <button
-                      onClick={() => exportXLSX(filtered.length ? filtered : records, `UTIP_Modulo2_${p.label.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.xlsx`, 'Inteligência Criminal')}
+                      onClick={() => exportModule2XLSX(filtered.length ? filtered : records, filterPeriod || 'Outubro 2026', `UTIP_Modulo2_${p.label.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.xlsx`)}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600/70 hover:bg-emerald-600 text-xs font-bold text-white transition-colors cursor-pointer"
                       title="Baixar Relatório em Excel (.xlsx) com cabeçalhos oficiais em Português"
                     >

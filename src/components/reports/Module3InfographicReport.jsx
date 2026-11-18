@@ -7,7 +7,7 @@ import {
   ShieldCheck, TrendingUp, AlertTriangle, CheckCircle2,
   FileSpreadsheet, Printer, Info, Database, MapPin, Activity, Wrench, Clock,
 } from 'lucide-react'
-import { exportXLSX, exportInfographicPDF } from '../../services/exportService'
+import { exportModule3XLSX, exportInfographicPDF } from '../../services/exportService'
 
 // â”€â”€â”€ Paleta institucional â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const BLUE_DARK  = '#0A2E5C'
@@ -168,7 +168,7 @@ export default function Module3InfographicReport({ records = [] }) {
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button
-              onClick={() => exportXLSX(records, `UTIP_Modulo3_Operacional_${new Date().toISOString().slice(0,10)}.xlsx`, 'InteligÃªncia Operacional')}
+              onClick={() => exportModule3XLSX(records, records[0]?.referencePeriod || records[0]?.period || 'Outubro 2026', `UTIP_Modulo3_Operacional_${new Date().toISOString().slice(0,10)}.xlsx`)}
               style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: '#10B981', borderRadius: 8, border: 'none', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
             >
               <FileSpreadsheet style={{ width: 14, height: 14 }} /> Excel (.xlsx)

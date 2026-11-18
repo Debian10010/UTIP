@@ -60,7 +60,7 @@ import {
   STRATEGIC_CONFIDENCE_LEVELS,
   STRATEGIC_PRODUCTS,
 } from '../../constants'
-import { exportStrategicPDF, exportXLSX, exportCSV } from '../../services/exportService'
+import { exportStrategicPDF, exportModule1XLSX, exportXLSX, exportCSV } from '../../services/exportService'
 import Module1InfographicReport from '../reports/Module1InfographicReport'
 
 export default function Module1Strategic({
@@ -517,7 +517,7 @@ export default function Module1Strategic({
               <Download size={14} /> PDF
             </button>
             <button
-              onClick={() => exportXLSX(records, 'UTIP_Modulo1_Recolha_Provincial.xlsx')}
+              onClick={() => exportModule1XLSX(records, 'Outubro 2026', 'UTIP_Modulo1_Inteligencia_Estrategica.xlsx')}
               className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition cursor-pointer"
               title="Exportar Base de Dados Excel"
             >
@@ -1509,7 +1509,7 @@ export default function Module1Strategic({
                 </p>
               </div>
               <button
-                onClick={() => exportXLSX(records, 'UTIP_Modulo1_Recolha_Provincial.xlsx')}
+                onClick={() => exportModule1XLSX(records, 'Outubro 2026', 'UTIP_Modulo1_Inteligencia_Estrategica.xlsx')}
                 className="mt-4 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <Download size={14} /> Exportar Ficheiro Excel

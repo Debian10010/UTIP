@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react'
+﻿import React, { useState, useMemo } from 'react'
 import {
   Shield,
   Layers,
@@ -44,7 +44,7 @@ import {
   Legend,
 } from 'recharts'
 import MozambiqueMap from '../common/MozambiqueMap'
-import { exportNationalPDF, exportMultiSheetXLSX, exportCSV } from '../../services/exportService'
+import { exportNationalPDF, exportAllModulesXLSX, exportCSV } from '../../services/exportService'
 import { useAuth } from '../../hooks/useAuth'
 import { calculateProvincialSecurityStats } from '../../services/securityAnalytics'
 
@@ -808,14 +808,12 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
               </div>
               <button
                 onClick={() =>
-                  exportMultiSheetXLSX([
-                    { name: 'M1_Estratégica', data: strategic },
-                    { name: 'M2_Criminal', data: criminal },
-                    { name: 'M3_Operacional', data: operational },
-                    { name: 'M4_Digital_IA', data: digital },
-                  ])
+                  exportAllModulesXLSX(
+                    { strategic, criminal, operational, digital },
+                    selectedPeriod || 'Outubro 2026',
+                    `UTIP_Fichas_Brutas_${(selectedPeriod || 'Outubro_2026').replace(/\s+/g, '_')}.xlsx`
+                  )
                 }
-                className="p-1.5 rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 transition cursor-pointer"
                 title="Descarregar Excel"
               >
                 <FileSpreadsheet size={14} />
