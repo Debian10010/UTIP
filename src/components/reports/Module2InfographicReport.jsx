@@ -7,7 +7,7 @@ import {
   ShieldAlert, TrendingUp, TrendingDown, AlertTriangle, CheckCircle2,
   FileSpreadsheet, Printer, Info, FileText, Database, MapPin, Scale, BellRing,
 } from 'lucide-react'
-import { exportXLSX } from '../../services/exportService'
+import { exportXLSX, exportInfographicPDF } from '../../services/exportService'
 
 // ─── Paleta institucional ──────────────────────────────────────────────────
 const BLUE_DARK  = '#0A2E5C'
@@ -173,10 +173,10 @@ export default function Module2InfographicReport({ records = [] }) {
               <FileSpreadsheet style={{ width: 14, height: 14 }} /> Excel (.xlsx)
             </button>
             <button
-              onClick={() => window.print()}
+              onClick={() => exportInfographicPDF(printRef.current, `UTIP_Infografico_Modulo2_${new Date().toISOString().slice(0,10)}.pdf`)}
               style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: 'rgba(255,255,255,0.2)', borderRadius: 8, border: 'none', color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
             >
-              <Printer style={{ width: 14, height: 14 }} /> Imprimir
+              <Printer style={{ width: 14, height: 14 }} /> PDF (.pdf)
             </button>
           </div>
         </div>
