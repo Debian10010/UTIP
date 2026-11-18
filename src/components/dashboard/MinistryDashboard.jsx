@@ -32,8 +32,6 @@ import {
 } from 'lucide-react'
 import {
   ResponsiveContainer,
-  LineChart,
-  Line,
   BarChart,
   Bar,
   XAxis,
@@ -84,12 +82,13 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
     ? Math.round((realizedOps / plannedOps) * 100)
     : operational.length > 0
     ? Math.round(operational.reduce((s, r) => s + (Number(r.executionRate) || 0), 0) / operational.length)
-    : 87
+    : null
 
   const avgAvailability = useMemo(() => {
-    if (digital.length === 0) return 99.8
-    const sum = digital.reduce((acc, d) => acc + (Number(d.serviceAvailability) || 99), 0)
-    return (sum / digital.length).toFixed(1)
+    if (digital.length === 0) return null
+    const sum = digital.reduce((acc, d) => acc + (Number(d.serviceAvailability) || 0), 0)
+    const avg = sum / digital.length
+    return avg > 0 ? avg.toFixed(1) : null
   }, [digital])
 
   const totalRecords = strategic.length + criminal.length + operational.length + digital.length
@@ -149,14 +148,13 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
   // Análise Estatística Territorial Oficial com Pesos e Níveis de Segurança
   const securityStats = useMemo(() => calculateProvincialSecurityStats(data), [data])
 
-  // 3. Tendências Nacionais Temporais
-  const trendData = [
-    { period: 'Mai 2026', ocorrencias: 180, operacoes: 140, taxa: 84 },
-    { period: 'Jun 2026', ocorrencias: 195, operacoes: 155, taxa: 86 },
-    { period: 'Jul 2026', ocorrencias: 210, operacoes: 168, taxa: 85 },
-    { period: 'Ago 2026', ocorrencias: 245, operacoes: 190, taxa: 88 },
-    { period: 'Set 2026', ocorrencias: totalOccurrences || 230, operacoes: realizedOps || 185, taxa: executionRate },
-  ]
+  // 3. Tendências — apenas o ponto real actual (sem dados históricos fictícios)
+  const trendData = useMemo(() => {
+    if (totalOccurrences === 0 && realizedOps === 0) return []
+    return [
+      { period: selectedPeriod, ocorrencias: totalOccurrences, operacoes: realizedOps, taxa: executionRate ?? 0 },
+    ]
+  }, [totalOccurrences, realizedOps, executionRate, selectedPeriod])
 
   // 6. Alertas Ministeriais para Apreciação
   const ministerialAlerts = useMemo(() => {
@@ -204,33 +202,31 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
     return list
   }, [criminal])
 
-  // 8. Recomendações Pendentes para o Ministro
-  const pendingRecommendations = [
-    {
-      id: 'REC-01',
-      title: 'Aprovação do Plano Táctico Preventivo para as Zonas Norte e Centro',
-      priority: 'Urgente',
-      target: 'Comandos Provinciais de Cabo Delgado, Nampula e Sofala',
-      impact: 'Redução estimada de 18% em ilícitos oportunistas e proteção de infra-estruturas críticas.',
-      status: 'Aguardando Despacho Ministerial',
-    },
-    {
-      id: 'REC-02',
-      title: 'Dotação de Meios de Comunicação e Mobilidade em Zonas Rurais',
-      priority: 'Alta',
-      target: 'Módulo 3 — Unidades Territoriais da Zambézia e Tete',
-      impact: 'Elevação da taxa de execução operacional de 78% para 88% nas áreas periurbanas.',
-      status: 'Em Apreciação Técnica',
-    },
-    {
-      id: 'REC-03',
-      title: 'Homologação do Protocolo de Supervisão Humana de IA Policial',
-      priority: 'Alta',
-      target: 'Módulo 4 — Divisão de Cibersegurança e Tecnologia PRM',
-      impact: 'Conformidade legal plena com direitos fundamentais e auditabilidade 100% documentada.',
-      status: 'Pronto para Homologação',
-    },
-  ]
+  // 8. Recomendações Pendentes — geradas a partir de registos reais com prioridade Urgente
+  const pendingRecommendations = useMemo(() => {
+    const recs = []
+    strategic
+      .filter((r) => r.priority === 'Urgente' && r.status !== 'Validado')
+      .forEach((r) => recs.push({
+        id: r.code || r.id,
+        title: `${r.category || 'Situação estratégica'} — ${r.province}`,
+        priority: 'Urgente',
+        target: `Módulo 1 — ${r.province}`,
+        impact: r.description || 'Registo pendente de validação e despacho.',
+        status: r.verificationStatus || 'Pendente de Decisão',
+      }))
+    operational
+      .filter((r) => r.trend === 'Agravamento' && r.status !== 'Validado')
+      .forEach((r) => recs.push({
+        id: r.code || r.id,
+        title: `${r.category || 'Operação'} com agravamento — ${r.province}`,
+        priority: 'Alta',
+        target: `Módulo 3 — ${r.province}`,
+        impact: r.description || 'Tendência de agravamento registada.',
+        status: 'Em Apreciação Técnica',
+      }))
+    return recs
+  }, [strategic, operational])
 
   // Ações de despacho
   const handleDispatch = (alertId) => {
@@ -397,7 +393,7 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
             <ShieldCheck size={16} className="text-emerald-600" />
           </div>
           <div className="text-2xl font-black text-slate-900">
-            {executionRate}%
+            {executionRate !== null ? `${executionRate}%` : '—'}
           </div>
           <div className="text-[11px] text-slate-500 mt-1 font-medium">
             <span className="font-bold text-slate-800">{realizedOps}</span> de {plannedOps} operações realizadas
@@ -411,7 +407,7 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
             <BrainCircuit size={16} className="text-purple-600" />
           </div>
           <div className="text-2xl font-black text-slate-900">
-            {avgAvailability}%
+            {avgAvailability !== null ? `${avgAvailability}%` : '—'}
           </div>
           <div className="text-[11px] text-emerald-700 font-bold mt-1 flex items-center gap-1">
             <CheckCircle2 size={12} />
@@ -527,39 +523,29 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
             </div>
 
             <div className="h-56 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={trendData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                  <XAxis dataKey="period" stroke="#94a3b8" fontSize={11} />
-                  <YAxis stroke="#94a3b8" fontSize={11} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#163A5F',
-                      borderColor: '#C6A45C',
-                      color: '#fff',
-                      borderRadius: '12px',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
-                  <Line
-                    type="monotone"
-                    dataKey="ocorrencias"
-                    name="Ocorrências Criminais (M2)"
-                    stroke="#dc2626"
-                    strokeWidth={2.5}
-                    dot={{ r: 4 }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="operacoes"
-                    name="Operações Realizadas (M3)"
-                    stroke="#163A5F"
-                    strokeWidth={2.5}
-                    dot={{ r: 4 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+              {trendData.length === 0 ? (
+                <div className="h-full flex items-center justify-center text-slate-400 text-sm">
+                  Sem dados de ocorrências disponíveis
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={securityStats.stats.filter((p) => p.occurrences > 0)} margin={{ top: 5, right: 10, left: -20, bottom: 30 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                    <XAxis dataKey="province" stroke="#94a3b8" fontSize={9} angle={-30} textAnchor="end" />
+                    <YAxis stroke="#94a3b8" fontSize={11} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#163A5F',
+                        borderColor: '#C6A45C',
+                        color: '#fff',
+                        borderRadius: '12px',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <Bar dataKey="occurrences" name="Ocorrências" fill="#dc2626" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
             </div>
           </div>
 
@@ -633,7 +619,7 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
                 <ShieldCheck size={18} className="text-emerald-700" />
               </div>
               <div className="text-xl font-black text-slate-900 mt-2">
-                {executionRate}% <span className="text-xs font-normal text-slate-500">execução</span>
+                {executionRate !== null ? `${executionRate}%` : '—'} <span className="text-xs font-normal text-slate-500">execução</span>
               </div>
               <p className="text-xs text-slate-600 mt-1">
                 Actividades no terreno, coordenação distrital e recursos disponíveis.
@@ -652,7 +638,7 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
                 <BrainCircuit size={18} className="text-purple-700" />
               </div>
               <div className="text-xl font-black text-slate-900 mt-2">
-                {avgAvailability}% <span className="text-xs font-normal text-slate-500">disponibilidade</span>
+                {avgAvailability !== null ? `${avgAvailability}%` : '—'} <span className="text-xs font-normal text-slate-500">disponibilidade</span>
               </div>
               <p className="text-xs text-slate-600 mt-1">
                 Sistemas, qualidade de dados e supervisão humana obrigatória.
@@ -742,12 +728,17 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
               </h2>
             </div>
             <span className="text-xs text-[#C6A45C] font-bold bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-              3 prioritárias
+              {pendingRecommendations.length} prioritária{pendingRecommendations.length !== 1 ? 's' : ''}
             </span>
           </div>
 
           <div className="space-y-3">
-            {pendingRecommendations.map((rec) => (
+            {pendingRecommendations.length === 0 ? (
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-500 text-center">
+                Sem recomendações pendentes com base nos registos actuais.
+              </div>
+            ) : (
+              pendingRecommendations.map((rec) => (
               <div
                 key={rec.id}
                 className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 hover:border-slate-300 transition space-y-2"
@@ -774,7 +765,8 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
                   </button>
                 </div>
               </div>
-            ))}
+            ))
+            )}
           </div>
         </div>
       </div>
@@ -879,10 +871,9 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
               <div className="font-bold text-slate-800">Avaliação Nacional — Setembro 2026</div>
               <div className="text-[10px] text-slate-500">Homologado pelo Comando Geral · {validatedRecords} fichas</div>
             </div>
-            <div className="border-l-2 border-slate-300 pl-2.5 py-0.5 space-y-0.5">
-              <div className="font-bold text-slate-800">Avaliação Nacional — Agosto 2026</div>
-              <div className="text-[10px] text-slate-500">Arquivo histórico oficial · 100% concluído</div>
-            </div>
+            {totalRecords === 0 && (
+              <div className="text-[11px] text-slate-400 pl-2.5">Sem histórico de avaliações anteriores disponível.</div>
+            )}
           </div>
         </div>
       </div>
