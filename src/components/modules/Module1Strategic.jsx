@@ -61,6 +61,7 @@ import {
   STRATEGIC_PRODUCTS,
 } from '../../constants'
 import { exportStrategicPDF, exportXLSX, exportCSV } from '../../services/exportService'
+import Module1InfographicReport from '../reports/Module1InfographicReport'
 
 export default function Module1Strategic({
   records = [],
@@ -70,7 +71,7 @@ export default function Module1Strategic({
   onUpdateStatus = () => {},
 }) {
   // Navegação interna do Módulo 1 (Dashboard, Recolha Provincial, Instruções, Relatórios, Configurações)
-  const [activeTab, setActiveTab] = useState('dashboard') // 'dashboard' | 'recolha' | 'instrucoes' | 'relatorios' | 'configuracoes'
+  const [activeTab, setActiveTab] = useState('dashboard') // 'dashboard' | 'recolha' | 'instrucoes' | 'relatorios' | 'infografico' | 'configuracoes'
 
   // Filtros Globais do Dashboard Executivo
   const [selectedPeriod, setSelectedPeriod] = useState('Outubro 2026')
@@ -477,6 +478,16 @@ export default function Module1Strategic({
               }`}
             >
               <FileText size={14} /> Relatórios
+            </button>
+            <button
+              onClick={() => setActiveTab('infografico')}
+              className={`px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 transition ${
+                activeTab === 'infografico'
+                  ? 'bg-[#245B8F] text-white shadow-md'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <BarChart3 size={14} /> Infográfico
             </button>
             <button
               onClick={() => setActiveTab('configuracoes')}
@@ -1105,6 +1116,14 @@ export default function Module1Strategic({
               </button>
             </div>
           </div>
+
+          {/* Infográfico embutido no separador de Relatórios */}
+          <div className="mt-6">
+            <div className="text-xs font-bold text-slate-500 uppercase mb-3 pb-2 border-b border-slate-200">
+              Painel Infográfico — Visualização dos Dados do Módulo 1
+            </div>
+            <Module1InfographicReport records={records.length ? records : []} />
+          </div>
         </div>
       )}
 
@@ -1513,6 +1532,23 @@ export default function Module1Strategic({
               </button>
             </div>
           </div>
+
+          {/* Infográfico embutido no separador de Relatórios */}
+          <div className="mt-6">
+            <div className="text-xs font-bold text-slate-500 uppercase mb-3 pb-2 border-b border-slate-200">
+              Painel Infográfico — Visualização dos Dados do Módulo 1
+            </div>
+            <Module1InfographicReport records={records.length ? records : []} />
+          </div>
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════════════════════
+          ABA INFOGRÁFICO — Painel Visual Institucional M1
+      ══════════════════════════════════════════════════════════════════════════ */}
+      {activeTab === 'infografico' && (
+        <div className="space-y-4">
+          <Module1InfographicReport records={records.length ? records : []} />
         </div>
       )}
 
@@ -1543,6 +1579,14 @@ export default function Module1Strategic({
                 Registos rejeitados não são contabilizados como validados. Todo o cálculo é dinâmico a partir dos registos guardados.
               </p>
             </div>
+          </div>
+
+          {/* Infográfico embutido no separador de Relatórios */}
+          <div className="mt-6">
+            <div className="text-xs font-bold text-slate-500 uppercase mb-3 pb-2 border-b border-slate-200">
+              Painel Infográfico — Visualização dos Dados do Módulo 1
+            </div>
+            <Module1InfographicReport records={records.length ? records : []} />
           </div>
         </div>
       )}
@@ -1685,6 +1729,14 @@ export default function Module1Strategic({
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Infográfico embutido no separador de Relatórios */}
+          <div className="mt-6">
+            <div className="text-xs font-bold text-slate-500 uppercase mb-3 pb-2 border-b border-slate-200">
+              Painel Infográfico — Visualização dos Dados do Módulo 1
+            </div>
+            <Module1InfographicReport records={records.length ? records : []} />
           </div>
         </div>
       )}
