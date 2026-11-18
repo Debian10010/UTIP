@@ -72,47 +72,64 @@ export default function NationalDashboard({
   const pendingRecords = totalRecords - validatedRecords
 
   const activitiesInProgress = useMemo(
-    () => operational.filter((r) => r.executionState === 'Em curso').length || 14,
+    () => operational.filter((r) => r.executionState === 'Em curso').length,
     [operational]
   )
 
   const activitiesCompleted = useMemo(
-    () => operational.filter((r) => r.executionState === 'Concluída').length || 26,
+    () => operational.filter((r) => r.executionState === 'Concluída').length,
     [operational]
   )
 
-  const totalReports = 18
+  // Relatórios produzidos: contagem real de registos com relatório gerado
+  const totalReports = useMemo(
+    () => [...strategic, ...criminal, ...operational, ...digital].filter((r) => r.reportGenerated === true).length,
+    [strategic, criminal, operational, digital]
+  )
 
   const totalOccurrences = useMemo(() => {
-    const sum = criminal.reduce((acc, curr) => acc + (Number(curr.occurrences) || 0), 0)
-    return sum > 0 ? sum : 1248
+    return criminal.reduce((acc, curr) => acc + (Number(curr.occurrences) || 0), 0)
   }, [criminal])
 
-  // ── DADOS DE GRÁFICOS ────────────────────────────────────────────────────
-  const monthlyCrimeTrends = [
-    { month: 'Jan', violentos: 60, drogas: 45, organizado: 30, ciber: 15 },
-    { month: 'Fev', violentos: 65, drogas: 40, organizado: 35, ciber: 18 },
-    { month: 'Mar', violentos: 80, drogas: 55, organizado: 42, ciber: 25 },
-    { month: 'Abr', violentos: 75, drogas: 60, organizado: 48, ciber: 22 },
-    { month: 'Mai', violentos: 90, drogas: 65, organizado: 52, ciber: 30 },
-    { month: 'Jun', violentos: 95, drogas: 58, organizado: 56, ciber: 35 },
-    { month: 'Jul', violentos: 110, drogas: 70, organizado: 60, ciber: 40 },
-    { month: 'Ago', violentos: 140, drogas: 85, organizado: 75, ciber: 48 },
-    { month: 'Set', violentos: 125, drogas: 80, organizado: 70, ciber: 45 },
-    { month: 'Out', violentos: 135, drogas: 90, organizado: 82, ciber: 52 },
-    { month: 'Nov', violentos: 160, drogas: 105, organizado: 95, ciber: 60 },
-    { month: 'Dez', violentos: 150, drogas: 98, organizado: 88, ciber: 55 },
-  ]
+  // Pessoas monitorizadas: soma de suspeitos + arguidos dos registos criminais
+  const pessoasMonitorizadas = useMemo(() => {
+    return criminal.reduce((acc, r) => acc + (Number(r.suspects) || 0) + (Number(r.defendants) || 0), 0)
+  }, [criminal])
 
-  const crimeBreakdown = [
-    { name: 'Crimes violentos', value: 22, color: '#3b82f6' },
-    { name: 'Crime organizado', value: 18, color: '#0ea5e9' },
-    { name: 'Tráfico de drogas', value: 15, color: '#ef4444' },
-    { name: 'Crimes económicos', value: 12, color: '#f59e0b' },
-    { name: 'Cibercrime', value: 10, color: '#eab308' },
-    { name: 'Tráfico de pessoas', value: 8, color: '#6366f1' },
-    { name: 'Outros', value: 15, color: '#94a3b8' },
-  ]
+  // Zonas de risco: províncias com pelo menos 1 registo de nível Alto ou Crítico
+  const zonasRisco = useMemo(() => {
+    const provincesWithRisk = new Set([
+      ...strategic.filter((r) => r.impactPotential === 'Alto' || r.priority === 'Urgente').map((r) => r.province),
+      ...criminal.filter((r) => Number(r.occurrences) > 0).map((r) => r.province),
+      ...operational.filter((r) => r.trend === 'Agravamento').map((r) => r.province),
+    ])
+    return provincesWithRisk.size
+  }, [strategic, criminal, operational])
+
+  // Taxa de execução operacional real
+  const taxaExecucao = useMemo(() => {
+    const totalPlanned = operational.reduce((s, r) => s + (Number(r.plannedActivities) || 0), 0)
+    const totalRealized = operational.reduce((s, r) => s + (Number(r.realizedActivities) || 0), 0)
+    if (totalPlanned === 0) return null
+    return Math.round((totalRealized / totalPlanned) * 100)
+  }, [operational])
+
+  // ── DADOS DE GRÁFICOS (calculados dos registos reais) ────────────────────
+  // Distribuição real de categorias dos registos criminais
+  const crimeBreakdown = useMemo(() => {
+    const COLORS = ['#3b82f6','#0ea5e9','#ef4444','#f59e0b','#eab308','#6366f1','#94a3b8']
+    const counts = {}
+    criminal.forEach((r) => {
+      const cat = r.category || 'Outros'
+      counts[cat] = (counts[cat] || 0) + (Number(r.occurrences) || 1)
+    })
+    const total = Object.values(counts).reduce((s, v) => s + v, 0) || 1
+    return Object.entries(counts).map(([name, val], i) => ({
+      name,
+      value: Math.round((val / total) * 100),
+      color: COLORS[i % COLORS.length],
+    }))
+  }, [criminal])
 
   const moduleDistributionData = [
     {
@@ -179,21 +196,33 @@ export default function NationalDashboard({
     return list.slice(0, 8)
   }, [strategic, criminal, operational, digital])
 
-  const recentAlerts = [
-    { level: 'Crítico',  color: 'bg-red-600 text-white',        text: 'Movimentação suspeita em Cabo Delgado',  time: 'Hoje, 10:24' },
-    { level: 'Alto',     color: 'bg-orange-500 text-white',      text: 'Aumento de crimes violentos em Nampula', time: 'Hoje, 08:15' },
-    { level: 'Alto',     color: 'bg-orange-500 text-white',      text: 'Rede de tráfico identificada em Sofala', time: 'Ontem, 17:40' },
-    { level: 'Moderado', color: 'bg-amber-400 text-slate-900',   text: 'Actividade cibernética anómala',         time: 'Ontem, 14:20' },
-    { level: 'Moderado', color: 'bg-amber-400 text-slate-900',   text: 'Risco de manifestações em Maputo',       time: 'Ontem, 11:05' },
-  ]
+  // Alertas reais: registos com trend Agravamento ou prioridade Urgente
+  const recentAlerts = useMemo(() => {
+    const alerts = []
+    strategic
+      .filter((r) => r.priority === 'Urgente' || r.trend === 'Agravamento')
+      .slice(0, 2)
+      .forEach((r) => alerts.push({ level: 'Crítico', color: 'bg-red-600 text-white', text: `${r.category || 'Situação crítica'} — ${r.province}`, time: r.collectionDate || r.period || '' }))
+    criminal
+      .filter((r) => Number(r.variationPct) > 10 || r.trend === 'Agravamento')
+      .slice(0, 2)
+      .forEach((r) => alerts.push({ level: 'Alto', color: 'bg-orange-500 text-white', text: `${r.category || 'Crime'} em ${r.province}`, time: r.updateDate || r.period || '' }))
+    operational
+      .filter((r) => r.trend === 'Agravamento')
+      .slice(0, 1)
+      .forEach((r) => alerts.push({ level: 'Moderado', color: 'bg-amber-400 text-slate-900', text: `${r.category || 'Operação'} — ${r.province}`, time: r.startDate || r.period || '' }))
+    return alerts
+  }, [strategic, criminal, operational])
 
-  const latestReports = [
-    { title: 'Análise de Risco — Cabo Delgado',   date: '12 Jun 2026' },
-    { title: 'Tendências de Crime Organizado',    date: '10 Jun 2026' },
-    { title: 'Situação de Segurança — Nampula',   date: '08 Jun 2026' },
-    { title: 'Avaliação de Risco Eleitoral',      date: '05 Jun 2026' },
-    { title: 'Relatório de Ciberameaças',         date: '03 Jun 2026' },
-  ]
+  // Relatórios recentes: baseado nos registos mais recentes de cada módulo
+  const latestReports = useMemo(() => {
+    const recs = [
+      ...strategic.map((r) => ({ title: `Inteligência Estratégica — ${r.province}`, date: r.collectionDate || r.period || '' })),
+      ...criminal.map((r) => ({ title: `Análise Criminal — ${r.province}`, date: r.updateDate || r.period || '' })),
+      ...operational.map((r) => ({ title: `Relatório Operacional — ${r.province}`, date: r.startDate || r.period || '' })),
+    ]
+    return recs.slice(0, 5)
+  }, [strategic, criminal, operational])
 
   // ── HELPERS ───────────────────────────────────────────────────────────────
   const riskBg = (risk) => {
@@ -257,9 +286,6 @@ export default function NationalDashboard({
             <div>
               <div className="text-2xl font-black text-slate-800 leading-none">{totalOccurrences.toLocaleString('pt-PT')}</div>
               <div className="text-sm font-semibold text-slate-600 mt-0.5 leading-tight">Ocorrências registadas</div>
-              <div className="text-xs text-emerald-600 font-bold mt-1 flex items-center gap-1">
-                <TrendingUp size={12} /> +12% vs. mês anterior
-              </div>
             </div>
           </div>
 
@@ -269,11 +295,8 @@ export default function NationalDashboard({
               <Users size={26} />
             </div>
             <div>
-              <div className="text-2xl font-black text-slate-800 leading-none">386</div>
+              <div className="text-2xl font-black text-slate-800 leading-none">{pessoasMonitorizadas}</div>
               <div className="text-sm font-semibold text-slate-600 mt-0.5 leading-tight">Pessoas monitorizadas</div>
-              <div className="text-xs text-emerald-600 font-bold mt-1 flex items-center gap-1">
-                <TrendingUp size={12} /> +8% vs. mês anterior
-              </div>
             </div>
           </div>
 
@@ -283,11 +306,8 @@ export default function NationalDashboard({
               <AlertTriangle size={26} />
             </div>
             <div>
-              <div className="text-2xl font-black text-amber-700 leading-none">62</div>
+              <div className="text-2xl font-black text-amber-700 leading-none">{zonasRisco}</div>
               <div className="text-sm font-semibold text-slate-600 mt-0.5 leading-tight">Zonas de risco</div>
-              <div className="text-xs text-rose-600 font-bold mt-1 flex items-center gap-1">
-                <TrendingUp size={12} /> +15% vs. mês anterior
-              </div>
             </div>
           </div>
 
@@ -299,9 +319,6 @@ export default function NationalDashboard({
             <div>
               <div className="text-2xl font-black text-slate-800 leading-none">{activitiesInProgress}</div>
               <div className="text-sm font-semibold text-slate-600 mt-0.5 leading-tight">Operações em curso</div>
-              <div className="text-xs text-emerald-600 font-bold mt-1 flex items-center gap-1">
-                <TrendingUp size={12} /> +27% vs. mês anterior
-              </div>
             </div>
           </div>
 
@@ -313,7 +330,9 @@ export default function NationalDashboard({
             <div>
               <div className="text-2xl font-black text-slate-800 leading-none">{activitiesCompleted}</div>
               <div className="text-sm font-semibold text-slate-600 mt-0.5 leading-tight">Actividades concluídas</div>
-              <div className="text-xs text-teal-700 font-bold mt-1">Taxa de execução 87%</div>
+              {taxaExecucao !== null && (
+                <div className="text-xs text-teal-700 font-bold mt-1">Taxa de execução {taxaExecucao}%</div>
+              )}
             </div>
           </div>
 
@@ -532,12 +551,12 @@ export default function NationalDashboard({
                 <div className="text-xs text-slate-500 font-medium">Incidentes</div>
               </div>
               <div className="p-2 rounded-lg bg-white border border-slate-200">
-                <div className="font-black text-amber-600 text-base">12</div>
-                <div className="text-xs text-slate-500 font-medium">Sistemas</div>
+                <div className="font-black text-emerald-700 text-base">{digital.filter((r) => r.status === 'Validado').length}</div>
+                <div className="text-xs text-slate-500 font-medium">Validados</div>
               </div>
               <div className="p-2 rounded-lg bg-white border border-slate-200">
-                <div className="font-black text-emerald-700 text-base">98%</div>
-                <div className="text-xs text-slate-500 font-medium">Disponib.</div>
+                <div className="font-black text-amber-700 text-base">{digital.filter((r) => r.status !== 'Validado').length}</div>
+                <div className="text-xs text-slate-500 font-medium">Pendentes</div>
               </div>
             </div>
 
@@ -569,39 +588,39 @@ export default function NationalDashboard({
       ══════════════════════════════════════════════════════════════════════ */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
 
-        {/* Evolução Temporal (5 cols) */}
+        {/* Ocorrências por Província (5 cols) */}
         <div className="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
             <div>
               <h3 className="text-sm font-black text-slate-800 uppercase tracking-wide">
-                Evolução das Ocorrências (Últimos 12 Meses)
+                Ocorrências por Província
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">Tendência nacional de criminalidade por categoria</p>
+              <p className="text-xs text-slate-500 mt-0.5">Distribuição real de ocorrências criminais registadas</p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600 mb-3">
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-[#3b82f6]"></span> Crimes violentos</span>
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-[#ef4444]"></span> Tráfico de drogas</span>
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-[#10b981]"></span> Crime organizado</span>
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-[#eab308]"></span> Cibercrime</span>
-          </div>
-          <div className="h-52 flex-1">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={monthlyCrimeTrends} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip />
-                <Line type="monotone" dataKey="violentos" stroke="#3b82f6" strokeWidth={2.5} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="drogas"    stroke="#ef4444" strokeWidth={2}   dot={{ r: 2 }} />
-                <Line type="monotone" dataKey="organizado" stroke="#10b981" strokeWidth={2}  dot={{ r: 2 }} />
-                <Line type="monotone" dataKey="ciber"     stroke="#eab308" strokeWidth={2}   dot={{ r: 2 }} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
+          {criminal.length === 0 ? (
+            <div className="flex-1 flex items-center justify-center text-slate-400 text-sm">
+              Sem registos criminais disponíveis
+            </div>
+          ) : (
+            <div className="h-52 flex-1">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={securityStats.stats.filter((p) => p.occurrences > 0)}
+                  margin={{ top: 5, right: 10, left: -20, bottom: 30 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <XAxis dataKey="province" tick={{ fontSize: 9 }} angle={-30} textAnchor="end" />
+                  <YAxis tick={{ fontSize: 11 }} />
+                  <Tooltip />
+                  <Bar dataKey="occurrences" fill="#3b82f6" name="Ocorrências" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
           <div className="text-xs text-slate-400 pt-3 border-t border-slate-100 flex items-center justify-between mt-2">
-            <span>Maior concentração em áreas urbanas e corredores de fronteira</span>
-            <span className="text-emerald-600 font-bold">1.248 registadas</span>
+            <span>Fonte: registos do Módulo 2 — Inteligência Criminal</span>
+            <span className="text-emerald-600 font-bold">{totalOccurrences.toLocaleString('pt-PT')} registadas</span>
           </div>
         </div>
 
@@ -609,35 +628,43 @@ export default function NationalDashboard({
         <div className="lg:col-span-3 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
           <div className="pb-3 border-b border-slate-100 mb-4">
             <h3 className="text-sm font-black text-slate-800 uppercase tracking-wide">Tipo de Ocorrências</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Distribuição percentual por categoria</p>
+            <p className="text-xs text-slate-500 mt-0.5">Distribuição por categoria criminal</p>
           </div>
-          <div className="h-44 relative flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={crimeBreakdown} cx="50%" cy="50%" innerRadius={50} outerRadius={72} paddingAngle={2} dataKey="value">
-                  {crimeBreakdown.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-xl font-black text-slate-800">1.248</span>
-              <span className="text-xs text-slate-400 uppercase font-bold">Total</span>
+          {crimeBreakdown.length === 0 ? (
+            <div className="flex-1 flex items-center justify-center text-slate-400 text-sm">
+              Sem dados disponíveis
             </div>
-          </div>
-          <div className="space-y-2 mt-3 pt-3 border-t border-slate-100">
-            {crimeBreakdown.slice(0, 5).map((c) => (
-              <div key={c.name} className="flex items-center justify-between">
-                <div className="flex items-center gap-2 truncate">
-                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c.color }}></span>
-                  <span className="text-xs text-slate-600 truncate">{c.name}</span>
+          ) : (
+            <>
+              <div className="h-44 relative flex items-center justify-center">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={crimeBreakdown} cx="50%" cy="50%" innerRadius={50} outerRadius={72} paddingAngle={2} dataKey="value">
+                      {crimeBreakdown.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span className="text-xl font-black text-slate-800">{totalOccurrences.toLocaleString('pt-PT')}</span>
+                  <span className="text-xs text-slate-400 uppercase font-bold">Total</span>
                 </div>
-                <span className="font-bold text-slate-800 text-xs ml-2">{c.value}%</span>
               </div>
-            ))}
-          </div>
+              <div className="space-y-2 mt-3 pt-3 border-t border-slate-100">
+                {crimeBreakdown.slice(0, 5).map((c) => (
+                  <div key={c.name} className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 truncate">
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c.color }}></span>
+                      <span className="text-xs text-slate-600 truncate">{c.name}</span>
+                    </div>
+                    <span className="font-bold text-slate-800 text-xs ml-2">{c.value}%</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
         {/* Registos por Módulo — Barras (4 cols) */}
