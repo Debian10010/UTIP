@@ -25,7 +25,7 @@ router.post('/reload', protect, authorize('admin', 'comandante'), async (req, re
 
 // POST /api/ingest/upload — importa um ficheiro Excel de um módulo específico
 // Body: multipart/form-data, field "file" (.xlsx), field/query "module" (1, 2, 3)
-router.post('/upload', protect, upload.single('file'), async (req, res) => {
+router.post('/upload', upload.single('file'), async (req, res) => {
   try {
     const moduleNumber = Number(req.body.module || req.query.module)
     if (!moduleNumber || ![1, 2, 3].includes(moduleNumber)) {

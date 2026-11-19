@@ -15,6 +15,7 @@ import aiRoutes from './routes/ai.routes.js'
 import reportsRoutes from './routes/reports.routes.js'
 import notificationsRoutes from './routes/notifications.routes.js'
 import auditRoutes from './routes/audit.routes.js'
+import ingestRoutes from './routes/ingest.routes.js'
 
 dotenv.config()
 
@@ -76,6 +77,7 @@ app.use('/api/ai', aiRoutes)
 app.use('/api/reports', reportsRoutes)
 app.use('/api/notifications', notificationsRoutes)
 app.use('/api/audit', auditRoutes)
+app.use('/api/ingest', ingestRoutes)
 
 // ─── Rota raiz ────────────────────────────────────────────────────────────────
 app.get('/', (req, res) => {

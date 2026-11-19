@@ -345,9 +345,24 @@ export async function ingestUploadedExcel(bufferOrPath, moduleNumber) {
   const sheet = wb.Sheets[wb.SheetNames[0]]
   const matrix = xlsx.utils.sheet_to_json(sheet, { header: 1 })
 
-  // Headers at row index 3 (0-based), data from index 4+
-  const headers = (matrix[3] || []).map(h => h ? String(h).trim() : '')
-  const dataRows = matrix.slice(4).filter(r => r && r.length > 0 && r.some(c => c !== undefined && c !== null && c !== ''))
+  // Dynamic header detection (must have at least 4 distinct columns populated)
+  let headerIndex = -1
+  for (let r = 0; r < Math.min(matrix.length, 10); r++) {
+    const row = matrix[r]
+    if (!row || !Array.isArray(row)) continue
+    const filledCells = row.filter(c => c !== undefined && c !== null && String(c).trim().length > 0)
+    if (filledCells.length < 4) continue
+
+    const text = row.map(c => String(c || '').toLowerCase()).join(' ')
+    if (text.includes('província') || text.includes('provincia') || text.includes('id do registo') || text.includes('período')) {
+      headerIndex = r
+      break
+    }
+  }
+  if (headerIndex === -1) headerIndex = 3
+
+  const headers = (matrix[headerIndex] || []).map(h => h ? String(h).trim() : '')
+  const dataRows = matrix.slice(headerIndex + 1).filter(r => r && r.length > 0 && r.some(c => c !== undefined && c !== null && c !== ''))
 
   const results = { count: 0, errors: [] }
   const mod = Number(moduleNumber)
