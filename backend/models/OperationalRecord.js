@@ -29,7 +29,11 @@ const OperationalRecordSchema = new mongoose.Schema(
     },
     registrationDate: {
       type: String,
-      required: true,
+      default: () => new Date().toISOString().slice(0, 10),
+    },
+    collectionDate: {
+      type: String,
+      default: () => new Date().toISOString().slice(0, 10),
     },
 
     // Grupo B – Actividades e execução

@@ -15,6 +15,7 @@ import {
   X,
   Shield,
   Layers,
+  Upload,
 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 
@@ -30,8 +31,16 @@ export default function Sidebar({
 
   const navItems = [
     {
+      id: 'ministerio',
+      label: 'Ministério do Interior',
+      sub: 'Painel Executivo Ministerial',
+      icon: Shield,
+      color: '#C6A45C',
+      badge: 'MINT',
+    },
+    {
       id: 'national',
-      label: 'Painel Nacional',
+      label: 'Painel Geral UTIP',
       icon: LayoutDashboard,
       color: '#38bdf8',
     },
@@ -66,6 +75,13 @@ export default function Sidebar({
       icon: BrainCircuit,
       color: '#a855f7',
       badge: recordCounts?.digital,
+    },
+    {
+      id: 'import',
+      label: 'Importar Dados',
+      sub: 'Módulos 1, 2 e 3 — Excel',
+      icon: Upload,
+      color: '#C6A45C',
     },
     { divider: true },
     {
@@ -162,15 +178,17 @@ export default function Sidebar({
             const isSelected = currentPage === item.id
 
             // Custom active styles depending on the module
-            let activeClass = 'bg-[#1e4976] text-white font-bold shadow-md border-l-4 border-[#38bdf8]'
-            if (item.id === 'operational') {
+            let activeClass = 'bg-[#1E60AA] text-white font-bold shadow-md border-l-4 border-[#38bdf8]'
+            if (item.id === 'ministerio') {
+              activeClass = 'bg-[#0A2E5C] text-white font-bold shadow-md border-l-4 border-[#C6A45C]'
+            } else if (item.id === 'operational') {
               activeClass = 'bg-[#0f4d36] text-white font-bold shadow-md border-l-4 border-[#10b981]'
             } else if (item.id === 'digital') {
-              activeClass = 'bg-[#3b1f5c] text-white font-bold shadow-md border-l-4 border-[#a855f7]'
+              activeClass = 'bg-[#1E60AA] text-white font-bold shadow-md border-l-4 border-[#06B6D4]'
             } else if (item.id === 'criminal') {
-              activeClass = 'bg-[#5c1d1d] text-white font-bold shadow-md border-l-4 border-[#ef4444]'
+              activeClass = 'bg-[#7f1d1d] text-white font-bold shadow-md border-l-4 border-[#ef4444]'
             } else if (item.id === 'strategic') {
-              activeClass = 'bg-[#183d69] text-white font-bold shadow-md border-l-4 border-[#3b82f6]'
+              activeClass = 'bg-[#0A2E5C] text-white font-bold shadow-md border-l-4 border-[#3b82f6]'
             }
 
             return (
@@ -180,7 +198,7 @@ export default function Sidebar({
                   onNavigate(item.id)
                   onClose()
                 }}
-                className={`w-full flex items-center justify-between px-3 py-3 rounded-xl font-medium text-sm transition cursor-pointer ${
+                className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl font-medium text-sm transition cursor-pointer ${
                   isSelected
                     ? activeClass
                     : 'text-slate-300 hover:bg-[#122842] hover:text-white'
@@ -188,14 +206,14 @@ export default function Sidebar({
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <Icon
-                    size={20}
+                    size={21}
                     className="shrink-0"
                     style={{ color: isSelected ? '#ffffff' : item.color || '#94a3b8' }}
                   />
                   <div className="text-left truncate">
-                    <div className="truncate font-semibold text-sm">{item.label}</div>
+                    <div className="truncate font-semibold text-sm leading-tight">{item.label}</div>
                     {item.sub && (
-                      <div className="text-xs text-slate-400 font-normal leading-tight truncate mt-0.5">
+                      <div className="text-xs text-slate-300 font-normal leading-tight truncate mt-0.5">
                         {item.sub}
                       </div>
                     )}
@@ -206,10 +224,10 @@ export default function Sidebar({
                   <span
                     className={`px-2 py-0.5 rounded-full text-xs font-black shrink-0 ${
                       item.badgeRed
-                        ? 'bg-red-500 text-white'
+                        ? 'bg-[#D01B28] text-white'
                         : isSelected
                         ? 'bg-white/20 text-white'
-                        : 'bg-[#163354] text-slate-300 border border-white/10'
+                        : 'bg-[#163354] text-slate-200 border border-white/10'
                     }`}
                   >
                     {item.badge}
@@ -222,10 +240,14 @@ export default function Sidebar({
 
         {/* Footer */}
         <div className="p-4 border-t border-[#162f4c] bg-[#071322] space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="min-w-0">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#1E60AA] to-[#0A2E5C] border border-[#38bdf8]/40 flex items-center justify-center text-white font-bold text-sm shrink-0 shadow">
+              {user?.name?.charAt(0) || 'U'}
+            </div>
+            <div className="min-w-0 flex-1">
               <div className="font-bold text-white truncate text-sm">{user?.name}</div>
-              <div className="text-xs text-slate-400 truncate mt-0.5">{user?.roleTitle}</div>
+              <div className="text-xs text-slate-400 truncate">{user?.roleTitle}</div>
+              {user?.province && <div className="text-[11px] text-[#38bdf8] font-medium truncate">{user?.province}</div>}
             </div>
             <button
               onClick={logout}
@@ -245,7 +267,7 @@ export default function Sidebar({
               />
               <span>República de Moçambique</span>
             </div>
-            <span className="font-mono text-slate-400 text-xs">v1.0</span>
+            <span className="font-mono text-slate-400 text-xs">v2.0 IA</span>
           </div>
         </div>
       </aside>

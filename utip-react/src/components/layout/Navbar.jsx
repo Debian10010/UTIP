@@ -28,8 +28,9 @@ export default function Navbar({
   globalSearch,
   setGlobalSearch,
   activePageTitle,
+  onOpenAI,
 }) {
-  const { user, logout } = useAuth()
+  const { user, logout, switchProfile, officialProfiles } = useAuth()
   const [timeStr, setTimeStr] = useState('')
   const [showNotifications, setShowNotifications] = useState(false)
   const [showUserMenu, setShowUserMenu] = useState(false)
@@ -143,6 +144,17 @@ export default function Navbar({
             />
           </div>
 
+          {/* Botão Assistente Inteligente UTIP */}
+          <button
+            type="button"
+            onClick={onOpenAI}
+            title="Abrir Assistente Inteligente UTIP (Cloud IA)"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#1d4ed8]/20 to-[#38bdf8]/20 hover:from-[#1d4ed8]/35 hover:to-[#38bdf8]/35 border border-[#38bdf8]/40 text-[#38bdf8] text-xs font-bold transition shadow-xs cursor-pointer"
+          >
+            <Sparkles size={14} className="text-[#fbbf24] animate-pulse" />
+            <span className="hidden sm:inline">Assistente IA</span>
+          </button>
+
           {/* User Profile Chip */}
           <div className="relative">
             <button
@@ -164,7 +176,32 @@ export default function Navbar({
                 <div className="p-2 border-b border-[#1e3654] mb-1">
                   <div className="font-bold text-white">{user?.name}</div>
                   <div className="text-[10px] text-slate-400">{user?.unit}</div>
-                  <div className="text-[10px] font-mono text-[#38bdf8] mt-0.5">{user?.username}</div>
+                  <div className="text-[10px] font-mono text-[#38bdf8] mt-0.5">{user?.username} ({user?.province})</div>
+                </div>
+
+                {/* Alternar Perfil Oficial (8 Perfis da PRM) */}
+                <div className="px-2 py-1.5 border-b border-[#1e3654] space-y-1">
+                  <div className="text-[9px] font-bold uppercase tracking-wider text-[#C6A45C]">
+                    Alternar Perfil Oficial (8 Perfis):
+                  </div>
+                  <div className="max-h-36 overflow-y-auto space-y-1 pr-1">
+                    {(officialProfiles || []).map((p) => (
+                      <button
+                        key={p.username}
+                        onClick={() => {
+                          switchProfile(p.username)
+                          setShowUserMenu(false)
+                        }}
+                        className={`w-full text-left px-2 py-1 rounded text-[10px] truncate block transition ${
+                          user?.username === p.username
+                            ? 'bg-[#163A5F] text-[#C6A45C] font-bold'
+                            : 'text-slate-300 hover:bg-[#162a45]'
+                        }`}
+                      >
+                        {p.roleTitle}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <button

@@ -64,7 +64,10 @@ import {
   OPERATIONAL_RECORD_STATES,
   OPERATIONAL_REQUIRED_PRODUCTS,
 } from '../../constants'
-import { exportOperationalPDF, exportXLSX, exportCSV } from '../../services/exportService'
+import { exportOperationalPDF, exportXLSX, exportModule3XLSX, exportCSV } from '../../services/exportService'
+import Module3InfographicReport from '../reports/Module3InfographicReport'
+import OperationalInlineForm from './OperationalInlineForm'
+import { useData } from '../../hooks/useData'
 
 // Cores corporativas UTIP
 const C = {
@@ -83,9 +86,10 @@ const C = {
 
 const TABS = [
   { id: 'dashboard', label: 'Dashboard', icon: BarChart2 },
+  { id: 'novo_registo', label: 'Novo Registo', icon: Plus },
   { id: 'recolha', label: 'Recolha Operacional', icon: Layers },
+  { id: 'relatorios', label: 'Relatórios & Infográfico', icon: FileText },
   { id: 'instrucoes', label: 'Instruções', icon: HelpCircle },
-  { id: 'relatorios', label: 'Relatórios', icon: FileText },
   { id: 'config', label: 'Configurações', icon: Settings },
 ]
 
@@ -96,6 +100,7 @@ export default function Module3Operational({
   onDeleteRecord,
   onUpdateStatus,
 }) {
+  const { save } = useData()
   const [tab, setTab] = useState('dashboard')
 
   // Filtros
@@ -355,8 +360,8 @@ export default function Module3Operational({
             </div>
           </div>
           <button
-            onClick={() => onOpenModal && onOpenModal('operational')}
-            className="flex items-center gap-2 bg-[#1890FF] hover:bg-blue-600 text-white font-semibold px-4 py-2.5 rounded-xl shadow-lg transition-all text-xs"
+            onClick={() => setTab('novo_registo')}
+            className="flex items-center gap-2 bg-[#1890FF] hover:bg-blue-600 text-white font-semibold px-4 py-2.5 rounded-xl shadow-lg transition-all text-xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Novo Registo</span>
@@ -373,9 +378,9 @@ export default function Module3Operational({
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
                 active
-                  ? 'bg-[#1890FF] text-white shadow-md'
+                  ? 'bg-[#1890FF] text-white shadow-md font-bold'
                   : 'text-slate-400 hover:text-white hover:bg-[#071527]'
               }`}
             >
@@ -385,6 +390,20 @@ export default function Module3Operational({
           )
         })}
       </div>
+
+      {/* ═════════════════════════════════════════════════════════════════════ */}
+      {/* ABA: NOVO REGISTO (FORMULÁRIO EMBUTIDO NO MÓDULO SEM POPUP)         */}
+      {/* ═════════════════════════════════════════════════════════════════════ */}
+      {tab === 'novo_registo' && (
+        <div className="space-y-5">
+          <OperationalInlineForm
+            onSave={async (newRecord) => {
+              await save('operational', newRecord)
+            }}
+            onCancel={() => setTab('recolha')}
+          />
+        </div>
+      )}
 
       {/* ═════════════════════════════════════════════════════════════════════ */}
       {/* ABA 1: DASHBOARD EXECUTIVO                                           */}
@@ -922,7 +941,7 @@ export default function Module3Operational({
                   </button>
 
                   <button
-                    onClick={() => exportXLSX(filtered, 'Recolha_Operacional_Mocambique')}
+                    onClick={() => exportModule3XLSX(filtered, filterPeriod || 'Outubro 2026', 'UTIP_Modulo3_Inteligencia_Operacional.xlsx')}
                     className="bg-[#0b213f] hover:bg-[#102d54] border border-[#0e2d54] rounded-xl p-2.5 flex flex-col items-center justify-center text-center transition-all group col-span-2 sm:col-span-1"
                   >
                     <FileSpreadsheet className="w-5 h-5 text-emerald-400 mb-1 group-hover:scale-110 transition-transform" />
@@ -1275,7 +1294,7 @@ export default function Module3Operational({
                 <span>Exportar PDF</span>
               </button>
               <button
-                onClick={() => exportXLSX(filtered, `UTIP_Modulo3_${filterPeriod.replace(/\s+/g, '_')}`)}
+                onClick={() => exportModule3XLSX(filtered, filterPeriod || 'Outubro 2026', `UTIP_Modulo3_${filterPeriod.replace(/\s+/g, '_')}.xlsx`)}
                 className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-xl text-xs shadow-md transition-colors"
               >
                 <FileSpreadsheet className="w-4 h-4" />
@@ -1312,6 +1331,9 @@ export default function Module3Operational({
               </p>
             </div>
           </div>
+
+          {/* Infográfico do Módulo 3 — capturado pelo botão Exportar PDF */}
+          <Module3InfographicReport records={filtered.length ? filtered : records} />
         </div>
       )}
 

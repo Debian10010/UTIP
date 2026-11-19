@@ -12,7 +12,16 @@ const NotificationSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ['alerta_critico', 'inteligencia_estrategica', 'deficit_operacional', 'ciberseguranca', 'sistema'],
+      enum: [
+        'alerta_critico',
+        'inteligencia_estrategica',
+        'deficit_operacional',
+        'ciberseguranca',
+        'sistema',
+        'qualidade_dados',
+        'aumento_estatistico',
+        'lacuna_critica',
+      ],
       default: 'alerta_critico',
     },
     severity: {
@@ -35,8 +44,31 @@ const NotificationSchema = new mongoose.Schema(
     },
     actionRequired: {
       type: String,
+      default: 'Apreciação institucional',
     },
     targetRoles: [
+      {
+        type: String,
+      },
+    ],
+    // Controlo e Validação Humana Institucional (Requisito Secção 8)
+    validationStatus: {
+      type: String,
+      enum: ['Pendente', 'Homologado', 'Rejeitado', 'Arquivado'],
+      default: 'Pendente',
+    },
+    validatedBy: {
+      type: String,
+      default: '',
+    },
+    validatedAt: {
+      type: Date,
+    },
+    sourceType: {
+      type: String,
+      default: 'Motor de IA Analítica UTIP',
+    },
+    evidenceIndicators: [
       {
         type: String,
       },

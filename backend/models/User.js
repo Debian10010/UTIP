@@ -19,14 +19,22 @@ const UserSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    // 8 Perfis Oficiais UTIP + compatibilidade
     role: {
       type: String,
       required: true,
       enum: [
+        'admin_nacional',
+        'direcao_nacional',
+        'responsavel_provincial',
+        'tecnico_recolha',
+        'analista',
+        'validador',
+        'utilizador_ministerio',
+        'dirigente_executivo',
+        // Aliases de compatibilidade
         'admin',
         'comandante',
-        'analista',
-        'responsavel_provincial',
         'operador',
         'auditor',
       ],
@@ -43,7 +51,11 @@ const UserSchema = new mongoose.Schema(
     },
     department: {
       type: String,
-      default: 'UTIP — Unidade Técnica',
+      default: 'UTIP — Unidade Técnica de Inteligência Policial',
+    },
+    functionalId: {
+      type: String,
+      default: 'PRM-UTIP-001',
     },
     active: {
       type: Boolean,

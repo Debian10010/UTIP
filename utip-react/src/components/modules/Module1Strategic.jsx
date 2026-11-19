@@ -60,7 +60,10 @@ import {
   STRATEGIC_CONFIDENCE_LEVELS,
   STRATEGIC_PRODUCTS,
 } from '../../constants'
-import { exportStrategicPDF, exportXLSX, exportCSV } from '../../services/exportService'
+import { exportStrategicPDF, exportModule1XLSX, exportXLSX, exportCSV } from '../../services/exportService'
+import Module1InfographicReport from '../reports/Module1InfographicReport'
+import StrategicInlineForm from './StrategicInlineForm'
+import { useData } from '../../hooks/useData'
 
 export default function Module1Strategic({
   records = [],
@@ -69,8 +72,9 @@ export default function Module1Strategic({
   onDeleteRecord = () => {},
   onUpdateStatus = () => {},
 }) {
-  // Navegação interna do Módulo 1 (Dashboard, Recolha Provincial, Instruções, Relatórios, Configurações)
-  const [activeTab, setActiveTab] = useState('dashboard') // 'dashboard' | 'recolha' | 'instrucoes' | 'relatorios' | 'configuracoes'
+  const { save } = useData()
+  // Navegação interna do Módulo 1 (Dashboard, Nova Recolha, Recolha Provincial, Instruções, Relatórios, Configurações)
+  const [activeTab, setActiveTab] = useState('dashboard') // 'dashboard' | 'nova_recolha' | 'recolha' | 'instrucoes' | 'relatorios' | 'infografico' | 'configuracoes'
 
   // Filtros Globais do Dashboard Executivo
   const [selectedPeriod, setSelectedPeriod] = useState('Outubro 2026')
@@ -87,22 +91,23 @@ export default function Module1Strategic({
   // Modal de inspecção detalhada dos 29 campos
   const [detailRecord, setDetailRecord] = useState(null)
 
-  // Períodos únicos presentes nos dados
+  // Períodos únicos presentes nos dados (suporta tanto 'period' como 'referencePeriod')
   const availablePeriods = useMemo(() => {
-    const set = new Set(records.map((r) => r.period).filter(Boolean))
+    const set = new Set(records.map((r) => r.period || r.referencePeriod).filter(Boolean))
     if (!set.has('Outubro 2026')) set.add('Outubro 2026')
     if (!set.has('Setembro 2026')) set.add('Setembro 2026')
     if (!set.has('Agosto 2026')) set.add('Agosto 2026')
     return Array.from(set)
   }, [records])
 
-  // Filtragem dinâmica para o Dashboard
+  // Filtragem dinâmica para o Dashboard (suporta period e referencePeriod)
   const filteredDashboardRecords = useMemo(() => {
     return records.filter((r) => {
+      const recPeriod = (r.period || r.referencePeriod || '').toLowerCase()
       const matchPeriod =
         selectedPeriod === 'Todos' || !selectedPeriod
           ? true
-          : (r.period || '').toLowerCase() === selectedPeriod.toLowerCase()
+          : recPeriod === selectedPeriod.toLowerCase()
       const matchProv =
         selectedProvince === 'Todas' || !selectedProvince
           ? true
@@ -115,13 +120,13 @@ export default function Module1Strategic({
     })
   }, [records, selectedPeriod, selectedProvince, selectedStatus])
 
-  // Registos do período anterior (para comparação temporal dinâmica)
+  // Registos do período anterior (para comparação temporal dinâmica; suporta period e referencePeriod)
   const previousPeriodRecords = useMemo(() => {
     if (selectedPeriod === 'Outubro 2026') {
-      return records.filter((r) => (r.period || '').toLowerCase() === 'setembro 2026')
+      return records.filter((r) => (r.period || r.referencePeriod || '').toLowerCase() === 'setembro 2026')
     }
     if (selectedPeriod === 'Setembro 2026') {
-      return records.filter((r) => (r.period || '').toLowerCase() === 'agosto 2026')
+      return records.filter((r) => (r.period || r.referencePeriod || '').toLowerCase() === 'agosto 2026')
     }
     return []
   }, [records, selectedPeriod])
@@ -448,6 +453,16 @@ export default function Module1Strategic({
               <BarChart3 size={14} /> Dashboard
             </button>
             <button
+              onClick={() => setActiveTab('nova_recolha')}
+              className={`px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 transition ${
+                activeTab === 'nova_recolha'
+                  ? 'bg-[#C6A45C] text-[#07172b] shadow-md'
+                  : 'text-amber-300 hover:text-white'
+              }`}
+            >
+              <Plus size={14} /> Nova Recolha
+            </button>
+            <button
               onClick={() => setActiveTab('recolha')}
               className={`px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 transition ${
                 activeTab === 'recolha'
@@ -478,6 +493,16 @@ export default function Module1Strategic({
               <FileText size={14} /> Relatórios
             </button>
             <button
+              onClick={() => setActiveTab('infografico')}
+              className={`px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 transition ${
+                activeTab === 'infografico'
+                  ? 'bg-[#245B8F] text-white shadow-md'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <BarChart3 size={14} /> Infográfico
+            </button>
+            <button
               onClick={() => setActiveTab('configuracoes')}
               className={`px-3 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1.5 transition ${
                 activeTab === 'configuracoes'
@@ -492,7 +517,7 @@ export default function Module1Strategic({
           {/* Acções Rápidas */}
           <div className="flex items-center gap-2">
             <button
-              onClick={() => onOpenModal('strategic')}
+              onClick={() => setActiveTab('nova_recolha')}
               className="px-3.5 py-1.5 bg-[#C6A45C] hover:bg-[#b08f47] text-[#07172b] text-xs font-black rounded-lg flex items-center gap-1.5 shadow-md transition cursor-pointer"
             >
               <Plus size={14} /> Nova Recolha
@@ -505,7 +530,7 @@ export default function Module1Strategic({
               <Download size={14} /> PDF
             </button>
             <button
-              onClick={() => exportXLSX(records, 'UTIP_Modulo1_Recolha_Provincial.xlsx')}
+              onClick={() => exportModule1XLSX(records, 'Outubro 2026', 'UTIP_Modulo1_Inteligencia_Estrategica.xlsx')}
               className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition cursor-pointer"
               title="Exportar Base de Dados Excel"
             >
@@ -643,6 +668,20 @@ export default function Module1Strategic({
       </div>
 
       {/* ── CONTEÚDO PRINCIPAL DE ACORDO COM A ABA SELECCIONADA ─────────────────── */}
+
+      {/* ══════════════════════════════════════════════════════════════════════════
+          ABA: NOVA RECOLHA (FORMULÁRIO EMBUTIDO NO PRÓPRIO MÓDULO SEM POPUP)
+      ══════════════════════════════════════════════════════════════════════════ */}
+      {activeTab === 'nova_recolha' && (
+        <div className="space-y-4">
+          <StrategicInlineForm
+            onSave={async (newRecord) => {
+              await save('strategic', newRecord)
+            }}
+            onCancel={() => setActiveTab('recolha')}
+          />
+        </div>
+      )}
 
       {/* ══════════════════════════════════════════════════════════════════════════
           ABA 1: DASHBOARD EXECUTIVO DE INTELIGÊNCIA ESTRATÉGICA (AS 9 SECÇÕES)
@@ -1104,6 +1143,14 @@ export default function Module1Strategic({
               </button>
             </div>
           </div>
+
+          {/* Infográfico embutido no separador de Relatórios */}
+          <div className="mt-6">
+            <div className="text-xs font-bold text-slate-500 uppercase mb-3 pb-2 border-b border-slate-200">
+              Painel Infográfico — Visualização dos Dados do Módulo 1
+            </div>
+            <Module1InfographicReport records={records.length ? records : []} />
+          </div>
         </div>
       )}
 
@@ -1489,7 +1536,7 @@ export default function Module1Strategic({
                 </p>
               </div>
               <button
-                onClick={() => exportXLSX(records, 'UTIP_Modulo1_Recolha_Provincial.xlsx')}
+                onClick={() => exportModule1XLSX(records, 'Outubro 2026', 'UTIP_Modulo1_Inteligencia_Estrategica.xlsx')}
                 className="mt-4 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 <Download size={14} /> Exportar Ficheiro Excel
@@ -1512,6 +1559,23 @@ export default function Module1Strategic({
               </button>
             </div>
           </div>
+
+          {/* Infográfico embutido no separador de Relatórios */}
+          <div className="mt-6">
+            <div className="text-xs font-bold text-slate-500 uppercase mb-3 pb-2 border-b border-slate-200">
+              Painel Infográfico — Visualização dos Dados do Módulo 1
+            </div>
+            <Module1InfographicReport records={records.length ? records : []} />
+          </div>
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════════════════════
+          ABA INFOGRÁFICO — Painel Visual Institucional M1
+      ══════════════════════════════════════════════════════════════════════════ */}
+      {activeTab === 'infografico' && (
+        <div className="space-y-4">
+          <Module1InfographicReport records={records.length ? records : []} />
         </div>
       )}
 
@@ -1542,6 +1606,14 @@ export default function Module1Strategic({
                 Registos rejeitados não são contabilizados como validados. Todo o cálculo é dinâmico a partir dos registos guardados.
               </p>
             </div>
+          </div>
+
+          {/* Infográfico embutido no separador de Relatórios */}
+          <div className="mt-6">
+            <div className="text-xs font-bold text-slate-500 uppercase mb-3 pb-2 border-b border-slate-200">
+              Painel Infográfico — Visualização dos Dados do Módulo 1
+            </div>
+            <Module1InfographicReport records={records.length ? records : []} />
           </div>
         </div>
       )}
@@ -1684,6 +1756,14 @@ export default function Module1Strategic({
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Infográfico embutido no separador de Relatórios */}
+          <div className="mt-6">
+            <div className="text-xs font-bold text-slate-500 uppercase mb-3 pb-2 border-b border-slate-200">
+              Painel Infográfico — Visualização dos Dados do Módulo 1
+            </div>
+            <Module1InfographicReport records={records.length ? records : []} />
           </div>
         </div>
       )}

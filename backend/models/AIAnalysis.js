@@ -4,7 +4,7 @@ const AIAnalysisSchema = new mongoose.Schema(
   {
     version: {
       type: String,
-      default: 'v1.0-MERN-PROD',
+      default: 'v2.0-UTIP-AI-INTEGRATED',
     },
     generatedAt: {
       type: Date,
@@ -58,24 +58,24 @@ const AIAnalysisSchema = new mongoose.Schema(
     ],
     predictivePolicingGuidelines: [
       {
-        title: String,
-        province: String,
-        predictedCrime: String,
-        preventiveAction: String,
-        confidencePct: Number,
-        urgency: String,
+        type: mongoose.Schema.Types.Mixed,
       },
     ],
     prospectiveScenarios: [
       {
-        name: String,
-        probabilityPct: Number,
-        horizon: String,
-        description: String,
-        triggers: [String],
-        impactArea: String,
+        type: mongoose.Schema.Types.Mixed,
       },
     ],
+    // 4 Capacidades Distintas da IA (Prompt Secção 4)
+    analyticalPatterns: {
+      type: mongoose.Schema.Types.Mixed,
+    },
+    comparativeAnalysis: {
+      type: mongoose.Schema.Types.Mixed,
+    },
+    executiveSynthesis: {
+      type: mongoose.Schema.Types.Mixed,
+    },
     inputMetrics: {
       strategicCount: Number,
       criminalCount: Number,
@@ -86,8 +86,13 @@ const AIAnalysisSchema = new mongoose.Schema(
     },
     provider: {
       type: String,
-      enum: ['local_statistical_engine', 'gemini_api_hybrid'],
-      default: 'local_statistical_engine',
+      enum: [
+        'local_statistical_engine',
+        'gemini_api_hybrid',
+        'utip_four_pillar_ai_engine',
+        'claude_ai_engine',
+      ],
+      default: 'utip_four_pillar_ai_engine',
     },
     rawAiOutput: {
       type: mongoose.Schema.Types.Mixed,

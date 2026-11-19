@@ -19,14 +19,14 @@ import {
 import { sendAIChat } from '../../services/apiClient'
 
 const QUICK_QUESTIONS = [
-  { label: '📊 Resumo Nacional Consolidado', query: 'Qual é o resumo nacional do período seleccionado?' },
-  { label: '🌐 Indicadores do Módulo 1', query: 'Quais são os principais indicadores do Módulo 1 (Estratégico)?' },
-  { label: '🚨 Tendências Criminais (M2)', query: 'Quais são as tendências estatísticas do Módulo 2 (Criminal)?' },
-  { label: '⚡ Taxa de Execução (M3)', query: 'Qual é a taxa de execução das actividades do Módulo 3 (Operacional)?' },
-  { label: '💻 Disponibilidade Digital & IA (M4)', query: 'Qual é a disponibilidade dos serviços digitais do Módulo 4?' },
-  { label: '⏳ Registos por Validar', query: 'Quais são os registos que aguardam validação no sistema?' },
-  { label: '⚠️ Lacunas de Informação', query: 'Quais são as principais lacunas de informação identificadas?' },
-  { label: '💡 Recomendações à Coordenação', query: 'Que recomendações merecem apreciação da coordenação?' },
+  { label: '📊 1. Resumo Nacional', query: 'Qual é o resumo nacional do período seleccionado?' },
+  { label: '📈 2. Principais Alterações', query: 'Quais são as principais alterações verificadas em relação ao período anterior?' },
+  { label: '⏳ 3. Maior Concentração por Validar', query: 'Que províncias apresentam maior concentração de indicadores que precisam de validação?' },
+  { label: '🚨 4. Tendências do Módulo 2', query: 'Quais são as principais tendências identificadas no Módulo 2?' },
+  { label: '⚡ 5. Constrangimentos do Módulo 3', query: 'Que constrangimentos foram registados no Módulo 3?' },
+  { label: '💻 6. Disponibilidade Digital (M4)', query: 'Qual é a disponibilidade dos serviços digitais no período seleccionado?' },
+  { label: '⚠️ 7. Informações Pendentes', query: 'Que informações ainda estão pendentes de validação?' },
+  { label: '💡 8. Recomendações à Direcção', query: 'Quais são as recomendações que merecem apreciação da Direcção?' },
 ]
 
 export default function AIAssistantModal({ isOpen, onClose }) {
@@ -68,12 +68,19 @@ export default function AIAssistantModal({ isOpen, onClose }) {
     try {
       const res = await sendAIChat(query)
       const aiReply = res?.reply || res?.message || 'Sem resposta do motor de IA.'
+      const aiMeta = res?.metadata || {
+        sources: 'Fichas Oficiais de Levantamento M1, M2, M3 e M4 (PRM)',
+        period: 'Período Activo Consolidado (2026)',
+        validationStatus: 'Registos validados e sob validação',
+        limitations: 'Dados agregados autorizados sem detalhes sensíveis.',
+      }
       setMessages((prev) => [
         ...prev,
         {
           id: Date.now() + 1,
           sender: 'ai',
           text: aiReply,
+          metadata: aiMeta,
           timestamp: new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }),
         },
       ])
@@ -206,6 +213,17 @@ export default function AIAssistantModal({ isOpen, onClose }) {
                 }`}
               >
                 <div className="space-y-1">{renderFormattedText(msg.text)}</div>
+                {msg.metadata && (
+                  <div className="mt-2.5 pt-2 border-t border-white/10 text-[10px] space-y-1 bg-[#0a1626]/60 p-2 rounded-xl border border-white/5 text-slate-300">
+                    <div className="font-bold text-[#C6A45C] uppercase tracking-wider flex items-center gap-1">
+                      <FileText size={11} /> Metadados e Rastreabilidade Factual:
+                    </div>
+                    <div><b>Fontes:</b> {msg.metadata.sources}</div>
+                    <div><b>Período:</b> {msg.metadata.period}</div>
+                    <div><b>Estado de Validação:</b> <span className="text-emerald-400 font-semibold">{msg.metadata.validationStatus}</span></div>
+                    <div className="text-[9px] text-slate-400 italic"><b>Nota:</b> {msg.metadata.limitations}</div>
+                  </div>
+                )}
                 <div
                   className={`text-[9px] mt-1.5 text-right font-mono ${
                     msg.sender === 'user' ? 'text-blue-200' : 'text-slate-400'

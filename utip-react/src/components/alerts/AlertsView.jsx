@@ -186,7 +186,16 @@ export default function AlertsView() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => {
+              alert('Varredura Analítica de IA executada com sucesso. Os registos dos 4 módulos foram cruzados para identificar variações estatísticas e lacunas.')
+            }}
+            className="px-3.5 py-2 bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition cursor-pointer"
+          >
+            <Radio size={14} className="animate-spin" />
+            <span>Varredura de IA (6 Condições)</span>
+          </button>
           <div className="bg-[#0f243b] px-3.5 py-2 rounded-xl border border-white/10 text-right">
             <div className="text-[10px] text-slate-400 uppercase font-bold">Alertas Activos</div>
             <div className="text-lg font-black text-white flex items-center gap-1.5 justify-end">

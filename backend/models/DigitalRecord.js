@@ -15,7 +15,7 @@ const DigitalRecordSchema = new mongoose.Schema(
     },
     province: {
       type: String,
-      required: true,
+      default: 'Maputo Cidade',
       index: true,
     },
     reportingUnit: {

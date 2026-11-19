@@ -98,21 +98,29 @@ export function buildOfficialExcelReport(report, analysis) {
   const wsSections = xlsx.utils.json_to_sheet(sectionsData)
   xlsx.utils.book_append_sheet(wb, wsSections, '18 Secções Oficiais')
 
-  // Sheet 3: Províncias e Hotspots
+  // Sheet 3: Províncias, Pesos e Níveis de Segurança (09 Anexos SIIP)
   if (analysis?.highRiskProvinces) {
+    const totalOcc = analysis.highRiskProvinces.reduce((acc, p) => acc + (Number(p.occurrences) || 0), 0) || 1
     const wsProv = xlsx.utils.json_to_sheet(
-      analysis.highRiskProvinces.map((p, i) => ({
-        'Ranking': i + 1,
-        'Província': p.name,
-        'Score ICRP': p.score,
-        'Nível': p.level,
-        'Crime Mais Comum': p.dominantCrime,
-        'Ocorrências': p.occurrences,
-        'Défice Policial (%)': `${p.policeDeficitPct}%`,
-        'Prioridade de Intervenção': p.interventionPriority,
-      }))
+      analysis.highRiskProvinces.map((p, i) => {
+        const pesoVal = Number(p.occurrences || 0) / totalOcc * 100
+        const pesoFormatted = `${pesoVal.toFixed(1)}%`
+        const securityLevel = (p.score >= 70 || pesoVal >= 12) ? 'Crítico' : p.score >= 50 ? 'Vulnerável' : p.score >= 35 ? 'Moderado' : 'Estável / Seguro'
+        return {
+          '#': i + 1,
+          'Província': p.name,
+          'Ocorrências': p.occurrences,
+          'Pressão de Risco': p.score,
+          'Capacidade de Resposta': Math.max(50, 100 - (p.policeDeficitPct || 25)),
+          'Crime Mais Comum': p.dominantCrime,
+          'Peso (%)': pesoFormatted,
+          'Nível de Segurança': securityLevel,
+          'Défice Policial (%)': `${p.policeDeficitPct}%`,
+          'Prioridade de Intervenção': p.interventionPriority,
+        }
+      })
     )
-    xlsx.utils.book_append_sheet(wb, wsProv, 'Cartografia e Risco')
+    xlsx.utils.book_append_sheet(wb, wsProv, '09 Anexos - Pesos e Segurança')
   }
 
   const buffer = xlsx.write(wb, { type: 'buffer', bookType: 'xlsx' })
@@ -176,6 +184,180 @@ export function buildOfficialPDFReport(report, analysis) {
   doc.setFontSize(8)
   doc.setTextColor(150, 150, 150)
   doc.text('DADOS SIMULADOS — AMBIENTE DEMONSTRATIVO INSTITUCIONAL UTIP MOÇAMBIQUE', 14, 290)
+
+  return Buffer.from(doc.output('arraybuffer'))
+}
+
+export function buildSIIPPDFReport(reportData) {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+  const md = reportData.metadata
+  const s01 = reportData.sections.s01_executive_summary
+  const s09 = reportData.sections.s09_annexes
+
+  const W = 210, pageH = 297
+  const margin = 14
+
+  // ── CAPA ─────────────────────────────────────────────────────────────────────
+  doc.setFillColor(10, 46, 92) // #0A2E5C
+  doc.rect(0, 0, W, 70, 'F')
+
+  doc.setFillColor(198, 164, 92) // #C6A45C
+  doc.rect(0, 70, W, 2, 'F')
+
+  doc.setTextColor(198, 164, 92)
+  doc.setFontSize(8)
+  doc.setFont('helvetica', 'bold')
+  doc.text('REPÚBLICA DE MOÇAMBIQUE', margin, 14)
+  doc.text('POLÍCIA DA REPÚBLICA DE MOÇAMBIQUE — PRM', margin, 20)
+
+  doc.setTextColor(255, 255, 255)
+  doc.setFontSize(16)
+  doc.text('UTIP — UNIDADE TÉCNICA DE INTELIGÊNCIA POLICIAL', margin, 32)
+
+  doc.setFontSize(10)
+  doc.setFont('helvetica', 'normal')
+  doc.text('Sistema Integrado de Inteligência Policial — SIIP-UTIP', margin, 40)
+
+  doc.setFillColor(208, 27, 40) // #D01B28
+  doc.roundedRect(margin, 46, 42, 8, 1.5, 1.5, 'F')
+  doc.setTextColor(255, 255, 255)
+  doc.setFontSize(8)
+  doc.setFont('helvetica', 'bold')
+  doc.text(md.classification || 'RESTRITO', margin + 4, 51.5)
+
+  doc.setTextColor(255, 255, 255)
+  doc.setFontSize(8)
+  doc.setFont('helvetica', 'normal')
+  doc.text(`PRODUTO DE INTELIGÊNCIA · NACIONAL`, margin, 62)
+  doc.text(`Código: ${md.reportCode}  |  Período: ${md.period}`, margin + 110, 62)
+
+  // Report title below header
+  doc.setTextColor(10, 46, 92)
+  doc.setFontSize(14)
+  doc.setFont('helvetica', 'bold')
+  doc.text(md.title || 'RELATÓRIO NACIONAL INTEGRADO', margin, 85)
+  doc.setFontSize(10)
+  doc.setFont('helvetica', 'normal')
+  doc.setTextColor(100, 100, 100)
+  doc.text(`${md.unit}`, margin, 93)
+  doc.text(`Emissão: ${new Date(md.generatedAt).toLocaleDateString('pt-PT')}  |  ${md.dataSource}`, margin, 99)
+
+  doc.setDrawColor(200, 200, 200)
+  doc.line(margin, 103, W - margin, 103)
+
+  // ── 01 SUMÁRIO EXECUTIVO ─────────────────────────────────────────────────────
+  let y = 112
+  doc.setTextColor(10, 46, 92)
+  doc.setFontSize(12)
+  doc.setFont('helvetica', 'bold')
+  doc.text('01 — SUMÁRIO EXECUTIVO', margin, y); y += 7
+
+  doc.setFontSize(9)
+  doc.setFont('helvetica', 'normal')
+  doc.setTextColor(50, 50, 50)
+  const execLines = [
+    `Total Nacional de Ocorrências: ${(s01.totalOccurrences || 0).toLocaleString('pt-PT')}`,
+    `Variação face ao período anterior: ${s01.nationalVariation >= 0 ? '+' : ''}${s01.nationalVariation}%`,
+    `Nível de Risco Nacional: ${s01.nationalRiskLevel} | Risco: ${s01.nationalRisk}/100 | Resposta: ${s01.nationalResponse}/100`,
+    `Província com maior pressão: ${s01.topProvince} (${(s01.topProvinceOccurrences || 0).toLocaleString('pt-PT')} ocorrências)`,
+    `Província com menor pressão: ${s01.bottomProvince} (${(s01.bottomProvinceOccurrences || 0).toLocaleString('pt-PT')} ocorrências)`,
+    `Total de Registos nos 4 Módulos: ${s01.totalRecords} | Validados: ${s01.validatedCount} (${s01.validationRate}%)`,
+  ]
+  execLines.forEach(line => {
+    doc.text(`• ${line}`, margin, y); y += 6
+  })
+
+  // ── 09 ANEXOS: TABELA PROVINCIAL ─────────────────────────────────────────────
+  doc.addPage()
+  y = 20
+
+  doc.setFillColor(10, 46, 92)
+  doc.rect(0, 0, W, 16, 'F')
+  doc.setTextColor(198, 164, 92)
+  doc.setFontSize(10)
+  doc.setFont('helvetica', 'bold')
+  doc.text(`09 — ANEXOS: RANKING PROVINCIAL DE SEGURANÇA E PESOS  (${md.reportCode})`, margin, 11)
+  y = 26
+
+  // Table header
+  const headers = ['#', 'Província', 'Ocorrências', 'Variação', 'Risco', 'Resposta', 'Peso (%)', 'Nível de Segurança']
+  const colWidths = [8, 36, 22, 18, 14, 18, 18, 36]
+  const colX = [margin]
+  for (let i = 0; i < colWidths.length - 1; i++) colX.push(colX[i] + colWidths[i])
+
+  doc.setFillColor(22, 58, 95)
+  doc.rect(margin, y - 4, W - 2*margin, 7, 'F')
+  doc.setTextColor(255, 255, 255)
+  doc.setFontSize(7.5)
+  headers.forEach((h, i) => { doc.text(h, colX[i] + 1, y) })
+  y += 5
+
+  // Rows
+  const stats = s09.provincialStats || []
+  stats.forEach((row, ri) => {
+    if (y > pageH - 30) { doc.addPage(); y = 20 }
+    doc.setFillColor(ri % 2 === 0 ? 245 : 255, ri % 2 === 0 ? 247 : 255, ri % 2 === 0 ? 250 : 255)
+    doc.rect(margin, y - 4, W - 2*margin, 7, 'F')
+    doc.setDrawColor(220, 220, 220)
+    doc.line(margin, y + 3, W - margin, y + 3)
+
+    doc.setFontSize(7.5)
+    const vals = [
+      String(row.index),
+      row.province,
+      (row.occurrences || 0).toLocaleString('pt-PT'),
+      row.variation || '—',
+      String(row.risk),
+      String(row.response),
+      row.peso || '—',
+      row.securityLevel,
+    ]
+    vals.forEach((v, i) => {
+      if (i === vals.length - 1) {
+        // color for security level
+        if (row.securityLevel === 'Crítico') doc.setTextColor(180, 30, 30)
+        else if (row.securityLevel === 'Vulnerável') doc.setTextColor(190, 100, 20)
+        else if (row.securityLevel === 'Moderado') doc.setTextColor(160, 120, 0)
+        else doc.setTextColor(30, 130, 80)
+      } else {
+        doc.setTextColor(50, 50, 50)
+      }
+      doc.text(String(v), colX[i] + 1, y)
+    })
+    y += 7
+  })
+
+  // Footer row (totals)
+  if (y < pageH - 20) {
+    doc.setFillColor(22, 58, 95)
+    doc.rect(margin, y - 4, W - 2*margin, 7, 'F')
+    doc.setTextColor(255, 255, 255)
+    doc.setFontSize(7.5)
+    doc.setFont('helvetica', 'bold')
+    doc.text('—', colX[0] + 1, y)
+    doc.text('TOTAL NACIONAL', colX[1] + 1, y)
+    doc.text((s09.totalOccurrences || 0).toLocaleString('pt-PT'), colX[2] + 1, y)
+    doc.text('—', colX[3] + 1, y)
+    doc.text(String(s09.nationalRisk || 0), colX[4] + 1, y)
+    doc.text(String(s09.nationalResponse || 0), colX[5] + 1, y)
+    doc.text('100,0%', colX[6] + 1, y)
+    doc.text('Nacional Ponderado', colX[7] + 1, y)
+    y += 10
+  }
+
+  // Methodology note
+  doc.setTextColor(100, 100, 100)
+  doc.setFontSize(7)
+  doc.setFont('helvetica', 'normal')
+  const methLines = doc.splitTextToSize(`Metodologia: ${s09.methodology || 'Peso (%) = (Ocorrências Provinciais / Total Nacional) × 100. Nível de Segurança deriva do balanço entre Pressão de Risco e Capacidade de Resposta.'}`, W - 2*margin)
+  doc.text(methLines, margin, y + 2)
+  y += methLines.length * 4 + 6
+
+  // Document control footer
+  doc.setFontSize(7.5)
+  doc.setTextColor(130, 130, 130)
+  doc.text(`Elaborado por: ${md.validatedBy || 'UTIP'}  |  Emissão: ${new Date(md.generatedAt).toLocaleDateString('pt-PT')}  |  ${md.classification}  |  Sujeito a aprovação da Direcção`, margin, pageH - 10)
+  doc.text(`Fonte: ${md.dataSource}  |  ${md.unit}`, margin, pageH - 6)
 
   return Buffer.from(doc.output('arraybuffer'))
 }

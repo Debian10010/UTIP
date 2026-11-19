@@ -86,9 +86,6 @@ export async function ingestAllExcelFiles(rootDir = process.cwd()) {
       for (const [index, row] of rows.entries()) {
         const prov = row['Província'] || 'Nacional'
         const code = `MOD2-2026-${String(index + 1).padStart(3, '0')}`
-        const occ = Number(row['Ocorrências registadas']) || 120
-        const prevOcc = Number(row['Ocorrências no período anterior']) || 100
-
         const occ = Number(row['Ocorrências registadas']) || 0
         const prevOcc = Number(row['Ocorrências no período anterior']) || 0
         const varPct = prevOcc > 0 ? Math.round(((occ - prevOcc) / prevOcc) * 100) : 0
@@ -321,6 +318,196 @@ export async function ingestAllExcelFiles(rootDir = process.cwd()) {
     } catch (err) {
       console.error('❌ Erro ao ingerir Módulo 4:', err.message)
       results.errors.push(`Módulo 4: ${err.message}`)
+    }
+  }
+
+  return results
+}
+
+// ─── HELPER ────────────────────────────────────────────────────
+function excelSerialToDate(val) {
+  if (!val) return ''
+  if (typeof val === 'number') {
+    return new Date(Math.round((val - 25569) * 86400 * 1000)).toISOString().split('T')[0]
+  }
+  return String(val)
+}
+
+// ─── UPLOAD INGESTION ────────────────────────────────────────────
+export async function ingestUploadedExcel(bufferOrPath, moduleNumber) {
+  let wb
+  if (Buffer.isBuffer(bufferOrPath)) {
+    wb = xlsx.read(bufferOrPath, { type: 'buffer' })
+  } else {
+    wb = xlsx.readFile(bufferOrPath)
+  }
+
+  const sheet = wb.Sheets[wb.SheetNames[0]]
+  const matrix = xlsx.utils.sheet_to_json(sheet, { header: 1 })
+
+  // Headers at row index 3 (0-based), data from index 4+
+  const headers = (matrix[3] || []).map(h => h ? String(h).trim() : '')
+  const dataRows = matrix.slice(4).filter(r => r && r.length > 0 && r.some(c => c !== undefined && c !== null && c !== ''))
+
+  const results = { count: 0, errors: [] }
+  const mod = Number(moduleNumber)
+
+  for (const [index, rowArr] of dataRows.entries()) {
+    const row = {}
+    headers.forEach((h, i) => { if (h) row[h] = rowArr[i] })
+
+    try {
+      if (mod === 1) {
+        // ─── MODULE 1: STRATEGIC ───────────────────────────────
+        const prov = String(row['Província'] || 'Nacional').trim()
+        const code = row['ID do registo'] || `MOD1-UP-${String(index + 1).padStart(4, '0')}`
+        await StrategicRecord.findOneAndUpdate(
+          { code },
+          {
+            code,
+            periodicity: 'Mensal',
+            referencePeriod: `${row['Período de referência — início'] ? excelSerialToDate(row['Período de referência — início']) : '2026-10-01'} a ${row['Período de referência — fim'] ? excelSerialToDate(row['Período de referência — fim']) : '2026-10-31'}`,
+            province: prov,
+            district: String(row['Distrito / área agregada'] || 'Área provincial agregada'),
+            collectionDate: excelSerialToDate(row['Data da recolha']) || '2026-10-31',
+            reportingUnit: String(row['Unidade / serviço reportante'] || 'Unidade Provincial UTIP'),
+            category: String(row['Tema estratégico principal'] || 'Segurança pública'),
+            description: String(row['Descrição da situação (resumo agregado)'] || ''),
+            trend: String(row['Tendência face ao período anterior'] || 'Estável'),
+            timeHorizon: String(row['Horizonte temporal da avaliação'] || 'Curto prazo'),
+            impactPotential: String(row['Impacto potencial'] || 'Moderado'),
+            strategicRisks: String(row['Riscos estratégicos identificados (categorias)'] || ''),
+            worseningFactors: String(row['Factores de agravamento'] || ''),
+            mitigationFactors: String(row['Factores de mitigação / resiliência'] || ''),
+            affectedSectors: String(row['Sectores potencialmente afectados'] || ''),
+            changesFromPreviousPeriod: String(row['Mudanças observadas face ao período anterior'] || ''),
+            likelyScenario: String(row['Cenário provável'] || ''),
+            alternativeScenario: String(row['Cenário alternativo'] || ''),
+            evidenceSources: String(row['Referência da fonte autorizada'] || ''),
+            verificationStatus: String(row['Estado de verificação'] || 'Em análise'),
+            sourceReliability: String(row['Confiabilidade da fonte'] || 'Média'),
+            confidence: String(row['Confiança da análise'] || 'Média'),
+            priority: String(row['Prioridade analítica'] || 'Prioritária'),
+            informationGaps: String(row['Lacunas de informação'] || ''),
+            recommendation: String(row['Recomendação / encaminhamento'] || ''),
+            requiredProduct: String(row['Produto de inteligência pretendido'] || ''),
+            status: String(row['Estado do registo'] || 'Em análise'),
+            validatedBy: String(row['Responsável pela validação (função/unidade)'] || ''),
+            nextReviewDate: excelSerialToDate(row['Data da próxima revisão']) || '',
+            notes: String(row['Observações não sensíveis'] || ''),
+            imported: true,
+          },
+          { upsert: true, new: true }
+        )
+        results.count++
+
+      } else if (mod === 2) {
+        // ─── MODULE 2: CRIMINAL ───────────────────────────────
+        const prov = String(row['Província'] || 'Nacional').trim()
+        const code = row['ID do registo'] || `MOD2-UP-${String(index + 1).padStart(4, '0')}`
+        const occ = Number(row['Ocorrências registadas no período']) || 0
+        const prevOcc = Number(row['Ocorrências registadas no período anterior']) || 0
+        const varPct = prevOcc > 0 ? Math.round(((occ - prevOcc) / prevOcc) * 100) : 0
+
+        await CriminalRecord.findOneAndUpdate(
+          { code },
+          {
+            code,
+            periodicity: 'Mensal',
+            referencePeriod: `${excelSerialToDate(row['Período de referência — início'])} a ${excelSerialToDate(row['Período de referência — fim'])}`,
+            province: prov,
+            district: String(row['Distrito / área agregada'] || 'Área provincial agregada'),
+            collectionDate: excelSerialToDate(row['Data da recolha']) || '2026-10-31',
+            responsibleUnit: String(row['Unidade / serviço reportante'] || ''),
+            category: String(row['Categoria criminal agregada'] || 'Crimes contra o património'),
+            subcategory: String(row['Subcategoria / descrição agregada'] || ''),
+            occurrences: occ,
+            previousOccurrences: prevOcc,
+            variationPct: Number(row['Variação percentual (automática)']) || varPct,
+            trend: String(row['Tendência observada'] || 'Estável'),
+            recurrentPatterns: String(row['Padrão recorrente confirmado?'] || ''),
+            patternDescription: String(row['Descrição do padrão agregado'] || ''),
+            temporalDistribution: String(row['Distribuição temporal agregada'] || ''),
+            geographicDistribution: String(row['Distribuição territorial agregada'] || ''),
+            communityImpact: String(row['Impacto sobre a comunidade'] || 'Moderado'),
+            damagesLosses: String(row['Danos / prejuízos agregados'] || ''),
+            casesForwarded: Number(row['Casos encaminhados (contagem agregada)']) || 0,
+            casesResolved: Number(row['Casos concluídos / resolvidos (contagem)']) || 0,
+            alertsIssued: Number(row['Alertas analíticos emitidos (contagem)']) || 0,
+            sourceReference: String(row['Referência da fonte autorizada'] || ''),
+            verificationStatus: String(row['Estado de verificação'] || 'Em análise'),
+            sourceReliability: String(row['Confiabilidade da fonte'] || 'Média'),
+            analysisConfidence: String(row['Confiança da análise'] || 'Média'),
+            analyticalPriority: String(row['Prioridade analítica'] || ''),
+            informationGaps: String(row['Lacunas de informação'] || ''),
+            recommendation: String(row['Recomendação / encaminhamento'] || ''),
+            requiredProduct: String(row['Produto de inteligência pretendido'] || ''),
+            status: String(row['Estado do registo'] || 'Em análise'),
+            validatedBy: String(row['Responsável pela validação (função/unidade)'] || ''),
+            nextReviewDate: excelSerialToDate(row['Data da próxima revisão']) || '',
+            notes: String(row['Observações não sensíveis'] || ''),
+            imported: true,
+          },
+          { upsert: true, new: true }
+        )
+        results.count++
+
+      } else if (mod === 3) {
+        // ─── MODULE 3: OPERATIONAL ────────────────────────────
+        const prov = String(row['Província'] || 'Nacional').trim()
+        const code = row['ID do registo'] || `MOD3-UP-${String(index + 1).padStart(4, '0')}`
+        const planned = Number(row['Actividades planeadas (número)']) || 0
+        const realized = Number(row['Actividades realizadas (número)']) || 0
+        const execRate = planned > 0 ? Number(((realized / planned) * 100).toFixed(1)) : Number(row['Taxa de execução (automática)']) || 0
+        const occ = Number(row['Ocorrências operacionais registadas (contagem)']) || 0
+        const prevOcc = Number(row['Ocorrências no período anterior']) || 0
+        const varPct = prevOcc > 0 ? Number((((occ - prevOcc) / prevOcc) * 100).toFixed(1)) : 0
+
+        await OperationalRecord.findOneAndUpdate(
+          { code },
+          {
+            code,
+            referencePeriod: `${excelSerialToDate(row['Período de referência — início'])} a ${excelSerialToDate(row['Período de referência — fim'])}`,
+            province: prov,
+            district: String(row['Distrito / área agregada'] || 'Área provincial agregada'),
+            reportingUnit: String(row['Unidade / serviço reportante'] || ''),
+            registrationDate: excelSerialToDate(row['Data da recolha']) || '2026-10-31',
+            category: String(row['Categoria operacional'] || ''),
+            activityType: String(row['Tipo de actividade (descrição geral)'] || ''),
+            incidenceArea: String(row['Área de incidência geral'] || ''),
+            plannedActivities: planned,
+            realizedActivities: realized,
+            executionRate: execRate,
+            occurrences: occ,
+            previousOccurrences: prevOcc,
+            variationPct: varPct,
+            trend: String(row['Tendência observada'] || 'Estável'),
+            interinstitutionalCoordination: String(row['Coordenação interinstitucional'] || ''),
+            availableResources: String(row['Disponibilidade geral de recursos'] || ''),
+            constraints: String(row['Constrangimentos (categoria geral)'] || ''),
+            serviceCommunityImpact: String(row['Impacto no serviço / comunidade'] || ''),
+            priorityLevel: String(row['Prioridade operacional'] || ''),
+            relevantAlertsSummary: String(row['Resumo de alertas / incidentes não sensível'] || ''),
+            institutionalResponse: String(row['Encaminhamento / resposta institucional'] || ''),
+            responseStatus: String(row['Estado da resposta'] || ''),
+            authorizedSource: String(row['Referência da fonte autorizada'] || ''),
+            verificationStatus: String(row['Estado de verificação'] || 'Em análise'),
+            analyticalConfidence: String(row['Confiança da análise'] || 'Média'),
+            informationGaps: String(row['Lacunas de informação'] || ''),
+            requiredProduct: String(row['Produto de inteligência pretendido'] || ''),
+            recommendation: String(row['Recomendação / encaminhamento'] || ''),
+            status: String(row['Estado do registo'] || 'Em análise'),
+            validatedBy: String(row['Responsável pela validação (função/unidade)'] || ''),
+            nextReviewDate: excelSerialToDate(row['Data da próxima revisão']) || '',
+            notes: String(row['Observações não sensíveis'] || ''),
+            imported: true,
+          },
+          { upsert: true, new: true }
+        )
+        results.count++
+      }
+    } catch (err) {
+      results.errors.push(`Row ${index + 2}: ${err.message}`)
     }
   }
 

@@ -143,6 +143,7 @@ router.post(
       }
 
       // Registo real (não simulado)
+      req.body.province = req.body.province || 'Maputo Cidade'
       req.body.simulated = false
       req.body.createdBy = req.user ? req.user._id : null
 
