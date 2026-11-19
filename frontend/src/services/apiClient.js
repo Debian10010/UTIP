@@ -50,13 +50,15 @@ export function getAuthHeaders() {
 }
 
 /**
- * Garante a posse de um token válido autenticando com o backend
+ * Garante a posse de um token válido autenticando com o backend (com timeout de 3s)
  */
 export async function ensureApiToken() {
   let token = getAuthToken()
   if (token) return token
 
   try {
+    const controller = new AbortController()
+    const tid = setTimeout(() => controller.abort(), 3000)
     const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -64,7 +66,9 @@ export async function ensureApiToken() {
         username: 'admin.demo',
         password: 'UTIP-Demo-2026!',
       }),
+      signal: controller.signal,
     })
+    clearTimeout(tid)
     if (res.ok) {
       const data = await res.json()
       if (data.token) {
@@ -126,19 +130,28 @@ export async function fetchAllRecords() {
   const headers = getAuthHeaders()
 
   try {
+    const controller = new AbortController()
+    const tid = setTimeout(() => controller.abort(), 5000)
+
     const res = await fetch(`${API_BASE_URL}/api/records/all`, {
       method: 'GET',
       headers,
+      signal: controller.signal,
     })
+    clearTimeout(tid)
 
     if (res.status === 401) {
       // Token expirado ou inválido: renova e tenta de novo
       setAuthToken(null)
       await ensureApiToken()
+      const controller2 = new AbortController()
+      const tid2 = setTimeout(() => controller2.abort(), 5000)
       const retryRes = await fetch(`${API_BASE_URL}/api/records/all`, {
         method: 'GET',
         headers: getAuthHeaders(),
+        signal: controller2.signal,
       })
+      clearTimeout(tid2)
       if (retryRes.ok) {
         const json = await retryRes.json()
         backendAvailability.online = true

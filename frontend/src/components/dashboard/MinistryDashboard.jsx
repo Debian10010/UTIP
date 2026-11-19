@@ -29,6 +29,7 @@ import {
   Building2,
   Briefcase,
   AlertCircle,
+  FileBarChart,
 } from 'lucide-react'
 import {
   ResponsiveContainer,
