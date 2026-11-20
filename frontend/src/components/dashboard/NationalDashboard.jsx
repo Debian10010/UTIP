@@ -409,9 +409,9 @@ export default function NationalDashboard({
           </div>
         </div>
 
-        {/* Mapa e Cobertura Territorial */}
-        <div className={`p-5 rounded-2xl border ${cardBg} lg:col-span-2 flex flex-col justify-between`}>
-          <div className="flex items-center justify-between mb-2">
+        {/* Mapa e Cobertura Territorial — Painel próprio, integrado e estritamente delimitado */}
+        <div className={`p-5 rounded-2xl border ${cardBg} lg:col-span-2 flex flex-col justify-between relative overflow-hidden shadow-sm`}>
+          <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <MapPin size={18} className="text-[#075CB5]" />
               <h3 className={`font-bold text-sm ${text}`}>Distribuição e Cobertura Territorial</h3>
@@ -419,17 +419,22 @@ export default function NationalDashboard({
             <span className="text-xs text-slate-400">11 Províncias de Moçambique</span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-            <div className="h-64 flex items-center justify-center">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            {/* Painel próprio do mapa de Moçambique */}
+            <div className="md:col-span-6 w-full h-[280px] flex items-center justify-center relative rounded-xl bg-[#081528] border border-[#1E3A5F]/60 p-2 overflow-hidden shadow-inner">
               <MozambiqueMap
                 data={strategic}
                 selectedProvince={selectedProvince}
                 onSelectProvince={setSelectedProvince}
+                height={260}
+                theme={isDark ? 'dark' : 'light'}
+                className="w-full h-full border-0 bg-transparent shadow-none"
               />
             </div>
 
-            <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-              <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
+            {/* Resumo por Província */}
+            <div className="md:col-span-6 space-y-1.5 h-[280px] overflow-y-auto pr-1">
+              <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 sticky top-0 bg-[#0d1f36] py-1 z-10">
                 Resumo por Província:
               </div>
               {PROVINCES.map((prov) => {

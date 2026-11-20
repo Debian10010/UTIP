@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { useTheme } from '../../hooks/useTheme'
 import mapImg from '../../assets/map-mozambique.png'
 
 // Metadados oficiais das 11 províncias de Moçambique
@@ -117,22 +118,30 @@ export default function MozambiqueMap({
   selectedProvince = null,
   onSelectProvince = () => {},
   showLabels = true,
-  theme = 'dark',
+  theme = null,
   customRiskMap = null,
-  height = 420,
+  height = 280,
   className = '',
 }) {
   const [hovered, setHovered] = useState(null)
-  const isDark = theme === 'dark'
+  let themeIsDark = true
+  try {
+    const t = useTheme()
+    themeIsDark = t?.isDark ?? true
+  } catch {}
+  const isDark = theme ? theme === 'dark' : themeIsDark
 
   return (
     <div
-      className={`relative flex flex-col items-center justify-between rounded-2xl border transition-colors select-none p-2 ${
+      className={`relative flex flex-col items-center justify-between rounded-xl transition-colors select-none p-2 w-full overflow-hidden ${
         isDark
-          ? 'bg-[#0b1726] border-slate-700/60 text-white shadow-xl'
-          : 'bg-white border-slate-200 text-slate-800 shadow-sm'
+          ? 'bg-[#0d1f36] border border-slate-700/60 text-white shadow-md'
+          : 'bg-white border border-slate-200 text-slate-800 shadow-sm'
       } ${className}`}
-      style={{ minHeight: height }}
+      style={{
+        height: typeof height === 'number' ? `${height}px` : height,
+        maxHeight: typeof height === 'number' ? `${height}px` : height,
+      }}
     >
       {/* Barra de Título Superior */}
       <div className="w-full flex items-center justify-between px-2 mb-1 z-20">
@@ -154,19 +163,19 @@ export default function MozambiqueMap({
 
       {/* Área da Imagem Oficial de Moçambique com Hotspots Interativos */}
       <div
-        className="relative flex-1 w-full flex items-center justify-center p-1"
-        style={{ minHeight: height - 60 }}
+        className="relative flex-1 w-full flex items-center justify-center p-1 overflow-hidden"
+        style={{ minHeight: 0, height: '100%' }}
       >
         <div
-          className="relative inline-block max-w-full"
-          style={{ height: '100%', maxHeight: height - 50 }}
+          className="relative inline-block max-w-full max-h-full"
+          style={{ height: '100%', maxHeight: typeof height === 'number' ? `${Math.max(80, height - 55)}px` : 'calc(100% - 55px)' }}
         >
           {/* Imagem Oficial Fiel de Referência */}
           <img
             src={mapImg}
             alt="Mapa Oficial de Moçambique"
             className="block max-h-full w-auto object-contain mx-auto pointer-events-none drop-shadow-md"
-            style={{ maxHeight: height - 50 }}
+            style={{ maxHeight: typeof height === 'number' ? `${Math.max(80, height - 55)}px` : '100%' }}
           />
 
           {/* Hotspots e Marcadores Interativos em cada Província */}
