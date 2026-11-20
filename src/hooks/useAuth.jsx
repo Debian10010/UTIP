@@ -366,6 +366,7 @@ export function AuthProvider({ children }) {
         isAuthenticated: !!user,
         loading,
         authError,
+        setAuthError,
         login,
         logout,
         switchProfile,

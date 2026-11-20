@@ -1,4 +1,4 @@
-﻿import React, { useMemo, useRef } from 'react'
+import React, { useMemo, useRef } from 'react'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer,
   PieChart, Pie, Cell, LabelList,

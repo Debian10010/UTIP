@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
 import { ThemeProvider, useTheme } from './hooks/useTheme'
 import { DataProvider, useData } from './hooks/useData'
 import { AuthProvider, useAuth } from './hooks/useAuth'
