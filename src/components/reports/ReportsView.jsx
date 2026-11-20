@@ -188,13 +188,15 @@ export default function ReportsView({ allData }) {
   // Dados para gráficos do relatório gerado
   const chartDataByProvince = useMemo(() => {
     const provMap = {}
-    (filteredData.fCriminal || []).forEach((c) => {
+    const criminalList = Array.isArray(filteredData?.fCriminal) ? filteredData.fCriminal : []
+    criminalList.forEach((c) => {
       if (!c) return
       const p = c.province || 'Nacional'
       provMap[p] = (provMap[p] || { province: p, crimes: 0, ops: 0 })
       provMap[p].crimes += Number(c.occurrences) || 0
     })
-    (filteredData.fOperational || []).forEach((o) => {
+    const operationalList = Array.isArray(filteredData?.fOperational) ? filteredData.fOperational : []
+    operationalList.forEach((o) => {
       if (!o) return
       const p = o.province || 'Nacional'
       provMap[p] = (provMap[p] || { province: p, crimes: 0, ops: 0 })
