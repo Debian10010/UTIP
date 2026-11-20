@@ -153,7 +153,7 @@ export default function MozambiqueMap({
         </div>
         {selectedProvince && (
           <button
-            onClick={() => onSelectProvince(null)}
+            onClick={() => onSelectProvince && onSelectProvince(null)}
             className="text-[11px] text-amber-400 hover:text-amber-300 underline font-medium cursor-pointer"
           >
             Limpar filtro ({selectedProvince})

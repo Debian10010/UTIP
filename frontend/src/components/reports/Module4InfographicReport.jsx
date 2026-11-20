@@ -13,14 +13,14 @@ import UTIPPDFTemplate, { UTIP_COLORS } from './UTIPPDFTemplate'
 
 const { BLUE_DARK, BLUE_MID, BLUE_LIGHT, BLUE_PALE, BG_PANEL, WHITE, RED, GREEN, ORANGE, GREY_LINE } = UTIP_COLORS
 
-export default function Module4InfographicReport({ allData = {} }) {
+export default function Module4InfographicReport({ records = [], allData = {} }) {
   const printRef = useRef(null)
 
   // O Relatório Geral UTIP consome EXCLUSIVAMENTE registos elegíveis dos Módulos 1, 2 e 3
   // DigitalRecord (Área A) é segregado estritamente e NÃO entra nesta consolidação.
-  const rawStrategic   = allData.strategic || []
-  const rawCriminal    = allData.criminal || []
-  const rawOperational = allData.operational || []
+  const rawStrategic   = Array.isArray(allData?.strategic) ? allData.strategic.filter(Boolean) : []
+  const rawCriminal    = Array.isArray(allData?.criminal) ? allData.criminal.filter(Boolean) : []
+  const rawOperational = Array.isArray(allData?.operational) ? allData.operational.filter(Boolean) : []
 
   // Validação: segregação entre registos validados e pendentes
   const validatedStrategic   = rawStrategic.filter(r => r.status === 'Validado' || r.recordStatus === 'Validado')
