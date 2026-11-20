@@ -36,7 +36,7 @@ export default function Sidebar({
       icon: Shield,
       color: '#C6A45C',
       badge: 'MINT',
-      visible: isMinisterial() || user?.role === 'admin_nacional',
+      visible: Boolean(typeof isMinisterial === 'function' ? isMinisterial() : false) || user?.role === 'admin_nacional',
     },
     {
       id: 'national',
@@ -55,7 +55,7 @@ export default function Sidebar({
       icon: Globe2,
       color: '#3b82f6',
       badge: recordCounts?.strategic,
-      visible: canAccessModule(1),
+      visible: Boolean(typeof canAccessModule === 'function' ? canAccessModule(1) : true),
     },
     {
       id: 'criminal',
@@ -64,7 +64,7 @@ export default function Sidebar({
       icon: ShieldAlert,
       color: '#ef4444',
       badge: recordCounts?.criminal,
-      visible: canAccessModule(2),
+      visible: Boolean(typeof canAccessModule === 'function' ? canAccessModule(2) : true),
     },
     {
       id: 'operational',
@@ -73,7 +73,7 @@ export default function Sidebar({
       icon: ShieldCheck,
       color: '#10b981',
       badge: recordCounts?.operational,
-      visible: canAccessModule(3),
+      visible: Boolean(typeof canAccessModule === 'function' ? canAccessModule(3) : true),
     },
     {
       id: 'digital',
@@ -82,7 +82,7 @@ export default function Sidebar({
       icon: BrainCircuit,
       color: '#a855f7',
       badge: recordCounts?.digital,
-      visible: canAccessModule(4),
+      visible: Boolean(typeof canAccessModule === 'function' ? canAccessModule(4) : true),
     },
     {
       id: 'import',
@@ -90,7 +90,7 @@ export default function Sidebar({
       sub: 'Módulos 1, 2 e 3 — Excel',
       icon: Upload,
       color: '#C6A45C',
-      visible: hasPermission('insercao') || hasPermission('administracao') || user?.role === 'admin_nacional',
+      visible: Boolean(typeof hasPermission === 'function' ? hasPermission('insercao') || hasPermission('administracao') : false) || user?.role === 'admin_nacional',
     },
 
     { divider: true, visible: true },
@@ -129,13 +129,13 @@ export default function Sidebar({
       label: 'Gestão de Utilizadores',
       sub: 'Hierarquia PRM / SERNIC / MINT',
       icon: Users,
-      visible: hasPermission('administracao') || user?.role === 'admin_nacional',
+      visible: Boolean(typeof hasPermission === 'function' ? hasPermission('administracao') : false) || user?.role === 'admin_nacional',
     },
     {
       id: 'settings',
       label: 'Configurações do Sistema',
       icon: Settings,
-      visible: hasPermission('administracao') || user?.role === 'admin_nacional',
+      visible: Boolean(typeof hasPermission === 'function' ? hasPermission('administracao') : false) || user?.role === 'admin_nacional',
     },
   ]
 

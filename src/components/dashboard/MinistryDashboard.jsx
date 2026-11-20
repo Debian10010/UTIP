@@ -58,48 +58,53 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
   const [dispatchedAlerts, setDispatchedAlerts] = useState({})
   const [selectedTab, setSelectedTab] = useState('overview') // 'overview' | 'comparison' | 'recommendations' | 'history'
 
+  const sList = Array.isArray(strategic) ? strategic : []
+  const cList = Array.isArray(criminal) ? criminal : []
+  const oList = Array.isArray(operational) ? operational : []
+  const dList = Array.isArray(digital) ? digital : []
+
   // 1. Estado Geral dos Indicadores Nacionais
   const totalOccurrences = useMemo(
-    () => criminal.reduce((sum, c) => sum + (Number(c.occurrences) || 0), 0),
-    [criminal]
+    () => cList.reduce((sum, c) => sum + (Number(c?.occurrences) || 0), 0),
+    [cList]
   )
   const prevOccurrences = useMemo(
-    () => criminal.reduce((sum, c) => sum + (Number(c.previousOccurrences) || 0), 0),
-    [criminal]
+    () => cList.reduce((sum, c) => sum + (Number(c?.previousOccurrences) || 0), 0),
+    [cList]
   )
   const crimeVariation = prevOccurrences > 0
     ? (((totalOccurrences - prevOccurrences) / prevOccurrences) * 100).toFixed(1)
     : null
 
   const plannedOps = useMemo(
-    () => operational.reduce((sum, o) => sum + (Number(o.plannedActivities) || 0), 0),
-    [operational]
+    () => oList.reduce((sum, o) => sum + (Number(o?.plannedActivities) || 0), 0),
+    [oList]
   )
   const realizedOps = useMemo(
-    () => operational.reduce((sum, o) => sum + (Number(o.realizedActivities) || 0), 0),
-    [operational]
+    () => oList.reduce((sum, o) => sum + (Number(o?.realizedActivities) || 0), 0),
+    [oList]
   )
   const executionRate = plannedOps > 0
     ? Math.round((realizedOps / plannedOps) * 100)
-    : operational.length > 0
-    ? Math.round(operational.reduce((s, r) => s + (Number(r.executionRate) || 0), 0) / operational.length)
+    : oList.length > 0
+    ? Math.round(oList.reduce((s, r) => s + (Number(r?.executionRate) || 0), 0) / (oList.length || 1))
     : null
 
   const avgAvailability = useMemo(() => {
-    if (digital.length === 0) return null
-    const sum = digital.reduce((acc, d) => acc + (Number(d.serviceAvailability) || 0), 0)
-    const avg = sum / digital.length
+    if (dList.length === 0) return null
+    const sum = dList.reduce((acc, d) => acc + (Number(d?.serviceAvailability) || 0), 0)
+    const avg = sum / (dList.length || 1)
     return avg > 0 ? avg.toFixed(1) : null
-  }, [digital])
+  }, [dList])
 
-  const totalRecords = strategic.length + criminal.length + operational.length + digital.length
+  const totalRecords = sList.length + cList.length + oList.length + dList.length
   const validatedRecords = useMemo(
     () =>
-      strategic.filter((r) => r.status === 'Validado').length +
-      criminal.filter((r) => r.status === 'Validado').length +
-      operational.filter((r) => r.status === 'Validado').length +
-      digital.filter((r) => r.status === 'Validado').length,
-    [strategic, criminal, operational, digital]
+      sList.filter((r) => r?.status === 'Validado').length +
+      cList.filter((r) => r?.status === 'Validado').length +
+      oList.filter((r) => r?.status === 'Validado').length +
+      dList.filter((r) => r?.status === 'Validado').length,
+    [sList, cList, oList, dList]
   )
   const validationRate = totalRecords > 0 ? Math.round((validatedRecords / totalRecords) * 100) : 100
 
@@ -120,14 +125,14 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
 
   const provinceMetrics = useMemo(() => {
     return PROVINCES_LIST.map((p) => {
-      const pCrim = criminal.filter((c) => c.province === p || (p === 'Província de Maputo' && c.province === 'Maputo Província'))
-      const pStrat = strategic.filter((s) => s.province === p || (p === 'Província de Maputo' && s.province === 'Maputo Província'))
-      const pOper = operational.filter((o) => o.province === p || (p === 'Província de Maputo' && o.province === 'Maputo Província'))
-      const pDig = digital.filter((d) => d.province === p || (p === 'Província de Maputo' && d.province === 'Maputo Província'))
+      const pCrim = cList.filter((c) => c && (c.province === p || (p === 'Província de Maputo' && c.province === 'Maputo Província')))
+      const pStrat = sList.filter((s) => s && (s.province === p || (p === 'Província de Maputo' && s.province === 'Maputo Província')))
+      const pOper = oList.filter((o) => o && (o.province === p || (p === 'Província de Maputo' && o.province === 'Maputo Província')))
+      const pDig = dList.filter((d) => d && (d.province === p || (p === 'Província de Maputo' && d.province === 'Maputo Província')))
 
-      const occ = pCrim.reduce((s, c) => s + (Number(c.occurrences) || 0), 0)
-      const ops = pOper.reduce((s, o) => s + (Number(o.realizedActivities) || 0), 0)
-      const val = [...pCrim, ...pStrat, ...pOper, ...pDig].filter((r) => r.status === 'Validado').length
+      const occ = pCrim.reduce((s, c) => s + (Number(c?.occurrences) || 0), 0)
+      const ops = pOper.reduce((s, o) => s + (Number(o?.realizedActivities) || 0), 0)
+      const val = [...pCrim, ...pStrat, ...pOper, ...pDig].filter((r) => r && r.status === 'Validado').length
       const total = pCrim.length + pStrat.length + pOper.length + pDig.length
 
       let risk = 'Moderado'
@@ -144,7 +149,7 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
         riskLevel: risk,
       }
     })
-  }, [criminal, strategic, operational, digital])
+  }, [cList, sList, oList, dList])
 
   // Análise Estatística Territorial Oficial com Pesos e Níveis de Segurança
   const securityStats = useMemo(

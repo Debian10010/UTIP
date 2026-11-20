@@ -37,7 +37,7 @@ export default class ErrorBoundary extends React.Component {
             O sistema detectou uma falha temporária de renderização. Os seus dados e permissões permanecem seguros na base de dados.
           </p>
 
-          <div className="flex gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               onClick={this.handleReload}
               className="px-5 py-2.5 bg-gradient-to-r from-[#008f50] to-[#005e2e] hover:from-[#00a859] hover:to-[#007A3D] text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg cursor-pointer transition"
@@ -47,21 +47,23 @@ export default class ErrorBoundary extends React.Component {
             </button>
             <button
               onClick={() => {
-                localStorage.removeItem('utip_auth_token')
-                sessionStorage.removeItem('utip_auth_token')
+                try {
+                  localStorage.clear()
+                  sessionStorage.clear()
+                } catch {}
                 window.location.href = '/'
               }}
               className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold border border-slate-700 cursor-pointer transition"
             >
-              Voltar ao Login
+              Limpar Sessão e Voltar ao Login
             </button>
           </div>
 
-          {process.env.NODE_ENV !== 'production' && this.state.error && (
+          {this.state.error && (
             <div className="mt-6 p-4 rounded-xl bg-slate-900 border border-slate-800 text-left text-xs font-mono text-red-300 max-w-xl w-full overflow-x-auto">
               <div className="font-bold text-red-400 mb-1">{this.state.error.toString()}</div>
               <div className="text-[10px] text-slate-400 whitespace-pre-wrap">
-                {this.state.errorInfo?.componentStack}
+                {this.state.errorInfo?.componentStack || this.state.error?.stack}
               </div>
             </div>
           )}

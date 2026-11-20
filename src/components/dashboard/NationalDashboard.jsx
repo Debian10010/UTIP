@@ -63,29 +63,34 @@ export default function NationalDashboard({
   const [selectedRecordDetail, setSelectedRecordDetail] = useState(null)
 
   // ─── 1. MÉTRICAS GLOBAIS DE FLUXO E WORKFLOW DA UTIP ─────────────────────────
+  const sList = Array.isArray(strategic) ? strategic : []
+  const cList = Array.isArray(criminal) ? criminal : []
+  const oList = Array.isArray(operational) ? operational : []
+  const dList = Array.isArray(digital) ? digital : []
+
   const allRecords = useMemo(
     () => [
-      ...strategic.map((r) => ({ ...r, moduleKey: 'strategic', moduleName: 'Módulo 1 — Estratégico', institution: r.reportingUnit?.includes('SERNIC') ? 'SERNIC' : 'PRM' })),
-      ...criminal.map((r) => ({
+      ...sList.map((r) => ({ ...r, moduleKey: 'strategic', moduleName: 'Módulo 1 — Estratégico', institution: r?.reportingUnit?.includes('SERNIC') ? 'SERNIC' : 'PRM' })),
+      ...cList.map((r) => ({
         ...r,
         moduleKey: 'criminal',
         moduleName: 'Módulo 2 — Criminal',
         institution:
-          r.institution === 'PRM'
+          r?.institution === 'PRM'
             ? 'PRM'
-            : r.responsibleUnit?.includes('SERNIC') ||
-              r.reportingUnit?.includes('SERNIC') ||
-              r.reportingUnit?.includes('Criminal') ||
-              r.responsibleUnit?.includes('Criminal') ||
-              r.category?.includes('Investigação') ||
-              !r.institution
+            : r?.responsibleUnit?.includes('SERNIC') ||
+              r?.reportingUnit?.includes('SERNIC') ||
+              r?.reportingUnit?.includes('Criminal') ||
+              r?.responsibleUnit?.includes('Criminal') ||
+              r?.category?.includes('Investigação') ||
+              !r?.institution
             ? 'SERNIC'
             : 'SERNIC',
       })),
-      ...operational.map((r) => ({ ...r, moduleKey: 'operational', moduleName: 'Módulo 3 — Operacional', institution: 'PRM' })),
-      ...digital.map((r) => ({ ...r, moduleKey: 'digital', moduleName: 'Módulo 4 — Dados/IA', institution: 'MINT/UTIP' })),
+      ...oList.map((r) => ({ ...r, moduleKey: 'operational', moduleName: 'Módulo 3 — Operacional', institution: 'PRM' })),
+      ...dList.map((r) => ({ ...r, moduleKey: 'digital', moduleName: 'Módulo 4 — Dados/IA', institution: 'MINT/UTIP' })),
     ],
-    [strategic, criminal, operational, digital]
+    [sList, cList, oList, dList]
   )
 
   const totalRecords = allRecords.length
@@ -140,8 +145,8 @@ export default function NationalDashboard({
       }
     })
 
-    strategic.forEach((r) => {
-      const p = r.province
+    sList.forEach((r) => {
+      const p = r?.province
       if (map[p]) {
         map[p].strategic++
         map[p].total++
@@ -149,8 +154,8 @@ export default function NationalDashboard({
       }
     })
 
-    criminal.forEach((r) => {
-      const p = r.province
+    cList.forEach((r) => {
+      const p = r?.province
       if (map[p]) {
         map[p].criminal++
         map[p].total++
@@ -158,8 +163,8 @@ export default function NationalDashboard({
       }
     })
 
-    operational.forEach((r) => {
-      const p = r.province
+    oList.forEach((r) => {
+      const p = r?.province
       if (map[p]) {
         map[p].operational++
         map[p].total++
@@ -175,7 +180,7 @@ export default function NationalDashboard({
     })
 
     return map
-  }, [strategic, criminal, operational])
+  }, [sList, cList, oList])
 
   const coveredProvincesCount = useMemo(
     () => Object.values(provincialStats).filter((p) => p.total > 0).length,
@@ -209,10 +214,10 @@ export default function NationalDashboard({
 
   // ─── 5. DISTRIBUIÇÃO POR MÓDULOS ────────────────────────────────────────────
   const moduleBreakdown = [
-    { name: 'M1 — Estratégico', short: 'Estratégico', validados: strategic.filter((r) => r.status === 'Validado').length, pendentes: strategic.filter((r) => r.status !== 'Validado').length, total: strategic.length, color: '#3b82f6' },
-    { name: 'M2 — Criminal', short: 'Criminal', validados: criminal.filter((r) => r.status === 'Validado').length, pendentes: criminal.filter((r) => r.status !== 'Validado').length, total: criminal.length, color: '#ef4444' },
-    { name: 'M3 — Operacional', short: 'Operacional', validados: operational.filter((r) => r.status === 'Validado').length, pendentes: operational.filter((r) => r.status !== 'Validado').length, total: operational.length, color: '#10b981' },
-    { name: 'M4 — Integrado/IA', short: 'Integrado/IA', validados: digital.filter((r) => r.status === 'Validado').length, pendentes: digital.filter((r) => r.status !== 'Validado').length, total: digital.length, color: '#a855f7' },
+    { name: 'M1 — Estratégico', short: 'Estratégico', validados: sList.filter((r) => r?.status === 'Validado').length, pendentes: sList.filter((r) => r?.status !== 'Validado').length, total: sList.length, color: '#3b82f6' },
+    { name: 'M2 — Criminal', short: 'Criminal', validados: cList.filter((r) => r?.status === 'Validado').length, pendentes: cList.filter((r) => r?.status !== 'Validado').length, total: cList.length, color: '#ef4444' },
+    { name: 'M3 — Operacional', short: 'Operacional', validados: oList.filter((r) => r?.status === 'Validado').length, pendentes: oList.filter((r) => r?.status !== 'Validado').length, total: oList.length, color: '#10b981' },
+    { name: 'M4 — Integrado/IA', short: 'Integrado/IA', validados: dList.filter((r) => r?.status === 'Validado').length, pendentes: dList.filter((r) => r?.status !== 'Validado').length, total: dList.length, color: '#a855f7' },
   ]
 
   // Estilos
