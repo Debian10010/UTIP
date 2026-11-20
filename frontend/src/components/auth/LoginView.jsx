@@ -55,10 +55,14 @@ export default function LoginView() {
   const [showPassword, setShowPassword] = useState(false)
   const [demoModeActive, setDemoModeActive] = useState(false)
 
+  const safeSetAuthError = (err) => {
+    if (typeof setAuthError === 'function') setAuthError(err)
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!username.trim() || !password.trim()) {
-      setAuthError('Por favor preencha o nome de utilizador e a palavra-passe.')
+      safeSetAuthError('Por favor preencha o nome de utilizador e a palavra-passe.')
       return
     }
     await login(username, password)
@@ -67,7 +71,7 @@ export default function LoginView() {
   const fillCredentials = (u, p) => {
     setUsername(u)
     setPassword(p)
-    setAuthError(null)
+    safeSetAuthError(null)
   }
 
   return (
@@ -249,7 +253,7 @@ export default function LoginView() {
                     value={username}
                     onChange={(e) => {
                       setUsername(e.target.value)
-                      if (authError) setAuthError(null)
+                      if (authError) safeSetAuthError(null)
                     }}
                     placeholder="Nome de utilizador"
                     className="w-full pl-10 pr-4 py-3 bg-[#0a1b2d] border border-[#1b344b] rounded-xl text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#00A859] focus:ring-1 focus:ring-[#00A859] transition font-medium"
@@ -274,7 +278,7 @@ export default function LoginView() {
                     value={password}
                     onChange={(e) => {
                       setPassword(e.target.value)
-                      if (authError) setAuthError(null)
+                      if (authError) safeSetAuthError(null)
                     }}
                     placeholder="Palavra-passe"
                     className="w-full pl-10 pr-11 py-3 bg-[#0a1b2d] border border-[#1b344b] rounded-xl text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#00A859] focus:ring-1 focus:ring-[#00A859] transition font-medium"

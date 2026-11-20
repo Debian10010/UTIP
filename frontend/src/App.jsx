@@ -20,6 +20,7 @@ import AlertsView from './components/alerts/AlertsView'
 import UsersView from './components/users/UsersView'
 import RecordModal from './components/common/RecordModal'
 import AIAssistantModal from './components/ai/AIAssistantModal'
+import ErrorBoundary from './components/common/ErrorBoundary'
 import { exportNationalPDF } from './services/exportService'
 import { CheckCircle2, AlertCircle, Info } from 'lucide-react'
 
@@ -207,93 +208,95 @@ function AppContent() {
           />
 
           {/* Page Body */}
-          <main className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto space-y-6">
-            {currentPage === 'ministerio' && (
-              <MinistryDashboard
-                data={allData}
-                onNavigate={setCurrentPage}
-                onOpenRecordModal={openRecordModal}
-                onOpenAI={() => setIsAIOpen(true)}
-              />
-            )}
+          <ErrorBoundary>
+            <main className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto space-y-6">
+              {currentPage === 'ministerio' && (
+                <MinistryDashboard
+                  data={allData}
+                  onNavigate={setCurrentPage}
+                  onOpenRecordModal={openRecordModal}
+                  onOpenAI={() => setIsAIOpen(true)}
+                />
+              )}
 
-            {currentPage === 'national' && (
-              <NationalDashboard
-                data={allData}
-                onNavigate={setCurrentPage}
-                onOpenRecordModal={openRecordModal}
-                onExportReport={() => exportNationalPDF(allData, '2026-09')}
-              />
-            )}
+              {currentPage === 'national' && (
+                <NationalDashboard
+                  data={allData}
+                  onNavigate={setCurrentPage}
+                  onOpenRecordModal={openRecordModal}
+                  onExportReport={() => exportNationalPDF(allData, '2026-09')}
+                />
+              )}
 
-            {currentPage === 'strategic' && (
-              <Module1Strategic
-                records={strategic}
-                onOpenModal={openRecordModal}
-                onEditRecord={(mod, rec) => openRecordModal(mod, rec)}
-                onDeleteRecord={handleDeleteRecord}
-                onUpdateStatus={handleUpdateStatus}
-              />
-            )}
+              {currentPage === 'strategic' && (
+                <Module1Strategic
+                  records={strategic}
+                  onOpenModal={openRecordModal}
+                  onEditRecord={(mod, rec) => openRecordModal(mod, rec)}
+                  onDeleteRecord={handleDeleteRecord}
+                  onUpdateStatus={handleUpdateStatus}
+                />
+              )}
 
-            {currentPage === 'criminal' && (
-              <Module2Criminal
-                records={criminal}
-                onOpenModal={openRecordModal}
-                onEditRecord={(mod, rec) => openRecordModal(mod, rec)}
-                onDeleteRecord={handleDeleteRecord}
-                onUpdateStatus={handleUpdateStatus}
-              />
-            )}
+              {currentPage === 'criminal' && (
+                <Module2Criminal
+                  records={criminal}
+                  onOpenModal={openRecordModal}
+                  onEditRecord={(mod, rec) => openRecordModal(mod, rec)}
+                  onDeleteRecord={handleDeleteRecord}
+                  onUpdateStatus={handleUpdateStatus}
+                />
+              )}
 
-            {currentPage === 'operational' && (
-              <Module3Operational
-                records={operational}
-                onOpenModal={openRecordModal}
-                onEditRecord={(mod, rec) => openRecordModal(mod, rec)}
-                onDeleteRecord={handleDeleteRecord}
-                onUpdateStatus={handleUpdateStatus}
-              />
-            )}
+              {currentPage === 'operational' && (
+                <Module3Operational
+                  records={operational}
+                  onOpenModal={openRecordModal}
+                  onEditRecord={(mod, rec) => openRecordModal(mod, rec)}
+                  onDeleteRecord={handleDeleteRecord}
+                  onUpdateStatus={handleUpdateStatus}
+                />
+              )}
 
-            {currentPage === 'digital' && (
-              <Module4Digital
-                records={digital}
-                allData={allData}
-                onOpenModal={openRecordModal}
-                onEditRecord={(mod, rec) => openRecordModal(mod, rec)}
-                onDeleteRecord={handleDeleteRecord}
-                onUpdateStatus={handleUpdateStatus}
-                onDataUpdated={() => loadAll()}
-              />
-            )}
+              {currentPage === 'digital' && (
+                <Module4Digital
+                  records={digital}
+                  allData={allData}
+                  onOpenModal={openRecordModal}
+                  onEditRecord={(mod, rec) => openRecordModal(mod, rec)}
+                  onDeleteRecord={handleDeleteRecord}
+                  onUpdateStatus={handleUpdateStatus}
+                  onDataUpdated={() => loadAll()}
+                />
+              )}
 
-            {currentPage === 'records' && (
-              <AllRecordsView
-                allData={allData}
-                onOpenModal={openRecordModal}
-                onEditRecord={(mod, rec) => openRecordModal(mod, rec)}
-                onDeleteRecord={handleDeleteRecord}
-                onUpdateStatus={handleUpdateStatus}
-              />
-            )}
+              {currentPage === 'records' && (
+                <AllRecordsView
+                  allData={allData}
+                  onOpenModal={openRecordModal}
+                  onEditRecord={(mod, rec) => openRecordModal(mod, rec)}
+                  onDeleteRecord={handleDeleteRecord}
+                  onUpdateStatus={handleUpdateStatus}
+                />
+              )}
 
-            {currentPage === 'import' && (
-              <DataImportView onImportSuccess={() => loadAll()} />
-            )}
+              {currentPage === 'import' && (
+                <DataImportView onImportSuccess={() => loadAll()} />
+              )}
 
-            {currentPage === 'alerts' && <AlertsView />}
+              {currentPage === 'alerts' && <AlertsView />}
 
-            {currentPage === 'maps' && <MapsView allData={allData} />}
+              {currentPage === 'maps' && <MapsView allData={allData} />}
 
-            {currentPage === 'reports' && <ReportsView allData={allData} />}
+              {currentPage === 'reports' && <ReportsView allData={allData} />}
 
-            {currentPage === 'users' && <UsersView />}
+              {currentPage === 'users' && <UsersView />}
 
-            {(currentPage === 'governance' || currentPage === 'settings') && (
-              <GovernanceView onResetDemo={loadAll} onClearAll={clearAll} />
-            )}
-          </main>
+              {(currentPage === 'governance' || currentPage === 'settings') && (
+                <GovernanceView onResetDemo={loadAll} onClearAll={clearAll} />
+              )}
+            </main>
+          </ErrorBoundary>
 
           {/* Institutional Footer */}
           <footer className={`border-t py-3 px-6 text-center text-xs flex flex-col sm:flex-row items-center justify-between gap-2 transition-colors ${isDark ? 'bg-[#061325] border-slate-800 text-slate-400' : 'bg-white border-slate-200 text-slate-500'}`}>

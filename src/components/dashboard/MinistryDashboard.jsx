@@ -147,7 +147,10 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
   }, [criminal, strategic, operational, digital])
 
   // Análise Estatística Territorial Oficial com Pesos e Níveis de Segurança
-  const securityStats = useMemo(() => calculateProvincialSecurityStats(data), [data])
+  const securityStats = useMemo(
+    () => calculateProvincialSecurityStats(data || {}) || { totalOccurrences: 0, stats: [] },
+    [data]
+  )
 
   // 3. Tendências — apenas o ponto real actual (sem dados históricos fictícios)
   const trendData = useMemo(() => {
@@ -272,7 +275,7 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
           </div>
           <div>
             <div className="text-[11px] text-slate-400 font-semibold uppercase tracking-wide">Total Nacional de Ocorrências</div>
-            <div className="text-xl font-black text-white leading-tight">{securityStats.totalOccurrences.toLocaleString('pt-PT')}</div>
+            <div className="text-xl font-black text-white leading-tight">{securityStats?.totalOccurrences?.toLocaleString('pt-PT') ?? 0}</div>
           </div>
         </div>
         <div className="bg-[#163A5F]/30 border border-[#C6A45C]/30 rounded-2xl px-4 py-3 flex items-center gap-3">
@@ -282,8 +285,8 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
           <div>
             <div className="text-[11px] text-slate-400 font-semibold uppercase tracking-wide">Província com Maior Pressão</div>
             <div className="text-base font-black text-white leading-tight">
-              {securityStats.stats[0]?.province || '—'}
-              <span className="ml-1.5 text-xs font-bold text-orange-400">({securityStats.stats[0]?.occurrences?.toLocaleString('pt-PT') || 0} ocorr.)</span>
+              {securityStats?.stats?.[0]?.province || '—'}
+              <span className="ml-1.5 text-xs font-bold text-orange-400">({securityStats?.stats?.[0]?.occurrences?.toLocaleString('pt-PT') || 0} ocorr.)</span>
             </div>
           </div>
         </div>
@@ -293,7 +296,7 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
           </div>
           <div>
             <div className="text-[11px] text-slate-400 font-semibold uppercase tracking-wide">Nível de Risco Nacional</div>
-            <div className="text-base font-black text-white leading-tight">{securityStats.nationalRisk || '—'}</div>
+            <div className="text-base font-black text-white leading-tight">{securityStats?.nationalRisk || '—'}</div>
           </div>
         </div>
       </div>
@@ -494,10 +497,10 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
               <div className="md:col-span-6 space-y-2">
                 <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 uppercase tracking-wide">
                   <span>Monitorização e Nível de Segurança</span>
-                  <span className="text-[#163A5F] font-mono text-[10px]">Total: {securityStats.totalOccurrences.toLocaleString('pt-PT')}</span>
+                  <span className="text-[#163A5F] font-mono text-[10px]">Total: {securityStats?.totalOccurrences?.toLocaleString('pt-PT') ?? 0}</span>
                 </div>
                 <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
-                  {securityStats.stats.map((pm) => (
+                  {(securityStats?.stats || []).map((pm) => (
                     <div
                       key={pm.province}
                       className="p-2 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between text-xs hover:bg-slate-100 transition"
@@ -550,7 +553,7 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={securityStats.stats.filter((p) => p.occurrences > 0)} margin={{ top: 5, right: 10, left: -20, bottom: 30 }}>
+                  <BarChart data={(securityStats?.stats || []).filter((p) => p.occurrences > 0)} margin={{ top: 5, right: 10, left: -20, bottom: 30 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                     <XAxis dataKey="province" stroke="#94a3b8" fontSize={9} angle={-30} textAnchor="end" />
                     <YAxis stroke="#94a3b8" fontSize={11} />

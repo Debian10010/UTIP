@@ -158,7 +158,8 @@ export const OFFICIAL_PROVINCIAL_BENCHMARK = [
  * Índice de Segurança (%) = Balanço entre Capacidade de Resposta, Pressão de Risco e Peso relativo
  */
 export function calculateProvincialSecurityStats(data = {}) {
-  const { criminal = [], operational = [], strategic = [], digital = [] } = data
+  const safeData = data || {}
+  const { criminal = [], operational = [], strategic = [], digital = [] } = safeData
 
   const totalNationalReal = criminal.reduce((sum, c) => sum + (Number(c.occurrences) || 0), 0)
   const useReal = totalNationalReal > 100 // se já existirem ocorrências reais suficientes
