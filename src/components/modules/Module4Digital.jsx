@@ -550,7 +550,10 @@ export default function Module4Digital({
 
       setImportSuccessBanner(`Módulo ${modId}: ${normalizedRecords.length} registos importados e integrados com sucesso na Central de Inteligência!`)
 
-      // Actualizar dados no App pai e recalcular IA
+      // Actualizar dados no App pai e recalcular IA em tempo real
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('utip-data-updated'))
+      }
       if (onDataUpdated) onDataUpdated()
       fetchIntegratedAnalysis()
     } catch (err) {
@@ -602,6 +605,9 @@ export default function Module4Digital({
         }))
       }
       setImportSuccessBanner(`15 registos oficiais dos Módulos 1, 2 e 3 foram carregados e consolidados com IA com sucesso!`)
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('utip-data-updated'))
+      }
       if (onDataUpdated) onDataUpdated()
       fetchIntegratedAnalysis()
     } catch (err) {

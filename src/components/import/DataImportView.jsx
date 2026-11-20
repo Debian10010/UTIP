@@ -362,6 +362,11 @@ export default function DataImportView({ onImportSuccess }) {
         [modId]: { ...prev[modId], status: 'success', result: resultData },
       }))
 
+      // Notificação global de actualização de dados para sincronização em tempo real de todos os relatórios
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('utip-data-updated'))
+      }
+
       if (onImportSuccess) {
         onImportSuccess(modId, resultData)
       }

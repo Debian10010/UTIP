@@ -86,7 +86,7 @@ export default function ReportsView({ allData }) {
   const [filterModule, setFilterModule] = useState('Todos') // 'Todos' | 'M1' | 'M2' | 'M3' | 'M4' | 'M1_M2'
 
   // Analíticos
-  const [filterStatus, setFilterStatus] = useState('Validado') // 'Todos' | 'Validado' | 'Submetido' | 'Em validação'
+  const [filterStatus, setFilterStatus] = useState('Todos') // 'Todos' | 'Validado' | 'Submetido' | 'Em validação'
   const [filterPriority, setFilterPriority] = useState('Todos') // 'Todos' | 'Crítica' | 'Alta' | 'Média'
   const [filterTrend, setFilterTrend] = useState('Todos') // 'Todos' | 'Aumento' | 'Estável' | 'Redução'
 
@@ -112,8 +112,9 @@ export default function ReportsView({ allData }) {
           return false
         }
         // Estado de Validação
-        if (filterStatus !== 'Todos' && r.status !== filterStatus) {
-          return false
+        if (filterStatus !== 'Todos') {
+          const st = r.status || r.recordStatus
+          if (st !== filterStatus) return false
         }
         // Prioridade
         if (filterPriority !== 'Todos') {

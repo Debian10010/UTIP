@@ -27,11 +27,13 @@ export default function Module4InfographicReport({ allData = {} }) {
   const validatedCriminal    = rawCriminal.filter(r => r.status === 'Validado' || r.recordStatus === 'Validado')
   const validatedOperational = rawOperational.filter(r => r.status === 'Validado' || r.recordStatus === 'Validado')
 
-  // Critério de elegibilidade oficial: prioriza registos validados; se inexistentes, utiliza a base elegível indicando o estado
-  const useOnlyStrictValidated = (validatedStrategic.length + validatedCriminal.length + validatedOperational.length) > 0
-  const strategic   = useOnlyStrictValidated ? validatedStrategic : rawStrategic
-  const criminal    = useOnlyStrictValidated ? validatedCriminal : rawCriminal
-  const operational = useOnlyStrictValidated ? validatedOperational : rawOperational
+  // Todos os registos dos Módulos 1, 2 e 3 integrados em tempo real (uploads Excel + novos registos)
+  const strategic   = rawStrategic
+  const criminal    = rawCriminal
+  const operational = rawOperational
+  const totalValidated = validatedStrategic.length + validatedCriminal.length + validatedOperational.length
+  const totalRecordsCount = strategic.length + criminal.length + operational.length
+  const validationRatePct = totalRecordsCount > 0 ? Math.round((totalValidated / totalRecordsCount) * 100) : 0
 
   // Verificação de dados de simulação
   const isSimulated = useMemo(() => {
