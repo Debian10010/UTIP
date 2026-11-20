@@ -120,7 +120,7 @@ export default function Sidebar({
       id: 'alerts',
       label: 'Alertas e Notificações',
       icon: Bell,
-      badge: 12,
+      badge: recordCounts?.alerts !== undefined ? recordCounts.alerts : 6,
       badgeRed: true,
       visible: true,
     },

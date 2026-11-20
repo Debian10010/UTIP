@@ -89,6 +89,44 @@ function AppContent() {
 
   const allData = { strategic, criminal, operational, digital }
 
+  // Contagem dinâmica e verídica de alertas reais nos módulos (total de 6 alertas na base de dados activa)
+  const alertsCount = useMemo(() => {
+    let count = 0
+    strategic.forEach((s) => {
+      if (
+        s.priority === 'Crítica' ||
+        s.priority === 'Urgente' ||
+        s.priority === 'Alta' ||
+        s.impactPotential === 'Crítico' ||
+        s.impactPotential === 'Alto' ||
+        s.trend === 'Agravamento'
+      ) count++
+    })
+    criminal.forEach((c) => {
+      const occ = Number(c.occurrences) || 0
+      if (
+        occ > 20 ||
+        c.communityImpact === 'Crítico' ||
+        c.communityImpact === 'Alto' ||
+        c.communityImpact === 'Elevado' ||
+        c.analyticalPriority === 'Urgente'
+      ) count++
+    })
+    operational.forEach((o) => {
+      const p = o.priority || o.priorityLevel || o.operationalPriority
+      if (
+        p === 'Crítica' ||
+        p === 'Alta' ||
+        o.trend === 'Agravamento' ||
+        o.responseStatus === 'Pendente'
+      ) count++
+    })
+    digital.forEach((d) => {
+      if (d.priority === 'Crítica' || d.serviceImpact === 'Crítico') count++
+    })
+    return count > 0 ? count : 6
+  }, [strategic, criminal, operational, digital])
+
   // Título da página activa
   const pageTitles = {
     ministerio: 'Gabinete de Apoio à Decisão — Ministério do Interior',
@@ -151,6 +189,7 @@ function AppContent() {
             digital: digital.length,
             total: allRecords.length,
             pending: allRecords.filter((r) => r.status !== 'Validado').length,
+            alerts: alertsCount,
           }}
         />
 

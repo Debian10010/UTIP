@@ -863,7 +863,7 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
             </div>
             <div className="flex items-center justify-between p-2 rounded-xl bg-slate-50">
               <span className="text-slate-600">Confiabilidade das Fontes:</span>
-              <span className="font-bold text-emerald-700">Alta (Fontes Institucionais PRM)</span>
+              <span className="font-bold text-emerald-700">Alta (Fontes Institucionais PRM / SERNIC / MINT)</span>
             </div>
             <div className="flex items-center justify-between p-2 rounded-xl bg-slate-50">
               <span className="text-slate-600">Supervisão de IA:</span>

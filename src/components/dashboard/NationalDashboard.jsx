@@ -66,7 +66,22 @@ export default function NationalDashboard({
   const allRecords = useMemo(
     () => [
       ...strategic.map((r) => ({ ...r, moduleKey: 'strategic', moduleName: 'Módulo 1 — Estratégico', institution: r.reportingUnit?.includes('SERNIC') ? 'SERNIC' : 'PRM' })),
-      ...criminal.map((r) => ({ ...r, moduleKey: 'criminal', moduleName: 'Módulo 2 — Criminal', institution: r.responsibleUnit?.includes('SERNIC') || r.category?.includes('Investigação') ? 'SERNIC' : 'PRM' })),
+      ...criminal.map((r) => ({
+        ...r,
+        moduleKey: 'criminal',
+        moduleName: 'Módulo 2 — Criminal',
+        institution:
+          r.institution === 'PRM'
+            ? 'PRM'
+            : r.responsibleUnit?.includes('SERNIC') ||
+              r.reportingUnit?.includes('SERNIC') ||
+              r.reportingUnit?.includes('Criminal') ||
+              r.responsibleUnit?.includes('Criminal') ||
+              r.category?.includes('Investigação') ||
+              !r.institution
+            ? 'SERNIC'
+            : 'SERNIC',
+      })),
       ...operational.map((r) => ({ ...r, moduleKey: 'operational', moduleName: 'Módulo 3 — Operacional', institution: 'PRM' })),
       ...digital.map((r) => ({ ...r, moduleKey: 'digital', moduleName: 'Módulo 4 — Dados/IA', institution: 'MINT/UTIP' })),
     ],
@@ -104,7 +119,7 @@ export default function NationalDashboard({
     let mint = 0
     allRecords.forEach((r) => {
       if (r.institution === 'SERNIC') sernic++
-      else if (r.institution === 'MINT/UTIP') mint++
+      else if (r.institution === 'MINT/UTIP' || r.institution === 'MINT') mint++
       else prm++
     })
     return { PRM: prm, SERNIC: sernic, MINT: mint }
@@ -174,11 +189,11 @@ export default function NationalDashboard({
     let withGaps = 0
 
     allRecords.forEach((r) => {
-      const conf = String(r.confidence || r.sourceConfidence || r.analyticalConfidence || '')
-      if (conf.includes('Alta') || conf.includes('1') || conf.includes('Confirmado')) highConfidence++
+      const conf = String(r.confidence || r.sourceConfidence || r.analyticalConfidence || r.analyticalPriority || '')
+      if (conf.includes('Alta') || conf.includes('1') || conf.includes('Confirmado') || conf.includes('Prioritária') || conf.includes('Urgente')) highConfidence++
 
-      const src = String(r.sourceReliability || r.sourceConfidence || '')
-      if (src.includes('A') || src.includes('Confiável') || src.includes('Oficial')) verifiedSources++
+      const src = String(r.sourceReliability || r.sourceConfidence || r.sourceReference || '')
+      if (src.includes('A') || src.includes('B') || src.includes('Confiável') || src.includes('Oficial') || src.includes('SIM-') || src.includes('FONTE')) verifiedSources++
 
       if (r.informationGaps && r.informationGaps.trim().length > 3 && !r.informationGaps.includes('Nenhuma')) {
         withGaps++

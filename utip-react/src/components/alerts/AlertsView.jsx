@@ -105,9 +105,7 @@ export default function AlertsView() {
     digital.forEach((d) => {
       const isCritical =
         d.priority === 'Crítica' ||
-        d.priority === 'Alta' ||
-        d.serviceImpact === 'Crítico' ||
-        d.serviceImpact === 'Elevado'
+        d.serviceImpact === 'Crítico'
 
       if (isCritical) {
         list.push({
