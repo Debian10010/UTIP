@@ -225,6 +225,7 @@ function AppContent() {
                 onEditRecord={(mod, rec) => openRecordModal(mod, rec)}
                 onDeleteRecord={handleDeleteRecord}
                 onUpdateStatus={handleUpdateStatus}
+                onDataUpdated={() => loadAll()}
               />
             )}
 
