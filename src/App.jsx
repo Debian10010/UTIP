@@ -54,40 +54,7 @@ function AppContent() {
     initialData: null,
   })
 
-  // Se não estiver autenticado, exibe o ecrã de login
-  if (!isAuthenticated) {
-    return <LoginView />
-  }
-
-  const openRecordModal = (module = 'strategic', initialData = null) => {
-    setModalState({ isOpen: true, module, initialData })
-  }
-
-  const closeRecordModal = () => {
-    setModalState({ isOpen: false, module: 'strategic', initialData: null })
-  }
-
-  const handleSaveRecord = async (formData) => {
-    await save(modalState.module, formData)
-  }
-
-  const handleDeleteRecord = async (module, id) => {
-    await remove(module, id)
-  }
-
-  const handleUpdateStatus = async (module, id, newStatus) => {
-    let currentRecord = null
-    const matchId = (r) => r.id === id || r._id === id
-    if (module === 'strategic') currentRecord = strategic.find(matchId)
-    else if (module === 'criminal') currentRecord = criminal.find(matchId)
-    else if (module === 'operational') currentRecord = operational.find(matchId)
-    else if (module === 'digital') currentRecord = digital.find(matchId)
-
-    if (currentRecord) {
-      await save(module, { ...currentRecord, status: newStatus })
-    }
-  }
-
+  // ── TODOS os hooks têm de estar ANTES de qualquer return condicional ──
   const allData = useMemo(() => ({
     strategic: Array.isArray(strategic) ? strategic : [],
     criminal: Array.isArray(criminal) ? criminal : [],
@@ -95,7 +62,7 @@ function AppContent() {
     digital: Array.isArray(digital) ? digital : [],
   }), [strategic, criminal, operational, digital])
 
-  // Contagem dinâmica e verídica de alertas reais nos módulos (total de 6 alertas na base de dados activa)
+  // Contagem dinâmica e verídica de alertas reais nos módulos
   const alertsCount = useMemo(() => {
     let count = 0
     const sList = Array.isArray(strategic) ? strategic : []
@@ -141,6 +108,41 @@ function AppContent() {
     })
     return count > 0 ? count : 6
   }, [strategic, criminal, operational, digital])
+
+  // ── Funções auxiliares (apenas depois de todos os hooks) ──
+  const openRecordModal = (module = 'strategic', initialData = null) => {
+    setModalState({ isOpen: true, module, initialData })
+  }
+
+  const closeRecordModal = () => {
+    setModalState({ isOpen: false, module: 'strategic', initialData: null })
+  }
+
+  const handleSaveRecord = async (formData) => {
+    await save(modalState.module, formData)
+  }
+
+  const handleDeleteRecord = async (module, id) => {
+    await remove(module, id)
+  }
+
+  const handleUpdateStatus = async (module, id, newStatus) => {
+    let currentRecord = null
+    const matchId = (r) => r.id === id || r._id === id
+    if (module === 'strategic') currentRecord = strategic.find(matchId)
+    else if (module === 'criminal') currentRecord = criminal.find(matchId)
+    else if (module === 'operational') currentRecord = operational.find(matchId)
+    else if (module === 'digital') currentRecord = digital.find(matchId)
+
+    if (currentRecord) {
+      await save(module, { ...currentRecord, status: newStatus })
+    }
+  }
+
+  // ── Returns condicionais DEPOIS de todos os hooks ──
+  if (!isAuthenticated) {
+    return <LoginView />
+  }
 
   // Título da página activa
   const pageTitles = {
