@@ -110,6 +110,8 @@ export default function Module4InfographicReport({ allData = {} }) {
 
   const period = '01 – 31 Outubro 2026'
   const territory = 'Nacional — 11 Províncias'
+  // useOnlyStrictValidated foi removido - usa validationRatePct directamente
+  const useOnlyStrictValidated = totalValidated === totalRecordsCount && totalRecordsCount > 0
   const validationLabel = useOnlyStrictValidated ? '100% Homologado' : 'Registos Elegíveis em Validação'
 
   // Cartões da Linha 1

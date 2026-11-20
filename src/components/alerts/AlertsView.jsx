@@ -29,6 +29,7 @@ export default function AlertsView() {
 
     // 1. Alertas de Inteligência Estratégica
     strategic.forEach((s) => {
+      if (!s) return
       const isCritical =
         s.priority === 'Crítica' ||
         s.priority === 'Urgente' ||
@@ -39,9 +40,9 @@ export default function AlertsView() {
 
       if (isCritical) {
         list.push({
-          id: `ALT-EST-${s.code || s.id}`,
+          id: `ALT-EST-${s.code || s.id || Math.random().toString(36).substr(2, 5)}`,
           title: s.category || 'Alerta Estratégico',
-          province: s.province,
+          province: s.province || 'Nacional',
           district: s.district || 'Área provincial agregada',
           severity: s.priority === 'Crítica' || s.impactPotential === 'Crítico' ? 'Crítica' : 'Alta',
           type: 'inteligencia_estrategica',
@@ -55,23 +56,24 @@ export default function AlertsView() {
 
     // 2. Alertas de Inteligência Criminal
     criminal.forEach((c) => {
+      if (!c) return
       const isCritical =
-        c.occurrences > 20 ||
+        Number(c.occurrences) > 20 ||
         c.communityImpact === 'Crítico' ||
         c.communityImpact === 'Alto' ||
         c.analyticalPriority === 'Urgente'
 
       if (isCritical) {
         list.push({
-          id: `ALT-CRM-${c.code || c.id}`,
-          title: `Incidência Criminal: ${c.category}`,
-          province: c.province,
+          id: `ALT-CRM-${c.code || c.id || Math.random().toString(36).substr(2, 5)}`,
+          title: `Incidência Criminal: ${c.category || 'Geral'}`,
+          province: c.province || 'Nacional',
           district: c.district || 'Área agregada',
           severity: c.communityImpact === 'Crítico' ? 'Crítica' : 'Alta',
           type: 'criminalidade_urbana',
           time: c.collectionDate || 'Recente',
           source: 'Módulo 2 – Inteligência Criminal',
-          desc: `${c.occurrences} ocorrências registadas. ${c.patternDescription || 'Padrão criminal em monitorização analítica.'}`,
+          desc: `${c.occurrences || 0} ocorrências registadas. ${c.patternDescription || 'Padrão criminal em monitorização analítica.'}`,
           status: 'Activo',
         })
       }
@@ -79,6 +81,7 @@ export default function AlertsView() {
 
     // 3. Alertas Operacionais
     operational.forEach((o) => {
+      if (!o) return
       const isCritical =
         o.priorityLevel === 'Crítica' ||
         o.priorityLevel === 'Alta' ||
@@ -87,9 +90,9 @@ export default function AlertsView() {
 
       if (isCritical) {
         list.push({
-          id: `ALT-OPR-${o.code || o.id}`,
+          id: `ALT-OPR-${o.code || o.id || Math.random().toString(36).substr(2, 5)}`,
           title: o.activityType || o.category || 'Operação Territorial',
-          province: o.province,
+          province: o.province || 'Nacional',
           district: o.district || 'Comando Distrital',
           severity: o.priorityLevel === 'Crítica' ? 'Crítica' : 'Média',
           type: 'operacional',
@@ -103,15 +106,16 @@ export default function AlertsView() {
 
     // 4. Alertas Digitais e de IA
     digital.forEach((d) => {
+      if (!d) return
       const isCritical =
         d.priority === 'Crítica' ||
         d.serviceImpact === 'Crítico'
 
       if (isCritical) {
         list.push({
-          id: `ALT-DIG-${d.code || d.id}`,
+          id: `ALT-DIG-${d.code || d.id || Math.random().toString(36).substr(2, 5)}`,
           title: d.recordCategory || d.digitalDomain || 'Incidente Digital',
-          province: d.province,
+          province: d.province || 'Nacional',
           district: 'Divisão de Tecnologia',
           severity: d.priority === 'Crítica' ? 'Crítica' : 'Alta',
           type: 'ciberseguranca',
@@ -146,9 +150,9 @@ export default function AlertsView() {
 
       const matchSearch =
         search === '' ||
-        a.title.toLowerCase().includes(search.toLowerCase()) ||
-        a.province.toLowerCase().includes(search.toLowerCase()) ||
-        a.desc.toLowerCase().includes(search.toLowerCase())
+        (a.title || '').toLowerCase().includes(search.toLowerCase()) ||
+        (a.province || '').toLowerCase().includes(search.toLowerCase()) ||
+        (a.desc || '').toLowerCase().includes(search.toLowerCase())
 
       return matchFilter && matchSearch
     })

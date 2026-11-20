@@ -18,40 +18,45 @@ export default function MapsView({ allData }) {
 
   const { strategic = [], criminal = [], operational = [], digital = [] } = allData || {}
 
+  const sList = Array.isArray(strategic) ? strategic : []
+  const cList = Array.isArray(criminal) ? criminal : []
+  const oList = Array.isArray(operational) ? operational : []
+  const dList = Array.isArray(digital) ? digital : []
+
   // Registos da província seleccionada
   const provinceRecords = useMemo(() => {
     if (!selectedProvince) return []
 
     const list = []
     if (layer === 'all' || layer === 'strategic') {
-      strategic.filter((r) => r.province === selectedProvince).forEach((r) =>
-        list.push({ ...r, type: 'Estratégica', color: '#245B8F', title: r.category, detail: r.indicator })
+      sList.filter((r) => r && r.province === selectedProvince).forEach((r) =>
+        list.push({ ...r, type: 'Estratégica', color: '#245B8F', title: r.category || 'Registo Estratégico', detail: r.indicator || '' })
       )
     }
     if (layer === 'all' || layer === 'criminal') {
-      criminal.filter((r) => r.province === selectedProvince).forEach((r) =>
-        list.push({ ...r, type: 'Criminal', color: '#C94A4A', title: r.category, detail: `${r.occurrences} ocorrências` })
+      cList.filter((r) => r && r.province === selectedProvince).forEach((r) =>
+        list.push({ ...r, type: 'Criminal', color: '#C94A4A', title: r.category || 'Ocorrência Criminal', detail: `${r.occurrences || 0} ocorrências` })
       )
     }
     if (layer === 'all' || layer === 'operational') {
-      operational.filter((r) => r.province === selectedProvince).forEach((r) =>
-        list.push({ ...r, type: 'Operacional', color: '#21865B', title: r.title, detail: `${r.executionState} (${r.completionPct}%)` })
+      oList.filter((r) => r && r.province === selectedProvince).forEach((r) =>
+        list.push({ ...r, type: 'Operacional', color: '#21865B', title: r.title || r.category || 'Actividade Operacional', detail: `${r.executionState || 'Em curso'} (${r.completionPct || 0}%)` })
       )
     }
     if (layer === 'all') {
-      digital.filter((r) => r.province === selectedProvince).forEach((r) =>
-        list.push({ ...r, type: 'Digital', color: '#7C3AED', title: r.category, detail: r.system })
+      dList.filter((r) => r && r.province === selectedProvince).forEach((r) =>
+        list.push({ ...r, type: 'Digital', color: '#7C3AED', title: r.category || r.recordCategory || 'Registo Digital', detail: r.system || r.digitalDomain || '' })
       )
     }
     return list
-  }, [allData, selectedProvince, layer])
+  }, [allData, selectedProvince, layer, sList, cList, oList, dList])
 
   // Total de ocorrências na província
   const totalProvOccurrences = useMemo(() => {
-    return criminal
-      .filter((c) => c.province === selectedProvince)
-      .reduce((sum, c) => sum + (Number(c.occurrences) || 0), 0)
-  }, [criminal, selectedProvince])
+    return cList
+      .filter((c) => c && c.province === selectedProvince)
+      .reduce((sum, c) => sum + (Number(c?.occurrences) || 0), 0)
+  }, [cList, selectedProvince])
 
   return (
     <div className="space-y-4">
@@ -137,7 +142,7 @@ export default function MapsView({ allData }) {
               </div>
               <div className="p-2.5 rounded-lg bg-blue-50 border border-blue-200">
                 <div className="text-lg font-black text-blue-700">
-                  {operational.filter((o) => o.province === selectedProvince).length}
+                  {oList.filter((o) => o && o.province === selectedProvince).length}
                 </div>
                 <div className="text-[10px] text-blue-800 font-semibold uppercase">Actividades no Terreno</div>
               </div>

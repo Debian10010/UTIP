@@ -28,34 +28,38 @@ export default function AllRecordsView({
   // Unifica todos os registos com anotação de módulo
   const unifiedRecords = useMemo(() => {
     const { strategic = [], criminal = [], operational = [], digital = [] } = allData || {}
+    const sList = Array.isArray(strategic) ? strategic.filter(Boolean) : []
+    const cList = Array.isArray(criminal) ? criminal.filter(Boolean) : []
+    const oList = Array.isArray(operational) ? operational.filter(Boolean) : []
+    const dList = Array.isArray(digital) ? digital.filter(Boolean) : []
 
-    const s = strategic.map((r) => ({
+    const s = sList.map((r) => ({
       ...r,
       moduleId: 'strategic',
       moduleName: 'Estratégica',
       moduleColor: '#245B8F',
-      summary: r.description || r.indicator,
+      summary: r.description || r.indicator || 'Registo Estratégico',
     }))
-    const c = criminal.map((r) => ({
+    const c = cList.map((r) => ({
       ...r,
       moduleId: 'criminal',
       moduleName: 'Criminal',
       moduleColor: '#C94A4A',
-      summary: `${r.category} (${r.occurrences} ocorrências)`,
+      summary: `${r.category || 'Ocorrência'} (${r.occurrences || 0} ocorrências)`,
     }))
-    const o = operational.map((r) => ({
+    const o = oList.map((r) => ({
       ...r,
       moduleId: 'operational',
       moduleName: 'Operacional',
       moduleColor: '#21865B',
-      summary: `${r.title} (${r.completionPct}%)`,
+      summary: `${r.title || r.category || 'Operação'} (${r.completionPct || 0}%)`,
     }))
-    const d = digital.map((r) => ({
+    const d = dList.map((r) => ({
       ...r,
       moduleId: 'digital',
       moduleName: 'Digital e IA',
       moduleColor: '#7C3AED',
-      summary: `${r.system} — ${r.category}`,
+      summary: `${r.system || r.systemType || 'Sistema'} — ${r.category || r.recordCategory || r.digitalDomain || 'Geral'}`,
     }))
 
     return [...s, ...c, ...o, ...d]

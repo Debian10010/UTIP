@@ -101,7 +101,9 @@ export default function ReportsView({ allData }) {
   // ── FILTRAGEM COMBINADA DOS DADOS ─────────────────────────────────────────
   const filteredData = useMemo(() => {
     const applyRecordFilters = (records, modType) => {
-      return records.filter((r) => {
+      const list = Array.isArray(records) ? records.filter(Boolean) : []
+      return list.filter((r) => {
+        if (!r) return false
         // Território
         if (filterTerritorial === 'Província' && filterProvince !== 'Todas') {
           if (r.province !== filterProvince && !(filterProvince === 'Província de Maputo' && r.province === 'Maputo Província')) {
@@ -186,13 +188,17 @@ export default function ReportsView({ allData }) {
   // Dados para gráficos do relatório gerado
   const chartDataByProvince = useMemo(() => {
     const provMap = {}
-    filteredData.fCriminal.forEach((c) => {
-      provMap[c.province] = (provMap[c.province] || { province: c.province, crimes: 0, ops: 0 })
-      provMap[c.province].crimes += Number(c.occurrences) || 0
+    (filteredData.fCriminal || []).forEach((c) => {
+      if (!c) return
+      const p = c.province || 'Nacional'
+      provMap[p] = (provMap[p] || { province: p, crimes: 0, ops: 0 })
+      provMap[p].crimes += Number(c.occurrences) || 0
     })
-    filteredData.fOperational.forEach((o) => {
-      provMap[o.province] = (provMap[o.province] || { province: o.province, crimes: 0, ops: 0 })
-      provMap[o.province].ops += Number(o.realizedActivities) || 0
+    (filteredData.fOperational || []).forEach((o) => {
+      if (!o) return
+      const p = o.province || 'Nacional'
+      provMap[p] = (provMap[p] || { province: p, crimes: 0, ops: 0 })
+      provMap[p].ops += Number(o.realizedActivities) || 0
     })
     const list = Object.values(provMap)
     if (list.length === 0) {
