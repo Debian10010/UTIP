@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react'
 import {
+  LayoutDashboard,
   FileText,
   Users,
   AlertTriangle,
@@ -12,9 +13,6 @@ import {
   ArrowRight,
   TrendingUp,
   TrendingDown,
-  CheckSquare,
-  Plus,
-  Maximize2,
   CheckCircle2,
   Clock,
   RotateCcw,
@@ -23,6 +21,11 @@ import {
   MapPin,
   Bell,
   BarChart3,
+  Building2,
+  Database,
+  Layers,
+  Sparkles,
+  Download,
 } from 'lucide-react'
 import {
   LineChart,
@@ -40,10 +43,10 @@ import {
   Legend,
 } from 'recharts'
 import MozambiqueMap from '../common/MozambiqueMap'
-import { ValidationBadge, PriorityBadge } from '../common/Badges'
-import { PROVINCES, MODULES } from '../../constants'
+import { ValidationBadge } from '../common/Badges'
+import { PROVINCES } from '../../constants'
 import { useTheme } from '../../hooks/useTheme'
-import { calculateProvincialSecurityStats } from '../../services/securityAnalytics'
+import { useAuth } from '../../hooks/useAuth'
 
 export default function NationalDashboard({
   data,
@@ -52,897 +55,541 @@ export default function NationalDashboard({
   onExportReport,
 }) {
   const { isDark } = useTheme()
+  const { user } = useAuth()
   const { strategic = [], criminal = [], operational = [], digital = [] } = data || {}
 
   const [selectedProvince, setSelectedProvince] = useState(null)
+  const [selectedInstitutionFilter, setSelectedInstitutionFilter] = useState('Todas')
   const [selectedRecordDetail, setSelectedRecordDetail] = useState(null)
 
-  // ── INDICADORES PRINCIPAIS ────────────────────────────────────────────────
-  const totalRecords = strategic.length + criminal.length + operational.length + digital.length
-
-  const validatedRecords = useMemo(() => {
-    return (
-      strategic.filter((r) => r.status === 'Validado').length +
-      criminal.filter((r) => r.status === 'Validado').length +
-      operational.filter((r) => r.status === 'Validado').length +
-      digital.filter((r) => r.status === 'Validado').length
-    )
-  }, [strategic, criminal, operational, digital])
-
-  const pendingRecords = totalRecords - validatedRecords
-
-  const activitiesInProgress = useMemo(
-    () => operational.filter((r) => r.executionState === 'Em curso').length,
-    [operational]
-  )
-
-  const activitiesCompleted = useMemo(
-    () => operational.filter((r) => r.executionState === 'Concluída').length,
-    [operational]
-  )
-
-  // Relatórios produzidos: contagem real de registos com relatório gerado
-  const totalReports = useMemo(
-    () => [...strategic, ...criminal, ...operational, ...digital].filter((r) => r.reportGenerated === true).length,
+  // ─── 1. MÉTRICAS GLOBAIS DE FLUXO E WORKFLOW DA UTIP ─────────────────────────
+  const allRecords = useMemo(
+    () => [
+      ...strategic.map((r) => ({ ...r, moduleKey: 'strategic', moduleName: 'Módulo 1 — Estratégico', institution: r.reportingUnit?.includes('SERNIC') ? 'SERNIC' : 'PRM' })),
+      ...criminal.map((r) => ({ ...r, moduleKey: 'criminal', moduleName: 'Módulo 2 — Criminal', institution: r.responsibleUnit?.includes('SERNIC') || r.category?.includes('Investigação') ? 'SERNIC' : 'PRM' })),
+      ...operational.map((r) => ({ ...r, moduleKey: 'operational', moduleName: 'Módulo 3 — Operacional', institution: 'PRM' })),
+      ...digital.map((r) => ({ ...r, moduleKey: 'digital', moduleName: 'Módulo 4 — Dados/IA', institution: 'MINT/UTIP' })),
+    ],
     [strategic, criminal, operational, digital]
   )
 
-  const totalOccurrences = useMemo(() => {
-    return criminal.reduce((acc, curr) => acc + (Number(curr.occurrences) || 0), 0)
-  }, [criminal])
+  const totalRecords = allRecords.length
 
-  // Pessoas monitorizadas: soma de suspeitos + arguidos dos registos criminais
-  const pessoasMonitorizadas = useMemo(() => {
-    return criminal.reduce((acc, r) => acc + (Number(r.suspects) || 0) + (Number(r.defendants) || 0), 0)
-  }, [criminal])
+  const validatedCount = useMemo(
+    () => allRecords.filter((r) => r.status === 'Validado' || r.recordStatus === 'Validado' || r.verificationStatus === 'Verificado').length,
+    [allRecords]
+  )
 
-  // Zonas de risco: províncias com pelo menos 1 registo de nível Alto ou Crítico
-  const zonasRisco = useMemo(() => {
-    const provincesWithRisk = new Set([
-      ...strategic.filter((r) => r.impactPotential === 'Alto' || r.priority === 'Urgente').map((r) => r.province),
-      ...criminal.filter((r) => Number(r.occurrences) > 0).map((r) => r.province),
-      ...operational.filter((r) => r.trend === 'Agravamento').map((r) => r.province),
-    ])
-    return provincesWithRisk.size
+  const pendingCount = useMemo(
+    () => allRecords.filter((r) => !['Validado', 'Verificado', 'Devolvido'].includes(r.status || r.recordStatus)).length,
+    [allRecords]
+  )
+
+  const returnedCount = useMemo(
+    () => allRecords.filter((r) => r.status === 'Devolvido' || r.recordStatus === 'Devolvido' || r.status === 'Rejeitado').length,
+    [allRecords]
+  )
+
+  const validationRate = totalRecords > 0 ? Math.round((validatedCount / totalRecords) * 100) : 0
+
+  // ─── 2. ORIGEM DA INFORMAÇÃO POR INSTITUIÇÃO ────────────────────────────────
+  const institutionCounts = useMemo(() => {
+    let prm = 0
+    let sernic = 0
+    let mint = 0
+    allRecords.forEach((r) => {
+      if (r.institution === 'SERNIC') sernic++
+      else if (r.institution === 'MINT/UTIP') mint++
+      else prm++
+    })
+    return { PRM: prm, SERNIC: sernic, MINT: mint }
+  }, [allRecords])
+
+  // ─── 3. COBERTURA TERRITORIAL (11 PROVÍNCIAS) ───────────────────────────────
+  const provincialStats = useMemo(() => {
+    const map = {}
+    PROVINCES.forEach((prov) => {
+      map[prov] = {
+        name: prov,
+        strategic: 0,
+        criminal: 0,
+        operational: 0,
+        total: 0,
+        validated: 0,
+        hasGaps: false,
+      }
+    })
+
+    strategic.forEach((r) => {
+      const p = r.province
+      if (map[p]) {
+        map[p].strategic++
+        map[p].total++
+        if (r.status === 'Validado') map[p].validated++
+      }
+    })
+
+    criminal.forEach((r) => {
+      const p = r.province
+      if (map[p]) {
+        map[p].criminal++
+        map[p].total++
+        if (r.status === 'Validado') map[p].validated++
+      }
+    })
+
+    operational.forEach((r) => {
+      const p = r.province
+      if (map[p]) {
+        map[p].operational++
+        map[p].total++
+        if (r.status === 'Validado') map[p].validated++
+      }
+    })
+
+    // Detecta lacunas de cobertura (províncias com 0 ou 1 registo)
+    PROVINCES.forEach((prov) => {
+      if (map[prov].total === 0) {
+        map[prov].hasGaps = true
+      }
+    })
+
+    return map
   }, [strategic, criminal, operational])
 
-  // Taxa de execução operacional real
-  const taxaExecucao = useMemo(() => {
-    const totalPlanned = operational.reduce((s, r) => s + (Number(r.plannedActivities) || 0), 0)
-    const totalRealized = operational.reduce((s, r) => s + (Number(r.realizedActivities) || 0), 0)
-    if (totalPlanned === 0) return null
-    return Math.round((totalRealized / totalPlanned) * 100)
-  }, [operational])
+  const coveredProvincesCount = useMemo(
+    () => Object.values(provincialStats).filter((p) => p.total > 0).length,
+    [provincialStats]
+  )
 
-  // ── DADOS DE GRÁFICOS (calculados dos registos reais) ────────────────────
-  // Distribuição real de categorias dos registos criminais
-  const crimeBreakdown = useMemo(() => {
-    const COLORS = ['#3b82f6','#0ea5e9','#ef4444','#f59e0b','#eab308','#6366f1','#94a3b8']
-    const counts = {}
-    criminal.forEach((r) => {
-      const cat = r.category || 'Outros'
-      counts[cat] = (counts[cat] || 0) + (Number(r.occurrences) || 1)
+  // ─── 4. QUALIDADE E CONSISTÊNCIA DOS DADOS ──────────────────────────────────
+  const qualityStats = useMemo(() => {
+    let highConfidence = 0
+    let verifiedSources = 0
+    let withGaps = 0
+
+    allRecords.forEach((r) => {
+      const conf = String(r.confidence || r.sourceConfidence || r.analyticalConfidence || '')
+      if (conf.includes('Alta') || conf.includes('1') || conf.includes('Confirmado')) highConfidence++
+
+      const src = String(r.sourceReliability || r.sourceConfidence || '')
+      if (src.includes('A') || src.includes('Confiável') || src.includes('Oficial')) verifiedSources++
+
+      if (r.informationGaps && r.informationGaps.trim().length > 3 && !r.informationGaps.includes('Nenhuma')) {
+        withGaps++
+      }
     })
-    const total = Object.values(counts).reduce((s, v) => s + v, 0) || 1
-    return Object.entries(counts).map(([name, val], i) => ({
-      name,
-      value: Math.round((val / total) * 100),
-      color: COLORS[i % COLORS.length],
-    }))
-  }, [criminal])
 
-  const moduleDistributionData = [
-    {
-      name: 'Módulo 1',
-      short: 'Estratégica',
-      validados: strategic.filter((r) => r.status === 'Validado').length,
-      pendentes: strategic.filter((r) => r.status !== 'Validado').length,
-    },
-    {
-      name: 'Módulo 2',
-      short: 'Criminal',
-      validados: criminal.filter((r) => r.status === 'Validado').length,
-      pendentes: criminal.filter((r) => r.status !== 'Validado').length,
-    },
-    {
-      name: 'Módulo 3',
-      short: 'Operacional',
-      validados: operational.filter((r) => r.status === 'Validado').length,
-      pendentes: operational.filter((r) => r.status !== 'Validado').length,
-    },
-    {
-      name: 'Módulo 4',
-      short: 'Digital/IA',
-      validados: digital.filter((r) => r.status === 'Validado').length,
-      pendentes: digital.filter((r) => r.status !== 'Validado').length,
-    },
+    return {
+      highConfidencePct: totalRecords > 0 ? Math.round((highConfidence / totalRecords) * 100) : 0,
+      verifiedSourcesPct: totalRecords > 0 ? Math.round((verifiedSources / totalRecords) * 100) : 0,
+      withGaps,
+    }
+  }, [allRecords, totalRecords])
+
+  // ─── 5. DISTRIBUIÇÃO POR MÓDULOS ────────────────────────────────────────────
+  const moduleBreakdown = [
+    { name: 'M1 — Estratégico', short: 'Estratégico', validados: strategic.filter((r) => r.status === 'Validado').length, pendentes: strategic.filter((r) => r.status !== 'Validado').length, total: strategic.length, color: '#3b82f6' },
+    { name: 'M2 — Criminal', short: 'Criminal', validados: criminal.filter((r) => r.status === 'Validado').length, pendentes: criminal.filter((r) => r.status !== 'Validado').length, total: criminal.length, color: '#ef4444' },
+    { name: 'M3 — Operacional', short: 'Operacional', validados: operational.filter((r) => r.status === 'Validado').length, pendentes: operational.filter((r) => r.status !== 'Validado').length, total: operational.length, color: '#10b981' },
+    { name: 'M4 — Integrado/IA', short: 'Integrado/IA', validados: digital.filter((r) => r.status === 'Validado').length, pendentes: digital.filter((r) => r.status !== 'Validado').length, total: digital.length, color: '#a855f7' },
   ]
 
-  const provincialStats = useMemo(() => {
-    return PROVINCES.map((prov) => {
-      const pStrat = strategic.filter((r) => r.province === prov)
-      const pCrim  = criminal.filter((r)   => r.province === prov)
-      const pOps   = operational.filter((r) => r.province === prov)
-      const pDig   = digital.filter((r)    => r.province === prov)
-
-      const total = pStrat.length + pCrim.length + pOps.length + pDig.length
-      const valid =
-        pStrat.filter((r) => r.status === 'Validado').length +
-        pCrim.filter((r)  => r.status === 'Validado').length +
-        pOps.filter((r)   => r.status === 'Validado').length +
-        pDig.filter((r)   => r.status === 'Validado').length
-      const pending = total - valid
-
-      let risk = 'Normal'
-      if (['Cabo Delgado', 'Cidade de Maputo'].includes(prov)) risk = 'Crítico'
-      else if (['Nampula', 'Sofala', 'Província de Maputo'].includes(prov)) risk = 'Alto'
-      else if (['Tete', 'Manica'].includes(prov)) risk = 'Moderado'
-      else risk = 'Baixo'
-
-      return { province: prov, total, valid, pending, risk }
-    })
-  }, [strategic, criminal, operational, digital])
-
-  // Análise Estatística Territorial com Ponderação (Peso %) e Nível de Segurança
-  const securityStats = useMemo(() => calculateProvincialSecurityStats(data), [data])
-
-  const recentRecords = useMemo(() => {
-    const list = [
-      ...strategic.map((r) => ({ ...r, modName: 'Módulo 1 · Estratégica', modColor: '#245B8F', modId: 'strategic', date: r.collectionDate || r.period })),
-      ...criminal.map((r)  => ({ ...r, modName: 'Módulo 2 · Criminal',    modColor: '#C94A4A', modId: 'criminal',  date: r.updateDate    || r.period })),
-      ...operational.map((r)=>({ ...r, modName: 'Módulo 3 · Operacional', modColor: '#21865B', modId: 'operational',date: r.startDate    || r.period })),
-      ...digital.map((r)   => ({ ...r, modName: 'Módulo 4 · Digital e IA',modColor: '#C6A45C', modId: 'digital',   date: r.occurrenceDate|| '2026-10' })),
-    ]
-    return list.slice(0, 8)
-  }, [strategic, criminal, operational, digital])
-
-  // Alertas reais: registos com trend Agravamento ou prioridade Urgente
-  const recentAlerts = useMemo(() => {
-    const alerts = []
-    strategic
-      .filter((r) => r.priority === 'Urgente' || r.trend === 'Agravamento')
-      .slice(0, 2)
-      .forEach((r) => alerts.push({ level: 'Crítico', color: 'bg-red-600 text-white', text: `${r.category || 'Situação crítica'} — ${r.province}`, time: r.collectionDate || r.period || '' }))
-    criminal
-      .filter((r) => Number(r.variationPct) > 10 || r.trend === 'Agravamento')
-      .slice(0, 2)
-      .forEach((r) => alerts.push({ level: 'Alto', color: 'bg-orange-500 text-white', text: `${r.category || 'Crime'} em ${r.province}`, time: r.updateDate || r.period || '' }))
-    operational
-      .filter((r) => r.trend === 'Agravamento')
-      .slice(0, 1)
-      .forEach((r) => alerts.push({ level: 'Moderado', color: 'bg-amber-400 text-slate-900', text: `${r.category || 'Operação'} — ${r.province}`, time: r.startDate || r.period || '' }))
-    return alerts
-  }, [strategic, criminal, operational])
-
-  // Relatórios recentes: baseado nos registos mais recentes de cada módulo
-  const latestReports = useMemo(() => {
-    const recs = [
-      ...strategic.map((r) => ({ title: `Inteligência Estratégica — ${r.province}`, date: r.collectionDate || r.period || '' })),
-      ...criminal.map((r) => ({ title: `Análise Criminal — ${r.province}`, date: r.updateDate || r.period || '' })),
-      ...operational.map((r) => ({ title: `Relatório Operacional — ${r.province}`, date: r.startDate || r.period || '' })),
-    ]
-    return recs.slice(0, 5)
-  }, [strategic, criminal, operational])
-
-  // ── HELPERS ───────────────────────────────────────────────────────────────
-  const riskBg = (risk) => {
-    if (risk === 'Crítico')  return 'bg-red-100 text-red-800'
-    if (risk === 'Alto')     return 'bg-orange-100 text-orange-800'
-    if (risk === 'Moderado') return 'bg-amber-100 text-amber-800'
-    return 'bg-emerald-100 text-emerald-800'
-  }
+  // Estilos
+  const bg = isDark ? 'bg-[#061325]' : 'bg-[#F4F8FC]'
+  const cardBg = isDark ? 'bg-[#0d1f36] border-[#1a3454]' : 'bg-white border-slate-200 shadow-xs'
+  const text = isDark ? 'text-white' : 'text-[#003B78]'
+  const sub = isDark ? 'text-slate-400' : 'text-slate-600'
 
   return (
-    <div className="space-y-6">
+    <div className={`space-y-6 ${bg} p-2 md:p-6 rounded-2xl`}>
+      {/* ─── CABEÇALHO INSTITUCIONAL DO PAINEL GERAL UTIP ─────────────────────── */}
+      <div className="relative rounded-2xl bg-gradient-to-r from-[#003B78] via-[#075CB5] to-[#0A2E5C] text-white p-6 shadow-xl border border-white/10 overflow-hidden">
+        <div className="absolute right-0 top-0 bottom-0 w-1/3 opacity-10 pointer-events-none">
+          <img src="/skyline-header.png" alt="" className="h-full w-full object-cover" />
+        </div>
 
-      {/* ══ BARRA RESUMO NACIONAL ══════════════════════════════════════════════ */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-sm">
-          <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center shrink-0">
-            <Activity size={18} className="text-[#245B8F]" />
-          </div>
-          <div>
-            <div className="text-[11px] text-slate-500 font-semibold uppercase tracking-wide">Total Nacional de Ocorrências</div>
-            <div className="text-xl font-black text-slate-800 leading-tight">{securityStats.totalOccurrences.toLocaleString('pt-PT')}</div>
-          </div>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-sm">
-          <div className="w-9 h-9 rounded-xl bg-orange-50 flex items-center justify-center shrink-0">
-            <MapPin size={18} className="text-orange-500" />
-          </div>
-          <div>
-            <div className="text-[11px] text-slate-500 font-semibold uppercase tracking-wide">Província com Maior Pressão</div>
-            <div className="text-base font-black text-slate-800 leading-tight">
-              {securityStats.stats[0]?.province || '—'}
-              <span className="ml-1.5 text-xs font-bold text-orange-500">({securityStats.stats[0]?.occurrences?.toLocaleString('pt-PT') || 0} ocorr.)</span>
-            </div>
-          </div>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-sm">
-          <div className="w-9 h-9 rounded-xl bg-red-50 flex items-center justify-center shrink-0">
-            <ShieldAlert size={18} className="text-red-500" />
-          </div>
-          <div>
-            <div className="text-[11px] text-slate-500 font-semibold uppercase tracking-wide">Nível de Risco Nacional</div>
-            <div className="text-base font-black text-slate-800 leading-tight">{securityStats.nationalRisk || '—'}</div>
-          </div>
-        </div>
-      </div>
-
-      {/* ══════════════════════════════════════════════════════════════════════
-          1. PRIMEIRA LINHA — INDICADORES PRINCIPAIS (KPI CARDS)
-      ══════════════════════════════════════════════════════════════════════ */}
-      <div>
-        <div className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3">
-          Indicadores Nacionais Consolidados
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-
-          {/* Ocorrências Registadas */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-            <div className="w-13 h-13 rounded-2xl bg-blue-50 text-[#245B8F] flex items-center justify-center shrink-0">
-              <FileText size={26} />
+        <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-white/10 backdrop-blur-md border-2 border-[#C6A45C] flex items-center justify-center shrink-0 shadow-lg p-1">
+              <img src="/emblema-mocambique.png" alt="Emblema de Moçambique" className="w-full h-full object-contain" />
             </div>
             <div>
-              <div className="text-2xl font-black text-slate-800 leading-none">{totalOccurrences.toLocaleString('pt-PT')}</div>
-              <div className="text-sm font-semibold text-slate-600 mt-0.5 leading-tight">Ocorrências registadas</div>
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#C6A45C] text-[#0A2E5C]">
+                  UTIP · CENTRO DE ACOMPANHAMENTO INTERNO
+                </span>
+                <span className="text-xs text-blue-200">Polícia da República de Moçambique</span>
+              </div>
+              <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white mt-1">
+                Painel Geral UTIP — Coordenação & Acompanhamento
+              </h1>
+              <p className="text-xs md:text-sm text-blue-100 mt-0.5 max-w-2xl">
+                Monitorização do fluxo integrado de dados dos Módulos 1, 2 e 3, validação institucional, cobertura territorial e estado da Inteligência Artificial.
+              </p>
             </div>
           </div>
 
-          {/* Pessoas Monitorizadas */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-            <div className="w-13 h-13 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-              <Users size={26} />
-            </div>
-            <div>
-              <div className="text-2xl font-black text-slate-800 leading-none">{pessoasMonitorizadas}</div>
-              <div className="text-sm font-semibold text-slate-600 mt-0.5 leading-tight">Pessoas monitorizadas</div>
-            </div>
-          </div>
-
-          {/* Zonas de Risco */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-            <div className="w-13 h-13 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-              <AlertTriangle size={26} />
-            </div>
-            <div>
-              <div className="text-2xl font-black text-amber-700 leading-none">{zonasRisco}</div>
-              <div className="text-sm font-semibold text-slate-600 mt-0.5 leading-tight">Zonas de risco</div>
-            </div>
-          </div>
-
-          {/* Operações em Curso */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-            <div className="w-13 h-13 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-              <Activity size={26} />
-            </div>
-            <div>
-              <div className="text-2xl font-black text-slate-800 leading-none">{activitiesInProgress}</div>
-              <div className="text-sm font-semibold text-slate-600 mt-0.5 leading-tight">Operações em curso</div>
-            </div>
-          </div>
-
-          {/* Actividades Concluídas */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-            <div className="w-13 h-13 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
-              <CheckSquare size={26} />
-            </div>
-            <div>
-              <div className="text-2xl font-black text-slate-800 leading-none">{activitiesCompleted}</div>
-              <div className="text-sm font-semibold text-slate-600 mt-0.5 leading-tight">Actividades concluídas</div>
-              {taxaExecucao !== null && (
-                <div className="text-xs text-teal-700 font-bold mt-1">Taxa de execução {taxaExecucao}%</div>
-              )}
-            </div>
-          </div>
-
-          {/* Relatórios Produzidos */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-            <div className="w-13 h-13 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-              <FileCheck size={26} />
-            </div>
-            <div>
-              <div className="text-2xl font-black text-slate-800 leading-none">{totalReports}</div>
-              <div className="text-sm font-semibold text-slate-600 mt-0.5 leading-tight">Relatórios produzidos</div>
-              <div className="text-xs text-purple-700 font-bold mt-1">PDF, XLSX e CSV</div>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      {/* ══════════════════════════════════════════════════════════════════════
-          2. SEGUNDA LINHA — OS 4 MÓDULOS (ÁREAS DE INTELIGÊNCIA)
-      ══════════════════════════════════════════════════════════════════════ */}
-      <div>
-        <div className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3">
-          Visão Operacional dos Quatro Módulos
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-
-          {/* MÓDULO 1 */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-            <div className="bg-[#1d64c2] text-white p-4 flex items-center gap-3">
-              <Globe2 size={28} className="shrink-0" />
-              <div>
-                <div className="text-xs font-bold tracking-widest uppercase opacity-80">MÓDULO 1</div>
-                <h3 className="text-sm font-black uppercase leading-snug">INTELIGÊNCIA ESTRATÉGICA</h3>
-              </div>
-            </div>
-            <div className="bg-[#0f3b72] text-xs text-slate-200 font-semibold text-center py-1.5 tracking-wider uppercase">
-              ANTECIPAR • ANALISAR • ORIENTAR • PROTEGER
-            </div>
-
-            <div className="h-20 bg-gradient-to-r from-blue-900 via-indigo-950 to-slate-900 flex items-center justify-center">
-              <div className="text-center text-white px-3">
-                <div className="text-xs font-bold uppercase tracking-wider text-sky-300">Sala de Cenários</div>
-                <div className="text-sm font-black">Moçambique &amp; Região Austral</div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 p-3 bg-slate-50 border-b border-slate-100 text-center">
-              <div className="p-2 rounded-lg bg-white border border-slate-200">
-                <div className="font-black text-blue-700 text-base">{strategic.length}</div>
-                <div className="text-xs text-slate-500 font-medium">Registos</div>
-              </div>
-              <div className="p-2 rounded-lg bg-white border border-slate-200">
-                <div className="font-black text-emerald-700 text-base">{strategic.filter((r) => r.status === 'Validado').length}</div>
-                <div className="text-xs text-slate-500 font-medium">Validados</div>
-              </div>
-              <div className="p-2 rounded-lg bg-white border border-slate-200">
-                <div className="font-black text-amber-700 text-base">{strategic.filter((r) => r.status !== 'Validado').length}</div>
-                <div className="text-xs text-slate-500 font-medium">Pendentes</div>
-              </div>
-            </div>
-
-            <div className="p-4 space-y-2 flex-1">
-              {['Tendências de segurança regional', 'Riscos emergentes e ameaças híbridas', 'Cooperação internacional', 'Avaliação de impacto socioeconómico'].map((item) => (
-                <div key={item} className="flex items-start gap-2 text-sm text-slate-700">
-                  <CheckSquare size={15} className="text-[#1d64c2] shrink-0 mt-0.5" />
-                  <span>{item}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="p-3 pt-0">
-              <button
-                onClick={() => onNavigate('strategic')}
-                className="w-full py-2.5 bg-[#1d64c2] hover:bg-[#15509d] text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
-              >
-                <span>Aceder à Área 1</span>
-                <ArrowRight size={16} />
-              </button>
-            </div>
-          </div>
-
-          {/* MÓDULO 2 */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-            <div className="bg-[#dc2626] text-white p-4 flex items-center gap-3">
-              <ShieldAlert size={28} className="shrink-0" />
-              <div>
-                <div className="text-xs font-bold tracking-widest uppercase opacity-80">MÓDULO 2</div>
-                <h3 className="text-sm font-black uppercase leading-snug">INTELIGÊNCIA CRIMINAL</h3>
-              </div>
-            </div>
-            <div className="bg-[#991b1b] text-xs text-slate-200 font-semibold text-center py-1.5 tracking-wider uppercase">
-              CONHECER • ANALISAR • DESARTICULAR • PREVENIR
-            </div>
-
-            <div className="h-20 bg-gradient-to-r from-red-950 via-slate-900 to-slate-950 flex items-center justify-center">
-              <div className="text-center text-white px-3">
-                <div className="text-xs font-bold uppercase tracking-wider text-rose-300">Combate ao Crime Organizado</div>
-                <div className="text-sm font-black">POLÍCIA DE MOÇAMBIQUE</div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 p-3 bg-slate-50 border-b border-slate-100 text-center">
-              <div className="p-2 rounded-lg bg-white border border-slate-200">
-                <div className="font-black text-red-600 text-base">{criminal.length}</div>
-                <div className="text-xs text-slate-500 font-medium">Registos</div>
-              </div>
-              <div className="p-2 rounded-lg bg-white border border-slate-200">
-                <div className="font-black text-emerald-700 text-base">{criminal.filter((r) => r.status === 'Validado').length}</div>
-                <div className="text-xs text-slate-500 font-medium">Validados</div>
-              </div>
-              <div className="p-2 rounded-lg bg-white border border-slate-200">
-                <div className="font-black text-amber-700 text-base">{criminal.filter((r) => r.status !== 'Validado').length}</div>
-                <div className="text-xs text-slate-500 font-medium">Pendentes</div>
-              </div>
-            </div>
-
-            <div className="p-4 space-y-2 flex-1">
-              {['Crime organizado', 'Tráfico de drogas', 'Tráfico de pessoas', 'Crime financeiro', 'Cibercrime e outros'].map((item) => (
-                <div key={item} className="flex items-start gap-2 text-sm text-slate-700">
-                  <div className="w-2 h-2 rounded-full bg-red-500 shrink-0 mt-1.5" />
-                  <span>{item}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="p-3 pt-0">
-              <button
-                onClick={() => onNavigate('criminal')}
-                className="w-full py-2.5 bg-[#dc2626] hover:bg-[#b91c1c] text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
-              >
-                <span>Aceder à Área 2</span>
-                <ArrowRight size={16} />
-              </button>
-            </div>
-          </div>
-
-          {/* MÓDULO 3 */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-            <div className="bg-[#16a34a] text-white p-4 flex items-center gap-3">
-              <ShieldCheck size={28} className="shrink-0" />
-              <div>
-                <div className="text-xs font-bold tracking-widest uppercase opacity-80">MÓDULO 3</div>
-                <h3 className="text-sm font-black uppercase leading-snug">INTELIGÊNCIA OPERACIONAL</h3>
-              </div>
-            </div>
-            <div className="bg-[#15803d] text-xs text-slate-200 font-semibold text-center py-1.5 tracking-wider uppercase">
-              VIGIAR • ANALISAR • PREVENIR • APOIAR OPERAÇÕES
-            </div>
-
-            <div className="h-20 bg-gradient-to-r from-emerald-950 via-slate-900 to-slate-950 flex items-center justify-center">
-              <div className="text-center text-white px-3">
-                <div className="text-xs font-bold uppercase tracking-wider text-emerald-300">Coordenação e Presença</div>
-                <div className="text-sm font-black">OPERAÇÕES NO TERRENO</div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 p-3 bg-slate-50 border-b border-slate-100 text-center">
-              <div className="p-2 rounded-lg bg-white border border-slate-200">
-                <div className="font-black text-emerald-700 text-base">{operational.length}</div>
-                <div className="text-xs text-slate-500 font-medium">Actividades</div>
-              </div>
-              <div className="p-2 rounded-lg bg-white border border-slate-200">
-                <div className="font-black text-emerald-700 text-base">{operational.filter((r) => r.status === 'Validado').length}</div>
-                <div className="text-xs text-slate-500 font-medium">Validados</div>
-              </div>
-              <div className="p-2 rounded-lg bg-white border border-slate-200">
-                <div className="font-black text-amber-700 text-base">{operational.filter((r) => r.status !== 'Validado').length}</div>
-                <div className="text-xs text-slate-500 font-medium">Pendentes</div>
-              </div>
-            </div>
-
-            <div className="p-4 space-y-2 flex-1">
-              {['Patrulhamento e vigilância', 'Gestão de eventos e multidões', 'Segurança de infra-estruturas críticas', 'Monitoria territorial (GIS)', 'Apoio às operações no terreno'].map((item) => (
-                <div key={item} className="flex items-start gap-2 text-sm text-slate-700">
-                  <div className="w-2 h-2 rounded-full bg-emerald-500 shrink-0 mt-1.5" />
-                  <span>{item}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="p-3 pt-0">
-              <button
-                onClick={() => onNavigate('operational')}
-                className="w-full py-2.5 bg-[#16a34a] hover:bg-[#15803d] text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
-              >
-                <span>Aceder à Área 3</span>
-                <ArrowRight size={16} />
-              </button>
-            </div>
-          </div>
-
-          {/* MÓDULO 4 */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-            <div className="bg-[#d97706] text-white p-4 flex items-center gap-3">
-              <BrainCircuit size={28} className="shrink-0" />
-              <div>
-                <div className="text-xs font-bold tracking-widest uppercase opacity-80">MÓDULO 4 · IA</div>
-                <h3 className="text-sm font-black uppercase leading-snug">DIGITAL, DADOS E IA</h3>
-              </div>
-            </div>
-            <div className="bg-[#b45309] text-xs text-slate-200 font-semibold text-center py-1.5 tracking-wider uppercase">
-              DADOS • INOVAÇÃO • INTELIGÊNCIA • SEGURANÇA
-            </div>
-
-            <div className="h-20 bg-gradient-to-r from-amber-950 via-slate-900 to-slate-950 flex items-center justify-center">
-              <div className="text-center text-white px-3">
-                <div className="text-xs font-bold uppercase tracking-wider text-amber-300">Auditoria &amp; IA</div>
-                <div className="text-sm font-black">QUALIDADE DOS DADOS</div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 p-3 bg-slate-50 border-b border-slate-100 text-center">
-              <div className="p-2 rounded-lg bg-white border border-slate-200">
-                <div className="font-black text-amber-700 text-base">{digital.length}</div>
-                <div className="text-xs text-slate-500 font-medium">Incidentes</div>
-              </div>
-              <div className="p-2 rounded-lg bg-white border border-slate-200">
-                <div className="font-black text-emerald-700 text-base">{digital.filter((r) => r.status === 'Validado').length}</div>
-                <div className="text-xs text-slate-500 font-medium">Validados</div>
-              </div>
-              <div className="p-2 rounded-lg bg-white border border-slate-200">
-                <div className="font-black text-amber-700 text-base">{digital.filter((r) => r.status !== 'Validado').length}</div>
-                <div className="text-xs text-slate-500 font-medium">Pendentes</div>
-              </div>
-            </div>
-
-            <div className="p-4 space-y-2 flex-1">
-              {['Big Data e análise de dados', 'Inteligência artificial', 'Cibersegurança', 'Fontes abertas (OSINT)', 'Sistemas integrados'].map((item) => (
-                <div key={item} className="flex items-start gap-2 text-sm text-slate-700">
-                  <div className="w-2 h-2 rounded-full bg-amber-500 shrink-0 mt-1.5" />
-                  <span>{item}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="p-3 pt-0">
-              <button
-                onClick={() => onNavigate('digital')}
-                className="w-full py-2.5 bg-[#d97706] hover:bg-[#b45309] text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
-              >
-                <span>Aceder à Área 4</span>
-                <ArrowRight size={16} />
-              </button>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      {/* ══════════════════════════════════════════════════════════════════════
-          3. TERCEIRA LINHA — GRÁFICOS ANALÍTICOS
-      ══════════════════════════════════════════════════════════════════════ */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-
-        {/* Ocorrências por Província (5 cols) */}
-        <div className="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-            <div>
-              <h3 className="text-sm font-black text-slate-800 uppercase tracking-wide">
-                Ocorrências por Província
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">Distribuição real de ocorrências criminais registadas</p>
-            </div>
-          </div>
-          {criminal.length === 0 ? (
-            <div className="flex-1 flex items-center justify-center text-slate-400 text-sm">
-              Sem registos criminais disponíveis
-            </div>
-          ) : (
-            <div className="h-52 flex-1">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={securityStats.stats.filter((p) => p.occurrences > 0)}
-                  margin={{ top: 5, right: 10, left: -20, bottom: 30 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                  <XAxis dataKey="province" tick={{ fontSize: 9 }} angle={-30} textAnchor="end" />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Bar dataKey="occurrences" fill="#3b82f6" name="Ocorrências" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-          <div className="text-xs text-slate-400 pt-3 border-t border-slate-100 flex items-center justify-between mt-2">
-            <span>Fonte: registos do Módulo 2 — Inteligência Criminal</span>
-            <span className="text-emerald-600 font-bold">{totalOccurrences.toLocaleString('pt-PT')} registadas</span>
-          </div>
-        </div>
-
-        {/* Tipo de Ocorrências — Donut (3 cols) */}
-        <div className="lg:col-span-3 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
-          <div className="pb-3 border-b border-slate-100 mb-4">
-            <h3 className="text-sm font-black text-slate-800 uppercase tracking-wide">Tipo de Ocorrências</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Distribuição por categoria criminal</p>
-          </div>
-          {crimeBreakdown.length === 0 ? (
-            <div className="flex-1 flex items-center justify-center text-slate-400 text-sm">
-              Sem dados disponíveis
-            </div>
-          ) : (
-            <>
-              <div className="h-44 relative flex items-center justify-center">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={crimeBreakdown} cx="50%" cy="50%" innerRadius={50} outerRadius={72} paddingAngle={2} dataKey="value">
-                      {crimeBreakdown.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-xl font-black text-slate-800">{totalOccurrences.toLocaleString('pt-PT')}</span>
-                  <span className="text-xs text-slate-400 uppercase font-bold">Total</span>
-                </div>
-              </div>
-              <div className="space-y-2 mt-3 pt-3 border-t border-slate-100">
-                {crimeBreakdown.slice(0, 5).map((c) => (
-                  <div key={c.name} className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 truncate">
-                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c.color }}></span>
-                      <span className="text-xs text-slate-600 truncate">{c.name}</span>
-                    </div>
-                    <span className="font-bold text-slate-800 text-xs ml-2">{c.value}%</span>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Registos por Módulo — Barras (4 cols) */}
-        <div className="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
-          <div className="pb-3 border-b border-slate-100 mb-4">
-            <h3 className="text-sm font-black text-slate-800 uppercase tracking-wide">Registos por Módulo &amp; Estado</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Validação por área de inteligência</p>
-          </div>
-          <div className="flex items-center gap-4 text-xs text-slate-600 mb-3">
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-[#10b981]"></span> Validados</span>
-            <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-[#f59e0b]"></span> Pendentes</span>
-          </div>
-          <div className="h-52 flex-1">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={moduleDistributionData} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="short" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip />
-                <Bar dataKey="validados" fill="#10b981" name="Validados" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="pendentes" fill="#f59e0b" name="Pendentes" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-          <div className="text-xs text-slate-400 pt-3 border-t border-slate-100 mt-2">
-            {validatedRecords} de {totalRecords} registos validados no sistema
-          </div>
-        </div>
-
-      </div>
-
-      {/* ══════════════════════════════════════════════════════════════════════
-          4. QUARTA LINHA — MAPA + PROVÍNCIAS + ALERTAS & RELATÓRIOS
-      ══════════════════════════════════════════════════════════════════════ */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-
-        {/* Mapa de Situação (5 cols) */}
-        <div className="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-            <div>
-              <h3 className="text-sm font-black text-slate-800 uppercase tracking-wide">
-                Mapa de Situação — Moçambique
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">Clique numa província para filtrar</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button onClick={() => setSelectedProvince(null)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs cursor-pointer" title="Limpar selecção">
-                <RotateCcw size={14} />
-              </button>
-              <button onClick={() => onNavigate('maps')} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs cursor-pointer" title="Expandir Mapa">
-                <Maximize2 size={14} />
-              </button>
-            </div>
-          </div>
-
-          {/* Legenda */}
-          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 mb-3">
-            {[['bg-red-600','Crítico'],['bg-orange-500','Alto'],['bg-amber-400','Moderado'],['bg-emerald-500','Baixo'],['bg-blue-200','Normal']].map(([c,l]) => (
-              <span key={l} className="flex items-center gap-1.5"><span className={`w-2.5 h-2.5 rounded-full ${c}`}></span>{l}</span>
-            ))}
-          </div>
-
-          <MozambiqueMap selectedProvince={selectedProvince} onSelectProvince={(p) => setSelectedProvince(p)} theme={isDark ? 'dark' : 'light'} height={300} />
-
-          <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
-            <span className="text-xs text-slate-500">Nível de risco por área territorial</span>
-            <button onClick={() => onNavigate('maps')} className="text-xs text-[#1d64c2] font-bold hover:underline cursor-pointer">
-              Ver mapa completo →
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              onClick={() => onNavigate('digital')}
+              className="px-4 py-2 bg-[#C6A45C] hover:bg-[#b08f47] text-[#0A2E5C] rounded-xl text-xs font-black flex items-center gap-2 shadow-lg transition cursor-pointer"
+            >
+              <BrainCircuit size={16} />
+              Central de Inteligência (M4)
+            </button>
+            <button
+              onClick={() => onNavigate('reports')}
+              className="px-4 py-2 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-bold flex items-center gap-2 border border-white/20 transition cursor-pointer"
+            >
+              <FileText size={16} />
+              Relatórios Integrados
             </button>
           </div>
         </div>
-
-        {/* Distribuição Provincial com Peso (%) e Nível de Segurança (4 cols) */}
-        <div className="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
-          <div className="pb-3 border-b border-slate-100 mb-4 flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-black text-slate-800 uppercase tracking-wide">Distribuição & Nível de Segurança</h3>
-              <p className="text-xs text-slate-500 mt-0.5">11 Províncias — Ponderação Relativa e Risco</p>
-            </div>
-            <span className="text-[10px] font-mono font-bold text-[#163A5F] bg-slate-100 px-2 py-0.5 rounded">
-              Total: {securityStats.totalOccurrences.toLocaleString('pt-PT')}
-            </span>
-          </div>
-          <div className="overflow-y-auto max-h-80 pr-1 space-y-2">
-            {securityStats.stats.map((p) => {
-              const isSelected = selectedProvince === p.province
-              return (
-                <div
-                  key={p.province}
-                  onClick={() => setSelectedProvince(isSelected ? null : p.province)}
-                  className={`p-2.5 rounded-xl border transition flex items-center justify-between cursor-pointer ${
-                    isSelected
-                      ? 'bg-blue-50 border-[#245B8F] text-blue-900 font-bold'
-                      : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                  }`}
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-bold text-slate-800 truncate">{p.province}</div>
-                    <div className="text-[10px] text-slate-500 mt-0.5 flex items-center gap-1.5">
-                      <span>{p.occurrences.toLocaleString('pt-PT')} crimes</span>
-                      <span>·</span>
-                      <span className="font-mono font-bold text-[#b45309]">Peso: {p.peso}</span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${p.levelBadgeColor}`}>
-                      {p.securityLevel}
-                    </span>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-          <div className="text-[11px] text-slate-500 pt-3 border-t border-slate-100 mt-2 flex items-center justify-between">
-            <span>Fórmula: Peso = (Ocorrências / Total) × 100</span>
-            <span className="font-bold text-[#163A5F]">Padrão SIIP-UTIP</span>
-          </div>
-        </div>
-
-        {/* Alertas & Relatórios Rápidos (3 cols) */}
-        <div className="lg:col-span-3 space-y-4">
-
-          {/* Alertas Recentes */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
-              <div className="flex items-center gap-2">
-                <Bell size={16} className="text-red-500" />
-                <h3 className="text-sm font-black text-slate-800 uppercase">Alertas Recentes</h3>
-              </div>
-              <button onClick={() => onNavigate('records')} className="text-xs text-[#1d64c2] font-bold hover:underline cursor-pointer">
-                Ver todos →
-              </button>
-            </div>
-            <div className="space-y-3">
-              {recentAlerts.slice(0, 4).map((a, i) => (
-                <div key={i} className="flex items-start gap-2">
-                  <span className={`px-2 py-0.5 rounded-md text-xs font-bold shrink-0 ${a.color}`}>{a.level}</span>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold text-slate-800 leading-snug">{a.text}</div>
-                    <div className="text-xs text-slate-400 mt-0.5">{a.time}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Últimos Relatórios */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
-              <div className="flex items-center gap-2">
-                <FileText size={16} className="text-[#245B8F]" />
-                <h3 className="text-sm font-black text-slate-800 uppercase">Últimos Relatórios</h3>
-              </div>
-              <button onClick={() => onNavigate('reports')} className="text-xs text-[#1d64c2] font-bold hover:underline cursor-pointer">
-                Ver todos →
-              </button>
-            </div>
-            <div className="space-y-2">
-              {latestReports.map((r, i) => (
-                <div key={i} onClick={() => onNavigate('reports')} className="p-2 rounded-lg hover:bg-slate-50 transition cursor-pointer flex items-center justify-between">
-                  <div className="flex items-center gap-2 truncate pr-1">
-                    <FileText size={14} className="text-[#1d64c2] shrink-0" />
-                    <span className="text-xs font-medium text-slate-700 truncate">{r.title}</span>
-                  </div>
-                  <span className="text-xs text-slate-400 shrink-0 ml-2">{r.date}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-        </div>
-
       </div>
 
-      {/* ══════════════════════════════════════════════════════════════════════
-          5. QUINTA LINHA — ACTIVIDADE RECENTE (TABELA INTEGRADA)
-      ══════════════════════════════════════════════════════════════════════ */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-5 border-b border-slate-100 flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-black text-slate-800 uppercase tracking-wide">
-              Actividade Recente dos Registos Integrados
-            </h3>
-            <p className="text-sm text-slate-500 mt-0.5">Últimas entradas agregadas guardadas na base de dados (MongoDB Atlas)</p>
+      {/* ─── LINHA 1: CARTÕES DE FLUXO E WORKFLOW DE REGISTOS ─────────────────── */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        {/* Total de Registos */}
+        <div className={`p-4 rounded-xl border ${cardBg}`}>
+          <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
+            <span className="font-bold uppercase tracking-wider">Total de Registos</span>
+            <Database size={16} className="text-[#075CB5]" />
           </div>
-          <button onClick={() => onNavigate('records')} className="text-sm text-[#1d64c2] font-bold hover:underline cursor-pointer">
-            Ver todos os registos ({totalRecords}) →
-          </button>
+          <div className={`text-2xl md:text-3xl font-black ${text}`}>{totalRecords}</div>
+          <div className="text-[11px] text-slate-400 mt-1">Soma M1 + M2 + M3 + M4</div>
+        </div>
+
+        {/* Validados */}
+        <div className={`p-4 rounded-xl border ${cardBg}`}>
+          <div className="flex items-center justify-between text-xs text-emerald-400 mb-1">
+            <span className="font-bold uppercase tracking-wider">Validados</span>
+            <CheckCircle2 size={16} className="text-emerald-500" />
+          </div>
+          <div className="text-2xl md:text-3xl font-black text-emerald-500">{validatedCount}</div>
+          <div className="text-[11px] text-slate-400 mt-1">{validationRate}% do total homologado</div>
+        </div>
+
+        {/* Pendentes */}
+        <div className={`p-4 rounded-xl border ${cardBg}`}>
+          <div className="flex items-center justify-between text-xs text-amber-400 mb-1">
+            <span className="font-bold uppercase tracking-wider">Pendentes</span>
+            <Clock size={16} className="text-amber-500" />
+          </div>
+          <div className="text-2xl md:text-3xl font-black text-amber-500">{pendingCount}</div>
+          <div className="text-[11px] text-slate-400 mt-1">Aguardam revisão técnica</div>
+        </div>
+
+        {/* Devolvidos / Rascunhos */}
+        <div className={`p-4 rounded-xl border ${cardBg}`}>
+          <div className="flex items-center justify-between text-xs text-rose-400 mb-1">
+            <span className="font-bold uppercase tracking-wider">Devolvidos / Rascunho</span>
+            <RotateCcw size={16} className="text-rose-500" />
+          </div>
+          <div className="text-2xl md:text-3xl font-black text-rose-500">{returnedCount}</div>
+          <div className="text-[11px] text-slate-400 mt-1">Necessitam correcção</div>
+        </div>
+
+        {/* Cobertura Territorial */}
+        <div className={`p-4 rounded-xl border ${cardBg}`}>
+          <div className="flex items-center justify-between text-xs text-blue-400 mb-1">
+            <span className="font-bold uppercase tracking-wider">Cobertura Territorial</span>
+            <Globe2 size={16} className="text-[#075CB5]" />
+          </div>
+          <div className="text-2xl md:text-3xl font-black text-[#075CB5]">{coveredProvincesCount} / 11</div>
+          <div className="text-[11px] text-slate-400 mt-1">Províncias com reporte activo</div>
+        </div>
+      </div>
+
+      {/* ─── LINHA 2: DISTRIBUIÇÃO INSTITUCIONAL & COBERTURA TERRITORIAL ───────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Origem da Informação por Instituição (PRM, SERNIC, MINT) */}
+        <div className={`p-5 rounded-2xl border ${cardBg} flex flex-col justify-between`}>
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Building2 size={18} className="text-[#075CB5]" />
+                <h3 className={`font-bold text-sm ${text}`}>Origem por Instituição</h3>
+              </div>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-500/10 text-blue-400">
+                PRM · SERNIC · MINT
+              </span>
+            </div>
+            <p className={`text-xs ${sub} mb-4`}>
+              Fluxo de registos submetidos pelas entidades de segurança e investigação criminal.
+            </p>
+
+            <div className="space-y-3">
+              {/* PRM */}
+              <div className="p-3 rounded-xl bg-blue-500/5 border border-blue-500/20">
+                <div className="flex justify-between items-center mb-1.5">
+                  <span className="font-black text-xs text-blue-400">PRM — Polícia da República de Moçambique</span>
+                  <span className="text-xs font-black text-white">{institutionCounts.PRM} registos</span>
+                </div>
+                <div className="w-full bg-slate-700/40 rounded-full h-2">
+                  <div
+                    className="bg-[#075CB5] h-2 rounded-full transition-all"
+                    style={{ width: `${totalRecords > 0 ? (institutionCounts.PRM / totalRecords) * 100 : 0}%` }}
+                  />
+                </div>
+                <div className="text-[10px] text-slate-400 mt-1">Comandos Provinciais, Distritais e Esquadras</div>
+              </div>
+
+              {/* SERNIC */}
+              <div className="p-3 rounded-xl bg-red-500/5 border border-red-500/20">
+                <div className="flex justify-between items-center mb-1.5">
+                  <span className="font-black text-xs text-red-400">SERNIC — Investigação Criminal</span>
+                  <span className="text-xs font-black text-white">{institutionCounts.SERNIC} registos</span>
+                </div>
+                <div className="w-full bg-slate-700/40 rounded-full h-2">
+                  <div
+                    className="bg-[#D01B28] h-2 rounded-full transition-all"
+                    style={{ width: `${totalRecords > 0 ? (institutionCounts.SERNIC / totalRecords) * 100 : 0}%` }}
+                  />
+                </div>
+                <div className="text-[10px] text-slate-400 mt-1">Direcções Centrais e Provinciais de Investigação</div>
+              </div>
+
+              {/* MINT */}
+              <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/20">
+                <div className="flex justify-between items-center mb-1.5">
+                  <span className="font-black text-xs text-amber-400">MINT — Gabinetes & UTIP Central</span>
+                  <span className="text-xs font-black text-white">{institutionCounts.MINT} registos</span>
+                </div>
+                <div className="w-full bg-slate-700/40 rounded-full h-2">
+                  <div
+                    className="bg-[#C6A45C] h-2 rounded-full transition-all"
+                    style={{ width: `${totalRecords > 0 ? (institutionCounts.MINT / totalRecords) * 100 : 0}%` }}
+                  />
+                </div>
+                <div className="text-[10px] text-slate-400 mt-1">Políticas, Governação e Inteligência Digital</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between text-xs text-slate-400">
+            <span>Interoperabilidade: 100% activa</span>
+            <span className="text-emerald-400 font-bold">● Sincronizado</span>
+          </div>
+        </div>
+
+        {/* Mapa e Cobertura Territorial */}
+        <div className={`p-5 rounded-2xl border ${cardBg} lg:col-span-2 flex flex-col justify-between`}>
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <MapPin size={18} className="text-[#075CB5]" />
+              <h3 className={`font-bold text-sm ${text}`}>Distribuição e Cobertura Territorial</h3>
+            </div>
+            <span className="text-xs text-slate-400">11 Províncias de Moçambique</span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+            <div className="h-64 flex items-center justify-center">
+              <MozambiqueMap
+                data={strategic}
+                selectedProvince={selectedProvince}
+                onSelectProvince={setSelectedProvince}
+              />
+            </div>
+
+            <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+              <div className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
+                Resumo por Província:
+              </div>
+              {PROVINCES.map((prov) => {
+                const stat = provincialStats[prov] || { total: 0, validated: 0 }
+                return (
+                  <div
+                    key={prov}
+                    onClick={() => setSelectedProvince(prov === selectedProvince ? null : prov)}
+                    className={`p-2 rounded-lg text-xs flex items-center justify-between cursor-pointer transition ${
+                      selectedProvince === prov
+                        ? 'bg-[#075CB5] text-white font-bold'
+                        : stat.total > 0
+                        ? isDark ? 'bg-slate-800/60 hover:bg-slate-800 text-slate-200' : 'bg-slate-50 hover:bg-slate-100 text-slate-700'
+                        : isDark ? 'bg-slate-900/40 text-slate-500' : 'bg-slate-50 text-slate-400'
+                    }`}
+                  >
+                    <span className="truncate">{prov}</span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {stat.total > 0 ? (
+                        <>
+                          <span className="font-bold">{stat.total} reg.</span>
+                          <span className="text-[10px] text-emerald-400">({stat.validated} val.)</span>
+                        </>
+                      ) : (
+                        <span className="text-[10px] text-amber-400">Sem reporte</span>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ─── LINHA 3: ESTADO DOS 4 MÓDULOS & QUALIDADE DOS DADOS ─────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Gráfico de Validação por Módulo */}
+        <div className={`p-5 rounded-2xl border ${cardBg} lg:col-span-2`}>
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <BarChart3 size={18} className="text-[#075CB5]" />
+              <h3 className={`font-bold text-sm ${text}`}>Indicadores e Validação por Módulo</h3>
+            </div>
+            <span className="text-xs text-slate-400">M1 · M2 · M3 · M4</span>
+          </div>
+
+          <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={moduleBreakdown} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#1e3654' : '#e2e8f0'} />
+                <XAxis dataKey="short" tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 11 }} />
+                <YAxis tick={{ fill: isDark ? '#94a3b8' : '#64748b', fontSize: 11 }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: isDark ? '#0d1f36' : '#ffffff',
+                    borderColor: '#1e3654',
+                    borderRadius: '8px',
+                    fontSize: '11px',
+                  }}
+                />
+                <Legend wrapperStyle={{ fontSize: '11px' }} />
+                <Bar dataKey="validados" name="Registos Validados" fill="#10B981" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="pendentes" name="Pendentes / Rascunhos" fill="#F59E0B" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Qualidade e Estado da Inteligência Artificial */}
+        <div className={`p-5 rounded-2xl border ${cardBg} flex flex-col justify-between`}>
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <BrainCircuit size={18} className="text-[#C6A45C]" />
+                <h3 className={`font-bold text-sm ${text}`}>Consistência e Motor IA</h3>
+              </div>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                ACTIVO
+              </span>
+            </div>
+            <p className={`text-xs ${sub} mb-4`}>
+              Estado da ingestão, conformidade dos campos e auditoria de inteligência artificial.
+            </p>
+
+            <div className="space-y-3">
+              <div className="flex justify-between items-center text-xs">
+                <span className={sub}>Fontes Confiáveis (Grau A/B):</span>
+                <span className={`font-bold ${text}`}>{qualityStats.verifiedSourcesPct}%</span>
+              </div>
+              <div className="flex justify-between items-center text-xs">
+                <span className={sub}>Confiança Analítica Elevada:</span>
+                <span className={`font-bold ${text}`}>{qualityStats.highConfidencePct}%</span>
+              </div>
+              <div className="flex justify-between items-center text-xs">
+                <span className={sub}>Fichas com Lacunas de Informação:</span>
+                <span className="font-bold text-amber-400">{qualityStats.withGaps} registo(s)</span>
+              </div>
+              <div className="flex justify-between items-center text-xs">
+                <span className={sub}>Processamento Estatístico IA:</span>
+                <span className="font-bold text-emerald-400">Automatizado (M4)</span>
+              </div>
+              <div className="flex justify-between items-center text-xs">
+                <span className={sub}>Base de Dados Activa:</span>
+                <span className="font-bold text-[#075CB5]">MongoDB Atlas / IndexedDB</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-white/5 flex gap-2">
+            <button
+              onClick={() => onNavigate('digital')}
+              className="w-full py-2 bg-[#075CB5] hover:bg-[#003B78] text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>Ver Relatório Geral M4</span>
+              <ArrowRight size={14} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* ─── LINHA 4: TABELA DE REGISTOS RECENTES COM STATUS DE VALIDAÇÃO ──────── */}
+      <div className={`p-5 rounded-2xl border ${cardBg}`}>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 className={`font-bold text-sm ${text}`}>Acompanhamento dos Registos Submetidos</h3>
+            <p className={`text-xs ${sub}`}>Visualização operacional dos dados recebidos por módulo e estado de validação.</p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {['Todas', 'PRM', 'SERNIC', 'MINT/UTIP'].map((inst) => (
+              <button
+                key={inst}
+                onClick={() => setSelectedInstitutionFilter(inst)}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  selectedInstitutionFilter === inst
+                    ? 'bg-[#075CB5] text-white shadow-xs'
+                    : isDark ? 'bg-slate-800 text-slate-400 hover:text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {inst}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="bg-[#163A5F] text-white uppercase text-xs tracking-wider font-semibold">
-              <tr>
-                <th className="px-5 py-3">Código</th>
-                <th className="px-5 py-3">Módulo</th>
-                <th className="px-5 py-3">Província</th>
-                <th className="px-5 py-3">Data / Período</th>
-                <th className="px-5 py-3">Estado Validação</th>
-                <th className="px-5 py-3 text-right">Acção</th>
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className={`border-b ${isDark ? 'border-slate-800 text-slate-400' : 'border-slate-200 text-slate-500'}`}>
+                <th className="py-2.5 px-3">Código / ID</th>
+                <th className="py-2.5 px-3">Módulo</th>
+                <th className="py-2.5 px-3">Instituição</th>
+                <th className="py-2.5 px-3">Província</th>
+                <th className="py-2.5 px-3">Tema / Ocorrência</th>
+                <th className="py-2.5 px-3">Estado</th>
+                <th className="py-2.5 px-3 text-right">Acções</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {recentRecords.map((item) => (
-                <tr key={item.id} className="hover:bg-slate-50 transition">
-                  <td className="px-5 py-3 font-mono font-bold text-slate-800 text-sm">{item.code}</td>
-                  <td className="px-5 py-3">
-                    <span
-                      className="px-2.5 py-1 rounded-lg text-xs font-bold text-white shadow-sm"
-                      style={{ backgroundColor: item.modColor }}
-                    >
-                      {item.modName}
-                    </span>
-                  </td>
-                  <td className="px-5 py-3 font-medium text-slate-800 text-sm">{item.province}</td>
-                  <td className="px-5 py-3 text-slate-600 text-sm">{item.date}</td>
-                  <td className="px-5 py-3">
-                    <ValidationBadge status={item.status} />
-                  </td>
-                  <td className="px-5 py-3 text-right">
-                    <button
-                      onClick={() => setSelectedRecordDetail(item)}
-                      className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 ml-auto cursor-pointer"
-                    >
-                      <Eye size={13} />
-                      <span>Detalhes</span>
-                    </button>
-                  </td>
-                </tr>
-              ))}
+            <tbody className="divide-y divide-slate-800/40">
+              {allRecords
+                .filter((r) => selectedInstitutionFilter === 'Todas' || r.institution === selectedInstitutionFilter)
+                .slice(0, 8)
+                .map((rec) => (
+                  <tr key={rec.id || rec.code} className={`hover:bg-slate-800/20 transition ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                    <td className="py-2.5 px-3 font-mono font-bold text-blue-400">{rec.code || rec.id}</td>
+                    <td className="py-2.5 px-3 font-medium">{rec.moduleName}</td>
+                    <td className="py-2.5 px-3">
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-black ${
+                        rec.institution === 'SERNIC' ? 'bg-red-500/20 text-red-400' :
+                        rec.institution === 'MINT/UTIP' ? 'bg-amber-500/20 text-amber-400' :
+                        'bg-blue-500/20 text-blue-400'
+                      }`}>
+                        {rec.institution}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3">{rec.province || 'Nacional'}</td>
+                    <td className="py-2.5 px-3 truncate max-w-xs">{rec.theme || rec.category || rec.activityType || '—'}</td>
+                    <td className="py-2.5 px-3">
+                      <ValidationBadge status={rec.status || rec.recordStatus || 'Rascunho'} />
+                    </td>
+                    <td className="py-2.5 px-3 text-right">
+                      <button
+                        onClick={() => onNavigate(rec.moduleKey)}
+                        className="px-2.5 py-1 bg-slate-700/50 hover:bg-slate-700 text-slate-200 rounded text-[11px] font-bold transition cursor-pointer"
+                      >
+                        Ver Módulo
+                      </button>
+                    </td>
+                  </tr>
+                ))}
             </tbody>
           </table>
         </div>
       </div>
-
-      {/* Modal de Detalhes */}
-      {selectedRecordDetail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-slate-200">
-            <div
-              className="p-5 text-white flex items-center justify-between"
-              style={{ backgroundColor: selectedRecordDetail.modColor || '#163A5F' }}
-            >
-              <div>
-                <div className="text-xs font-bold uppercase tracking-wider opacity-80">{selectedRecordDetail.modName}</div>
-                <h3 className="text-lg font-bold mt-0.5">{selectedRecordDetail.code}</h3>
-              </div>
-              <button onClick={() => setSelectedRecordDetail(null)} className="p-1.5 rounded-full hover:bg-white/20 text-white cursor-pointer text-lg leading-none">✕</button>
-            </div>
-            <div className="p-5 space-y-4">
-              <div className="grid grid-cols-2 gap-4 pb-4 border-b border-slate-100">
-                <div>
-                  <span className="text-xs text-slate-400 font-semibold uppercase">Província</span>
-                  <div className="font-bold text-slate-800 text-base mt-0.5">{selectedRecordDetail.province}</div>
-                </div>
-                <div>
-                  <span className="text-xs text-slate-400 font-semibold uppercase">Data / Período</span>
-                  <div className="font-bold text-slate-800 text-base mt-0.5">{selectedRecordDetail.date}</div>
-                </div>
-              </div>
-              <div>
-                <span className="text-xs text-slate-400 font-semibold uppercase">Estado de Validação</span>
-                <div className="mt-1"><ValidationBadge status={selectedRecordDetail.status} /></div>
-              </div>
-              {selectedRecordDetail.description && (
-                <div>
-                  <span className="text-xs text-slate-400 font-semibold uppercase">Descrição</span>
-                  <p className="mt-1 text-sm text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-100">{selectedRecordDetail.description}</p>
-                </div>
-              )}
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button onClick={() => setSelectedRecordDetail(null)} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-semibold cursor-pointer">Fechar</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
     </div>
   )
 }

@@ -7,98 +7,208 @@ export const OFFICIAL_DEMO_PROFILES = [
   {
     username: 'admin.demo',
     password: 'UTIP-Demo-2026!',
-    name: 'Comandante Geral UTIP',
+    name: 'Comandante-Geral da PRM',
+    institution: 'PRM',
+    organicUnit: 'Comando-Geral',
+    positionTitle: 'Comandante-Geral da PRM / Administrador UTIP',
     role: 'admin_nacional',
     roleTitle: 'Administrador Nacional da UTIP',
     initials: 'CG',
     province: 'Nacional',
+    territorialLevel: 'Nacional',
     unit: 'Comando Geral da PRM — UTIP Central',
     functionalId: 'PRM-DIR-001',
-    permissions: ['all', 'manage_users', 'governance', 'export', 'validate', 'edit', 'delete', 'view_executive', 'export_executive'],
+    authorizedModules: [1, 2, 3, 4],
+    permissions: ['consulta', 'insercao', 'edicao', 'validacao', 'exportacao', 'administracao', 'executivo_mint', 'all', 'manage_users', 'governance'],
   },
   {
-    username: 'direcao.nacional',
+    username: 'ministro.demo',
     password: 'UTIP-Demo-2026!',
-    name: 'Coordenador Nacional de Inteligência',
-    role: 'direcao_nacional',
-    roleTitle: 'Direcção / Coordenação Nacional de Inteligência',
-    initials: 'CN',
+    name: 'Ministro do Interior',
+    institution: 'MINT',
+    organicUnit: 'Gabinete Ministerial',
+    positionTitle: 'Ministro do Interior da República de Moçambique',
+    role: 'dirigente_executivo',
+    roleTitle: 'Ministro do Interior — Decisão Superior',
+    initials: 'MI',
     province: 'Nacional',
-    unit: 'Direcção de Inteligência Policial PRM',
-    functionalId: 'PRM-INT-002',
-    permissions: ['view', 'consolidate', 'validate', 'export_reports', 'view_executive', 'export_executive', 'alerts_management'],
+    territorialLevel: 'Nacional',
+    unit: 'Gabinete do Ministro do Interior — MINT',
+    functionalId: 'MINT-MIN-001',
+    authorizedModules: [1, 2, 3, 4],
+    permissions: ['consulta', 'exportacao', 'executivo_mint', 'view_executive', 'export_executive', 'view_national', 'ai_chat'],
   },
   {
-    username: 'resp.provincial',
+    username: 'diretor.sernic',
     password: 'UTIP-Demo-2026!',
-    name: 'Chefe de Secção Provincial de Sofala',
+    name: 'Director-Geral do SERNIC',
+    institution: 'SERNIC',
+    organicUnit: 'Direcção Central',
+    positionTitle: 'Director-Geral do SERNIC',
+    role: 'direcao_nacional',
+    roleTitle: 'Director-Geral do SERNIC — Investigação Criminal',
+    initials: 'DS',
+    province: 'Nacional',
+    territorialLevel: 'Nacional',
+    unit: 'Direcção Central do SERNIC — Maputo',
+    functionalId: 'SERNIC-DIR-001',
+    authorizedModules: [2, 4],
+    permissions: ['consulta', 'insercao', 'edicao', 'validacao', 'exportacao', 'view_executive'],
+  },
+  {
+    username: 'com.prov.sofala',
+    password: 'UTIP-Demo-2026!',
+    name: 'Comandante Provincial da PRM — Sofala',
+    institution: 'PRM',
+    organicUnit: 'Comando Provincial',
+    positionTitle: 'Comandante Provincial da PRM',
     role: 'responsavel_provincial',
-    roleTitle: 'Responsável Provincial de Inteligência',
-    initials: 'RP',
+    roleTitle: 'Comandante Provincial da PRM de Sofala',
+    initials: 'CP',
     province: 'Sofala',
+    territorialLevel: 'Provincial',
     unit: 'Comando Provincial da PRM — Sofala',
     functionalId: 'PRM-PROV-003',
-    permissions: ['view_provincial', 'create', 'edit_provincial', 'validate_provincial', 'export_reports'],
+    authorizedModules: [1, 2, 3],
+    permissions: ['consulta', 'insercao', 'edicao', 'validacao', 'exportacao', 'view_provincial'],
   },
   {
-    username: 'tecnico.recolha',
+    username: 'dir.prov.nampula',
     password: 'UTIP-Demo-2026!',
-    name: 'Técnico de Recolha de Cabo Delgado',
+    name: 'Director Provincial do SERNIC — Nampula',
+    institution: 'SERNIC',
+    organicUnit: 'Direcção Provincial',
+    positionTitle: 'Director Provincial do SERNIC',
+    role: 'responsavel_provincial',
+    roleTitle: 'Director Provincial do SERNIC de Nampula',
+    initials: 'DP',
+    province: 'Nampula',
+    territorialLevel: 'Provincial',
+    unit: 'Direcção Provincial do SERNIC — Nampula',
+    functionalId: 'SERNIC-PROV-004',
+    authorizedModules: [2],
+    permissions: ['consulta', 'insercao', 'edicao', 'validacao', 'exportacao', 'view_provincial'],
+  },
+  {
+    username: 'com.dist.pemba',
+    password: 'UTIP-Demo-2026!',
+    name: 'Comandante Distrital da PRM — Pemba',
+    institution: 'PRM',
+    organicUnit: 'Comando Distrital',
+    positionTitle: 'Comandante Distrital da PRM',
     role: 'tecnico_recolha',
-    roleTitle: 'Técnico Provincial de Recolha',
-    initials: 'TR',
+    roleTitle: 'Comandante Distrital da PRM de Pemba',
+    initials: 'CD',
     province: 'Cabo Delgado',
-    unit: 'Secção de Informações Policiais de Pemba',
-    functionalId: 'PRM-REC-004',
-    permissions: ['view_provincial', 'create', 'edit_draft'],
+    district: 'Pemba',
+    territorialLevel: 'Distrital',
+    unit: 'Comando Distrital da PRM — Pemba',
+    functionalId: 'PRM-DIST-005',
+    authorizedModules: [2, 3],
+    permissions: ['consulta', 'insercao', 'edicao', 'exportacao', 'view_provincial'],
+  },
+  {
+    username: 'chefe.esquadra',
+    password: 'UTIP-Demo-2026!',
+    name: 'Comandante da 1.ª Esquadra — Maputo',
+    institution: 'PRM',
+    organicUnit: 'Esquadra',
+    positionTitle: 'Comandante de Esquadra Policial',
+    role: 'tecnico_recolha',
+    roleTitle: 'Comandante da 1.ª Esquadra de Maputo Cidade',
+    initials: 'CE',
+    province: 'Maputo Cidade',
+    territorialLevel: 'Local',
+    unit: '1.ª Esquadra da PRM — Maputo Cidade',
+    functionalId: 'PRM-ESQ-006',
+    authorizedModules: [3],
+    permissions: ['consulta', 'insercao', 'edicao'],
+  },
+  {
+    username: 'analista.central',
+    password: 'UTIP-Demo-2026!',
+    name: 'Analista Central de Inteligência UTIP',
+    institution: 'PRM',
+    organicUnit: 'Comando-Geral',
+    positionTitle: 'Analista de Inteligência Integrada',
+    role: 'analista',
+    roleTitle: 'Analista de Inteligência Policial',
+    initials: 'AC',
+    province: 'Nacional',
+    territorialLevel: 'Nacional',
+    unit: 'Gabinete de Análise Prospectiva e Tendências — UTIP',
+    functionalId: 'PRM-ANA-007',
+    authorizedModules: [1, 2, 3, 4],
+    permissions: ['consulta', 'insercao', 'edicao', 'exportacao', 'ai_analysis', 'view_national'],
+  },
+  // Aliases de compatibilidade histórica
+  {
+    username: 'dirigente.executivo',
+    password: 'UTIP-Demo-2026!',
+    name: 'Ministro do Interior (Gabinete Executivo)',
+    institution: 'MINT',
+    organicUnit: 'Gabinete Ministerial',
+    positionTitle: 'Ministro do Interior',
+    role: 'dirigente_executivo',
+    roleTitle: 'Dirigente com Acesso ao Relatório Executivo',
+    initials: 'MI',
+    province: 'Nacional',
+    territorialLevel: 'Nacional',
+    unit: 'Gabinete do Ministro do Interior — Moçambique',
+    functionalId: 'MINT-DIR-008',
+    authorizedModules: [1, 2, 3, 4],
+    permissions: ['consulta', 'exportacao', 'executivo_mint', 'view_executive', 'export_executive', 'view_national', 'ai_chat'],
   },
   {
     username: 'analista.demo',
     password: 'UTIP-Demo-2026!',
     name: 'Analista Chefe de Cenários',
+    institution: 'PRM',
+    organicUnit: 'Comando-Geral',
+    positionTitle: 'Analista Chefe de Cenários',
     role: 'analista',
     roleTitle: 'Analista de Inteligência Policial',
     initials: 'AC',
     province: 'Nacional',
+    territorialLevel: 'Nacional',
     unit: 'Gabinete de Análise Prospectiva e Tendências',
     functionalId: 'PRM-ANA-005',
-    permissions: ['view', 'create', 'edit_own', 'ai_analysis', 'export_reports', 'filter_center'],
+    authorizedModules: [1, 2, 3, 4],
+    permissions: ['consulta', 'insercao', 'edicao', 'exportacao', 'ai_analysis', 'view_national'],
   },
   {
     username: 'validador.demo',
     password: 'UTIP-Demo-2026!',
     name: 'Oficial Superior de Validação',
+    institution: 'PRM',
+    organicUnit: 'Comando-Geral',
+    positionTitle: 'Oficial de Validação e Qualidade',
     role: 'validador',
     roleTitle: 'Responsável pela Validação de Informação',
     initials: 'OV',
     province: 'Nacional',
+    territorialLevel: 'Nacional',
     unit: 'Gabinete de Controlo de Qualidade e Validação PRM',
     functionalId: 'PRM-VAL-006',
-    permissions: ['view', 'validate', 'return_correction', 'audit_records'],
+    authorizedModules: [1, 2, 3, 4],
+    permissions: ['consulta', 'validacao', 'exportacao', 'view_national'],
   },
   {
     username: 'ministerio.demo',
     password: 'UTIP-Demo-2026!',
     name: 'Assessor Técnico do Ministério do Interior',
+    institution: 'MINT',
+    organicUnit: 'Gabinete Ministerial',
+    positionTitle: 'Assessor Técnico do Ministro',
     role: 'utilizador_ministerio',
     roleTitle: 'Utilizador do Ministério do Interior',
     initials: 'MI',
     province: 'Nacional',
+    territorialLevel: 'Nacional',
     unit: 'Gabinete Técnico — Ministério do Interior (MINT)',
     functionalId: 'MINT-TEC-007',
-    permissions: ['view_national', 'view_executive', 'filter_center', 'export_reports'],
-  },
-  {
-    username: 'dirigente.executivo',
-    password: 'UTIP-Demo-2026!',
-    name: 'Ministro / Dirigente Superior do MINT',
-    role: 'dirigente_executivo',
-    roleTitle: 'Dirigente com Acesso ao Relatório Executivo',
-    initials: 'DE',
-    province: 'Nacional',
-    unit: 'Gabinete do Ministro do Interior — Moçambique',
-    functionalId: 'MINT-DIR-008',
-    permissions: ['view_executive', 'export_executive', 'view_national', 'ai_chat'],
+    authorizedModules: [1, 2, 3, 4],
+    permissions: ['consulta', 'exportacao', 'executivo_mint', 'view_national', 'view_executive'],
   },
 ]
 
@@ -127,7 +237,7 @@ export function AuthProvider({ children }) {
 
     try {
       const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), 6000)
+      const timeoutId = setTimeout(() => controller.abort(), 4000)
 
       const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
         method: 'POST',
@@ -137,50 +247,51 @@ export function AuthProvider({ children }) {
       })
       clearTimeout(timeoutId)
 
-      const data = await res.json()
+      if (res.ok) {
+        const data = await res.json()
+        if (data.success && data.token) {
+          setAuthToken(data.token)
 
-      if (res.ok && data.success && data.token) {
-        setAuthToken(data.token)
+          const sessionUser = {
+            id: data.user.id || data.user._id,
+            username: data.user.username,
+            name: data.user.name,
+            institution: data.user.institution || 'PRM',
+            organicUnit: data.user.organicUnit || 'Comando-Geral',
+            positionTitle: data.user.positionTitle || data.user.roleTitle || 'Oficial UTIP',
+            role: data.user.role,
+            roleTitle: data.user.roleTitle,
+            province: data.user.province || 'Nacional',
+            territorialLevel: data.user.territorialLevel || 'Nacional',
+            department: data.user.department,
+            functionalId: data.user.functionalId || 'PRM-001',
+            authorizedModules: data.user.authorizedModules || [1, 2, 3, 4],
+            permissions: data.user.permissions || ['all'],
+            initials: data.user.name
+              ? data.user.name
+                  .split(' ')
+                  .map((n) => n[0])
+                  .slice(0, 2)
+                  .join('')
+                  .toUpperCase()
+              : 'UT',
+            loginAt: new Date().toISOString(),
+          }
 
-        const sessionUser = {
-          id: data.user.id || data.user._id,
-          username: data.user.username,
-          name: data.user.name,
-          role: data.user.role,
-          roleTitle: data.user.roleTitle,
-          province: data.user.province,
-          department: data.user.department,
-          functionalId: data.user.functionalId || 'PRM-001',
-          permissions: data.user.permissions || ['all'],
-          initials: data.user.name
-            ? data.user.name
-                .split(' ')
-                .map((n) => n[0])
-                .slice(0, 2)
-                .join('')
-                .toUpperCase()
-            : 'UT',
-          loginAt: new Date().toISOString(),
+          setUser(sessionUser)
+          try {
+            sessionStorage.setItem('utip_auth_user', JSON.stringify(sessionUser))
+          } catch {}
+
+          setLoading(false)
+          return { success: true }
         }
-
-        setUser(sessionUser)
-        try {
-          sessionStorage.setItem('utip_auth_user', JSON.stringify(sessionUser))
-        } catch {}
-
-        setLoading(false)
-        return { success: true }
-      } else if (res.status === 401 || res.status === 400) {
-        setLoading(false)
-        const errMsg = data.message || 'Credenciais inválidas. Verifique os dados introduzidos.'
-        setAuthError(errMsg)
-        return { success: false, error: errMsg }
       }
     } catch (netErr) {
       console.warn('API indisponível, usando autenticação segura local:', netErr.message)
     }
 
-    // Fallback com verificação dos 8 perfis oficiais
+    // Fallback com verificação dos perfis institucionais oficiais
     const fallbackUser = FALLBACK_USERS[cleanUser]
     if (fallbackUser && fallbackUser.password === password) {
       setUser(fallbackUser)
@@ -211,11 +322,41 @@ export function AuthProvider({ children }) {
     }
   }
 
+  // Verificações funcionais de permissões e escopo territorial
   const hasPermission = (perm) => {
     if (!user) return false
     if (user.role === 'admin' || user.role === 'admin_nacional') return true
     if (user.permissions?.includes('all')) return true
     return user.permissions?.includes(perm) || false
+  }
+
+  const canAccessModule = (modNumber) => {
+    if (!user) return false
+    if (user.role === 'admin' || user.role === 'admin_nacional') return true
+    if (user.permissions?.includes('all')) return true
+    if (!user.authorizedModules || !user.authorizedModules.length) return true
+    return user.authorizedModules.includes(Number(modNumber))
+  }
+
+  const canCreate = () => {
+    return hasPermission('insercao') || hasPermission('create') || hasPermission('all')
+  }
+
+  const canEdit = () => {
+    return hasPermission('edicao') || hasPermission('edit') || hasPermission('all')
+  }
+
+  const canValidate = () => {
+    return hasPermission('validacao') || hasPermission('validate') || hasPermission('all')
+  }
+
+  const canExport = () => {
+    return hasPermission('exportacao') || hasPermission('export') || hasPermission('all')
+  }
+
+  const isMinisterial = () => {
+    if (!user) return false
+    return user.institution === 'MINT' || hasPermission('executivo_mint') || user.role === 'dirigente_executivo' || user.role === 'utilizador_ministerio' || user.role === 'admin_nacional'
   }
 
   return (
@@ -229,6 +370,12 @@ export function AuthProvider({ children }) {
         logout,
         switchProfile,
         hasPermission,
+        canAccessModule,
+        canCreate,
+        canEdit,
+        canValidate,
+        canExport,
+        isMinisterial,
         officialProfiles: OFFICIAL_DEMO_PROFILES,
         demoUsers: OFFICIAL_DEMO_PROFILES,
       }}

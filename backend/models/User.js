@@ -19,35 +19,54 @@ const UserSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
-    // 8 Perfis Oficiais UTIP + compatibilidade
+    // Instituição: PRM, SERNIC ou MINT
+    institution: {
+      type: String,
+      required: true,
+      enum: ['PRM', 'SERNIC', 'MINT'],
+      default: 'PRM',
+    },
+    // Unidade Orgânica (ex: Comando-Geral, Direcção Central, Gabinete Ministerial, etc.)
+    organicUnit: {
+      type: String,
+      default: 'Comando-Geral',
+    },
+    // Nível Territorial: Nacional, Provincial, Distrital, Local
+    territorialLevel: {
+      type: String,
+      enum: ['Nacional', 'Provincial', 'Distrital', 'Local', 'Esquadra', 'Posto'],
+      default: 'Nacional',
+    },
+    // Província de actuação
+    province: {
+      type: String,
+      default: 'Nacional',
+    },
+    // Distrito (se aplicável)
+    district: {
+      type: String,
+      default: '',
+    },
+    // Cargo ou Função formal (sem misturar comandante PRM com director SERNIC)
+    positionTitle: {
+      type: String,
+      required: true,
+      default: 'Oficial de Inteligência Policial',
+    },
+    // Papel do sistema / nível técnico
     role: {
       type: String,
       required: true,
-      enum: [
-        'admin_nacional',
-        'direcao_nacional',
-        'responsavel_provincial',
-        'tecnico_recolha',
-        'analista',
-        'validador',
-        'utilizador_ministerio',
-        'dirigente_executivo',
-        // Aliases de compatibilidade
-        'admin',
-        'comandante',
-        'operador',
-        'auditor',
-      ],
       default: 'analista',
     },
     roleTitle: {
       type: String,
-      required: true,
-      default: 'Analista de Informações',
+      default: 'Oficial de Inteligência',
     },
-    province: {
-      type: String,
-      default: 'Nacional',
+    // Módulos com autorização de acesso: [1, 2, 3, 4]
+    authorizedModules: {
+      type: [Number],
+      default: [1, 2, 3, 4],
     },
     department: {
       type: String,
@@ -55,12 +74,13 @@ const UserSchema = new mongoose.Schema(
     },
     functionalId: {
       type: String,
-      default: 'PRM-UTIP-001',
+      default: 'MZ-POL-001',
     },
     active: {
       type: Boolean,
       default: true,
     },
+    // Permissões granulares: consulta, insercao, edicao, validacao, exportacao, administracao, executivo_mint
     permissions: [
       {
         type: String,

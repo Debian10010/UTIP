@@ -40,25 +40,70 @@ export async function protect(req, res, next) {
 }
 
 /**
- * RBAC Middleware
- * Roles:
- * - admin: Administrador de Sistema
- * - comandante: Comandante Geral / Direcção Superior
- * - analista: Analista de Inteligência Policial
- * - responsavel_provincial: Responsável Provincial
- * - operador: Operador Autorizado
- * - auditor: Auditor de Conformidade e Direitos
+ * RBAC Middleware compatível com a Hierarquia PRM / SERNIC / MINT
+ * Verifica se o utilizador possui o papel ou permissão necessária.
  */
-export function authorize(...roles) {
+export function authorize(...rolesOrPerms) {
   return (req, res, next) => {
     if (!req.user) {
       return res.status(401).json({ success: false, message: 'Utilizador não autenticado.' })
     }
 
-    if (!roles.includes(req.user.role)) {
+    const u = req.user
+
+    // Administradores e Comando Superior têm acesso irrestrito
+    if (
+      u.role === 'admin' ||
+      u.role === 'admin_nacional' ||
+      u.permissions?.includes('all') ||
+      u.permissions?.includes('administracao')
+    ) {
+      return next()
+    }
+
+    // Verifica compatibilidade de papéis institucionais
+    const matchesRole = rolesOrPerms.some((r) => {
+      if (r === u.role) return true
+      if (r === 'admin' && (u.role === 'admin_nacional' || u.permissions?.includes('administracao'))) return true
+      if (r === 'comandante' && (u.role === 'direcao_nacional' || u.role === 'dirigente_executivo' || u.institution === 'PRM')) return true
+      return false
+    })
+
+    // Verifica permissões granulares
+    const matchesPerm = rolesOrPerms.some((p) => u.permissions?.includes(p))
+
+    if (!matchesRole && !matchesPerm) {
       return res.status(403).json({
         success: false,
-        message: `Acesso interdito. O perfil '${req.user.roleTitle || req.user.role}' não tem permissão para executar esta acção.`,
+        message: `Acesso interdito. O utilizador '${u.name}' (${u.positionTitle || u.roleTitle}) da ${u.institution || 'instituição'} não possui a autorização necessária.`,
+      })
+    }
+    next()
+  }
+}
+
+/**
+ * Middleware para validar autorização específica por módulo
+ */
+export function checkModuleAccess(moduleNumber) {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ success: false, message: 'Utilizador não autenticado.' })
+    }
+    const u = req.user
+    if (
+      u.role === 'admin' ||
+      u.role === 'admin_nacional' ||
+      u.permissions?.includes('all') ||
+      u.permissions?.includes('administracao')
+    ) {
+      return next()
+    }
+
+    if (u.authorizedModules && u.authorizedModules.length > 0 && !u.authorizedModules.includes(Number(moduleNumber))) {
+      return res.status(403).json({
+        success: false,
+        message: `Acesso recusado ao Módulo ${moduleNumber}. O utilizador não possui autorização funcional para este módulo.`,
       })
     }
     next()

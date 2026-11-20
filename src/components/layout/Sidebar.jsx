@@ -14,7 +14,6 @@ import {
   LogOut,
   X,
   Shield,
-  Layers,
   Upload,
 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
@@ -25,56 +24,65 @@ export default function Sidebar({
   isOpen,
   onClose,
   recordCounts,
-  onOpenRecordModal,
 }) {
-  const { logout, user } = useAuth()
+  const { logout, user, canAccessModule, hasPermission, isMinisterial } = useAuth()
 
   const navItems = [
+    // 1. Dashboards Institucionais
     {
       id: 'ministerio',
       label: 'Ministério do Interior',
-      sub: 'Painel Executivo Ministerial',
+      sub: 'Painel Executivo Ministerial (Decisão Superior)',
       icon: Shield,
       color: '#C6A45C',
       badge: 'MINT',
+      visible: isMinisterial() || user?.role === 'admin_nacional',
     },
     {
       id: 'national',
       label: 'Painel Geral UTIP',
+      sub: 'Centro de Acompanhamento Interno',
       icon: LayoutDashboard,
       color: '#38bdf8',
+      visible: true,
     },
+
+    // 2. Módulos Operacionais e Especializados
     {
       id: 'strategic',
       label: 'Módulo 1',
-      sub: 'Inteligência Estratégica',
+      sub: 'Inteligência Estratégica (Comando/Analistas)',
       icon: Globe2,
       color: '#3b82f6',
       badge: recordCounts?.strategic,
+      visible: canAccessModule(1),
     },
     {
       id: 'criminal',
       label: 'Módulo 2',
-      sub: 'Inteligência Criminal',
+      sub: 'Inteligência Criminal (PRM & SERNIC)',
       icon: ShieldAlert,
       color: '#ef4444',
       badge: recordCounts?.criminal,
+      visible: canAccessModule(2),
     },
     {
       id: 'operational',
       label: 'Módulo 3',
-      sub: 'Inteligência Operacional e Territorial',
+      sub: 'Operacional e Territorial (Esquadras/Distritos)',
       icon: ShieldCheck,
       color: '#10b981',
       badge: recordCounts?.operational,
+      visible: canAccessModule(3),
     },
     {
       id: 'digital',
       label: 'Módulo 4',
-      sub: 'Inteligência Digital, Dados e IA',
+      sub: 'Inteligência Integrada, Dados e IA',
       icon: BrainCircuit,
       color: '#a855f7',
       badge: recordCounts?.digital,
+      visible: canAccessModule(4),
     },
     {
       id: 'import',
@@ -82,24 +90,31 @@ export default function Sidebar({
       sub: 'Módulos 1, 2 e 3 — Excel',
       icon: Upload,
       color: '#C6A45C',
+      visible: hasPermission('insercao') || hasPermission('administracao') || user?.role === 'admin_nacional',
     },
-    { divider: true },
+
+    { divider: true, visible: true },
+
+    // 3. Ferramentas Integradas e Governação
     {
       id: 'records',
       label: 'Registos Integrados',
       icon: ClipboardList,
       badge: recordCounts?.total,
+      visible: true,
     },
     {
       id: 'maps',
       label: 'Mapas e Georreferência',
       icon: MapPinned,
       color: '#38bdf8',
+      visible: true,
     },
     {
       id: 'reports',
-      label: 'Relatórios',
+      label: 'Relatórios Integrados',
       icon: FileBarChart,
+      visible: true,
     },
     {
       id: 'alerts',
@@ -107,18 +122,28 @@ export default function Sidebar({
       icon: Bell,
       badge: 12,
       badgeRed: true,
+      visible: true,
     },
     {
       id: 'users',
       label: 'Gestão de Utilizadores',
+      sub: 'Hierarquia PRM / SERNIC / MINT',
       icon: Users,
+      visible: hasPermission('administracao') || user?.role === 'admin_nacional',
     },
     {
       id: 'settings',
-      label: 'Configurações',
+      label: 'Configurações do Sistema',
       icon: Settings,
+      visible: hasPermission('administracao') || user?.role === 'admin_nacional',
     },
   ]
+
+  const instBadgeColors = {
+    PRM: 'bg-blue-600/30 text-blue-300 border-blue-500/40',
+    SERNIC: 'bg-red-600/30 text-red-300 border-red-500/40',
+    MINT: 'bg-amber-600/30 text-amber-300 border-amber-500/40',
+  }
 
   return (
     <>
@@ -169,7 +194,7 @@ export default function Sidebar({
 
         {/* Navigation List */}
         <div className="flex-1 overflow-y-auto py-3 px-2 space-y-1">
-          {navItems.map((item, idx) => {
+          {navItems.filter((i) => i.visible !== false).map((item, idx) => {
             if (item.divider) {
               return <div key={idx} className="my-2 border-t border-slate-800/80 mx-2" />
             }
@@ -181,10 +206,12 @@ export default function Sidebar({
             let activeClass = 'bg-[#1E60AA] text-white font-bold shadow-md border-l-4 border-[#38bdf8]'
             if (item.id === 'ministerio') {
               activeClass = 'bg-[#0A2E5C] text-white font-bold shadow-md border-l-4 border-[#C6A45C]'
+            } else if (item.id === 'national') {
+              activeClass = 'bg-[#0b335c] text-white font-bold shadow-md border-l-4 border-[#38bdf8]'
             } else if (item.id === 'operational') {
               activeClass = 'bg-[#0f4d36] text-white font-bold shadow-md border-l-4 border-[#10b981]'
             } else if (item.id === 'digital') {
-              activeClass = 'bg-[#1E60AA] text-white font-bold shadow-md border-l-4 border-[#06B6D4]'
+              activeClass = 'bg-[#4a1d75] text-white font-bold shadow-md border-l-4 border-[#a855f7]'
             } else if (item.id === 'criminal') {
               activeClass = 'bg-[#7f1d1d] text-white font-bold shadow-md border-l-4 border-[#ef4444]'
             } else if (item.id === 'strategic') {
@@ -198,22 +225,22 @@ export default function Sidebar({
                   onNavigate(item.id)
                   onClose()
                 }}
-                className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl font-medium text-sm transition cursor-pointer ${
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-sm transition cursor-pointer ${
                   isSelected
                     ? activeClass
                     : 'text-slate-300 hover:bg-[#122842] hover:text-white'
                 }`}
               >
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <Icon
-                    size={21}
+                    size={19}
                     className="shrink-0"
                     style={{ color: isSelected ? '#ffffff' : item.color || '#94a3b8' }}
                   />
                   <div className="text-left truncate">
-                    <div className="truncate font-semibold text-sm leading-tight">{item.label}</div>
+                    <div className="truncate font-semibold text-xs leading-tight">{item.label}</div>
                     {item.sub && (
-                      <div className="text-xs text-slate-300 font-normal leading-tight truncate mt-0.5">
+                      <div className="text-[11px] text-slate-300 font-normal leading-tight truncate mt-0.5 opacity-90">
                         {item.sub}
                       </div>
                     )}
@@ -222,7 +249,7 @@ export default function Sidebar({
 
                 {item.badge !== undefined && (
                   <span
-                    className={`px-2 py-0.5 rounded-full text-xs font-black shrink-0 ${
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-black shrink-0 ${
                       item.badgeRed
                         ? 'bg-[#D01B28] text-white'
                         : isSelected
@@ -238,36 +265,54 @@ export default function Sidebar({
           })}
         </div>
 
-        {/* Footer */}
-        <div className="p-4 border-t border-[#162f4c] bg-[#071322] space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#1E60AA] to-[#0A2E5C] border border-[#38bdf8]/40 flex items-center justify-center text-white font-bold text-sm shrink-0 shadow">
-              {user?.name?.charAt(0) || 'U'}
+        {/* Profile Footer */}
+        <div className="p-3 border-t border-[#162f4c] bg-[#071322] space-y-2.5">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#1E60AA] to-[#0A2E5C] border border-[#38bdf8]/40 flex items-center justify-center text-white font-bold text-xs shrink-0 shadow">
+              {user?.initials || user?.name?.charAt(0) || 'U'}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="font-bold text-white truncate text-sm">{user?.name}</div>
-              <div className="text-xs text-slate-400 truncate">{user?.roleTitle}</div>
-              {user?.province && <div className="text-[11px] text-[#38bdf8] font-medium truncate">{user?.province}</div>}
+              <div className="flex items-center gap-1.5">
+                <span className="font-bold text-white truncate text-xs">{user?.name}</span>
+                {user?.institution && (
+                  <span
+                    className={`text-[9px] font-black px-1.5 py-0.2 rounded border ${
+                      instBadgeColors[user.institution] || 'bg-slate-700 text-slate-300 border-slate-600'
+                    }`}
+                  >
+                    {user.institution}
+                  </span>
+                )}
+              </div>
+              <div className="text-[11px] text-slate-300 truncate">
+                {user?.positionTitle || user?.roleTitle}
+              </div>
+              <div className="text-[10px] text-[#38bdf8] font-medium truncate flex items-center gap-1 mt-0.5">
+                <span>{user?.province || 'Nacional'}</span>
+                {user?.territorialLevel && user?.territorialLevel !== 'Nacional' && (
+                  <span className="text-slate-400">· {user.territorialLevel}</span>
+                )}
+              </div>
             </div>
             <button
               onClick={logout}
-              className="p-2 rounded-lg text-rose-400 hover:bg-rose-950/40 hover:text-rose-300 transition cursor-pointer"
+              className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-950/40 hover:text-rose-300 transition cursor-pointer"
               title="Terminar Sessão"
             >
-              <LogOut size={18} />
+              <LogOut size={16} />
             </button>
           </div>
 
-          <div className="pt-2 border-t border-white/5 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-slate-300 font-bold text-xs">
+          <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[11px] text-slate-400">
+            <div className="flex items-center gap-1.5 font-bold text-slate-300">
               <img
                 src="/emblema-mocambique.png"
                 alt="Emblema de Moçambique"
-                className="w-4 h-4 object-contain"
+                className="w-3.5 h-3.5 object-contain"
               />
               <span>República de Moçambique</span>
             </div>
-            <span className="font-mono text-slate-400 text-xs">v2.0 IA</span>
+            <span className="font-mono text-[10px] text-[#C6A45C]">PRM · SERNIC · MINT</span>
           </div>
         </div>
       </aside>

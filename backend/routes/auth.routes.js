@@ -46,11 +46,17 @@ router.post('/login', auditAction('LOGIN_ATTEMPT', 'auth'), async (req, res) => 
         id: user._id,
         username: user.username,
         name: user.name,
+        institution: user.institution || 'PRM',
+        organicUnit: user.organicUnit || 'Comando-Geral',
+        territorialLevel: user.territorialLevel || 'Nacional',
+        positionTitle: user.positionTitle || user.roleTitle || 'Oficial de Inteligência',
         role: user.role,
         roleTitle: user.roleTitle,
-        province: user.province,
+        province: user.province || 'Nacional',
+        district: user.district || '',
+        authorizedModules: user.authorizedModules || [1, 2, 3, 4],
+        permissions: user.permissions || ['all'],
         department: user.department,
-        permissions: user.permissions,
       },
     })
   } catch (err) {
@@ -83,15 +89,30 @@ router.get('/users', protect, async (req, res) => {
   }
 })
 
-// POST /api/auth/users (Criar novo utilizador no MongoDB Atlas)
+// POST /api/auth/users (Criar novo utilizador no MongoDB Atlas com hierarquia institucional)
 router.post(
   '/users',
   protect,
-  authorize('admin', 'comandante'),
+  authorize('admin', 'admin_nacional', 'administracao', 'comandante'),
   auditAction('CREATE_USER', 'auth'),
   async (req, res) => {
     try {
-      const { username, password, name, role, roleTitle, department, province, permissions } = req.body
+      const {
+        username,
+        password,
+        name,
+        institution,
+        organicUnit,
+        territorialLevel,
+        province,
+        district,
+        positionTitle,
+        role,
+        roleTitle,
+        authorizedModules,
+        permissions,
+        department,
+      } = req.body
 
       if (!username || !password || !name) {
         return res.status(400).json({
@@ -109,40 +130,34 @@ router.post(
         })
       }
 
-      const roleTitles = {
-        admin: 'Administrador de Sistema',
-        comandante: 'Comandante Geral / Direcção Superior',
-        analista: 'Analista de Inteligência Policial',
-        responsavel_provincial: 'Responsável Provincial de Inteligência',
-        operador: 'Operador de Registos Autorizado',
-        auditor: 'Auditor de Conformidade e Direitos',
-      }
-
+      const validInstitution = ['PRM', 'SERNIC', 'MINT'].includes(institution) ? institution : 'PRM'
+      const assignedTitle = positionTitle || roleTitle || 'Oficial de Inteligência Policial'
       const assignedRole = role || 'analista'
-      const assignedTitle = roleTitle || roleTitles[assignedRole] || 'Analista de Informações'
-
-      const defaultPermissions = {
-        admin: ['all', 'manage_users', 'governance', 'export', 'validate', 'edit', 'delete'],
-        comandante: ['all', 'export', 'validate', 'view_national'],
-        analista: ['view', 'create', 'edit_own', 'export_reports'],
-        responsavel_provincial: ['view_province', 'create', 'edit_own', 'validate_province'],
-        operador: ['create', 'view_assigned'],
-        auditor: ['view_all', 'audit_logs', 'export'],
-      }
 
       const userPermissions =
         Array.isArray(permissions) && permissions.length > 0
           ? permissions
-          : defaultPermissions[assignedRole] || ['view', 'create']
+          : ['consulta', 'insercao', 'edicao']
+
+      const userModules =
+        Array.isArray(authorizedModules) && authorizedModules.length > 0
+          ? authorizedModules
+          : [1, 2, 3, 4]
 
       const newUser = await User.create({
         username: cleanUsername,
         password,
         name: name.trim(),
+        institution: validInstitution,
+        organicUnit: organicUnit || (validInstitution === 'PRM' ? 'Comando-Geral' : validInstitution === 'SERNIC' ? 'Direcção Central' : 'Gabinete Ministerial'),
+        territorialLevel: territorialLevel || 'Nacional',
+        province: province || 'Nacional',
+        district: district || '',
+        positionTitle: assignedTitle,
         role: assignedRole,
         roleTitle: assignedTitle,
-        department: department || 'UTIP – Unidade Técnica de Inteligência Policial',
-        province: province || 'Nacional',
+        authorizedModules: userModules,
+        department: department || `${validInstitution} — UTIP Central`,
         permissions: userPermissions,
         active: true,
       })
@@ -153,7 +168,7 @@ router.post(
 
       res.status(201).json({
         success: true,
-        message: 'Utilizador criado com sucesso no MongoDB Atlas.',
+        message: 'Utilizador criado com sucesso no MongoDB Atlas com perfil institucional.',
         user: userObj,
       })
     } catch (err) {
@@ -167,7 +182,7 @@ router.post(
 router.delete(
   '/users/:id',
   protect,
-  authorize('admin', 'comandante'),
+  authorize('admin', 'admin_nacional', 'administracao', 'comandante'),
   auditAction('DELETE_USER', 'auth'),
   async (req, res) => {
     try {
