@@ -448,7 +448,11 @@ export default function Module4Digital({
   const [uploadingAll, setUploadingAll] = useState(false)
   const [isSimulatedLoading, setIsSimulatedLoading] = useState(false)
   const [importSuccessBanner, setImportSuccessBanner] = useState(null)
-  const uploadFileRefs = { 1: useRef(null), 2: useRef(null), 3: useRef(null) }
+  // useRef deve ser chamado no nível superior, não dentro de objecto
+  const uploadFileRef1 = useRef(null)
+  const uploadFileRef2 = useRef(null)
+  const uploadFileRef3 = useRef(null)
+  const uploadFileRefs = { 1: uploadFileRef1, 2: uploadFileRef2, 3: uploadFileRef3 }
 
   const handleExcelFileSelect = (modId, file) => {
     if (!file) return
