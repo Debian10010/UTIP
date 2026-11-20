@@ -244,6 +244,26 @@ export default function MinistryDashboard({ data, onNavigate, onOpenRecordModal,
   return (
     <div className="space-y-5">
 
+      {/* ─── FAIXA EXECUTIVA DE AUDITORIA E METADADOS MINISTERIAIS ─── */}
+      <div className="bg-[#0D1F3C] border border-[#C6A45C]/40 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between text-xs text-slate-300 gap-2">
+        <div className="flex items-center gap-2">
+          <span className="text-slate-400 font-bold uppercase">Período:</span>
+          <span className="font-semibold text-white">Outubro 2026</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-slate-400 font-bold uppercase">Âmbito:</span>
+          <span className="font-semibold text-white">Nacional — República de Moçambique</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-slate-400 font-bold uppercase">Origem:</span>
+          <span className="font-semibold text-emerald-400">Módulos 1, 2 e 3 (Boletins Consolidados)</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-slate-400 font-bold uppercase">Nível:</span>
+          <span className="font-mono font-bold text-[#C6A45C]">Exclusivo Decisão Superior MINT</span>
+        </div>
+      </div>
+
       {/* ══ BARRA RESUMO NACIONAL ══════════════════════════════════════════════ */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bg-[#163A5F]/30 border border-[#C6A45C]/30 rounded-2xl px-4 py-3 flex items-center gap-3">

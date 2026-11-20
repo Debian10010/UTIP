@@ -103,15 +103,13 @@ const COLORS = {
 // ─── Helpers Analíticos Puros ──────────────────────────────────────────────────
 
 function computeLocalIntegration(allData) {
-  const { strategic = [], criminal = [], operational = [], digital = [] } = allData
+  const { strategic = [], criminal = [], operational = [] } = allData
   const totalOcc = criminal.reduce((s, r) => s + (Number(r.occurrences) || 0), 0)
   const prevOcc = criminal.reduce((s, r) => s + (Number(r.previousOccurrences) || 0), 0)
   const planned = operational.reduce((s, r) => s + (Number(r.plannedActivities) || 0), 0)
   const realized = operational.reduce((s, r) => s + (Number(r.realizedActivities) || 0), 0)
-  const avgAvail = digital.length > 0
-    ? digital.reduce((s, r) => s + (Number(r.serviceAvailability) || 99), 0) / digital.length
-    : null
-  const all = [...strategic, ...criminal, ...operational, ...digital]
+  // Consolidação exclusiva dos Módulos 1, 2 e 3 (Gestão Digital mantida estritamente na Área A)
+  const all = [...strategic, ...criminal, ...operational]
   const validated = all.filter(r => r.status === 'Validado' || r.recordStatus === 'Validado').length
   const pending = all.filter(r => r.status === 'Pendente' || r.recordStatus === 'Pendente' || r.status === 'Rascunho').length
   const returned = all.filter(r => r.status === 'Devolvido' || r.recordStatus === 'Devolvido').length
@@ -124,7 +122,6 @@ function computeLocalIntegration(allData) {
         strategic: strategic.length,
         criminal: criminal.length,
         operational: operational.length,
-        digital: digital.length,
       },
       validatedCount: validated,
       pendingCount: pending,
@@ -133,27 +130,23 @@ function computeLocalIntegration(allData) {
       totalOccurrences: totalOcc,
       variationPct: prevOcc > 0 ? (((totalOcc - prevOcc) / prevOcc) * 100).toFixed(1) : null,
       operationalExecutionRate: planned > 0 ? ((realized / planned) * 100).toFixed(1) : null,
-      digitalAvailabilityPct: avgAvail !== null ? avgAvail.toFixed(1) : null,
     },
-    metadata: { source: 'base_central_utip', generatedAt: new Date().toISOString() },
+    metadata: { source: 'base_central_utip_m1_m2_m3', generatedAt: new Date().toISOString() },
   }
 }
 
 function generateLocalReport(allData, filters) {
-  const { strategic = [], criminal = [], operational = [], digital = [] } = allData
-  const all = [...strategic, ...criminal, ...operational, ...digital]
+  const { strategic = [], criminal = [], operational = [] } = allData
+  const all = [...strategic, ...criminal, ...operational]
   const totalOcc = criminal.reduce((s, r) => s + (Number(r.occurrences) || 0), 0)
   const planned = operational.reduce((s, r) => s + (Number(r.plannedActivities) || 0), 0)
   const realized = operational.reduce((s, r) => s + (Number(r.realizedActivities) || 0), 0)
   const execRate = planned > 0 ? ((realized / planned) * 100).toFixed(1) : 'N/D'
-  const avgAvail = digital.length > 0
-    ? (digital.reduce((s, r) => s + (Number(r.serviceAvailability) || 99), 0) / digital.length).toFixed(1)
-    : 'N/D'
   const validated = all.filter(r => r.status === 'Validado' || r.recordStatus === 'Validado').length
-  const code = `REL-UTIP-${Date.now().toString().slice(-6)}`
-  const mods = Array.isArray(filters.modules) ? filters.modules.length : 4
+  const code = `REL-UTIP-M123-${Date.now().toString().slice(-6)}`
+  const mods = Array.isArray(filters.modules) ? filters.modules.length : 3
 
-  // Fontes fundamentadas estritamente nos dados reais (sem invenção de dados)
+  // Fontes fundamentadas estritamente nos dados reais dos Módulos 1, 2 e 3
   const conclusions = []
   const recommendations = []
 
@@ -161,7 +154,7 @@ function generateLocalReport(allData, filters) {
     conclusions.push('Dados insuficientes: Não existem registos submetidos para o filtro e período seleccionados.')
     recommendations.push('Proceder à submissão dos boletins dos Módulos 1, 2 e 3 para permitir a consolidação pela IA.')
   } else {
-    conclusions.push(`[Fonte: Consolidação Global] Registados no sistema ${all.length} boletins de inteligência, com taxa de validação formal de ${all.length > 0 ? Math.round((validated / all.length) * 100) : 0}%.`)
+    conclusions.push(`[Fonte: Consolidação M1+M2+M3] Registados no sistema ${all.length} boletins de inteligência, com taxa de validação formal de ${all.length > 0 ? Math.round((validated / all.length) * 100) : 0}%.`)
     if (totalOcc > 0) {
       conclusions.push(`[Fonte: Módulo 2 — Criminal] Volume criminal acumulado de ${totalOcc.toLocaleString('pt-PT')} ocorrências reportadas pelas unidades da PRM e SERNIC.`)
     } else {
@@ -169,9 +162,6 @@ function generateLocalReport(allData, filters) {
     }
     if (execRate !== 'N/D') {
       conclusions.push(`[Fonte: Módulo 3 — Operacional] Capacidade de resposta territorial com taxa de execução de ${execRate}% (${realized.toLocaleString('pt-PT')} actividades realizadas de ${planned.toLocaleString('pt-PT')} planeadas).`)
-    }
-    if (avgAvail !== 'N/D') {
-      conclusions.push(`[Fonte: Módulo 4 — Gestão Digital] Redes e plataformas digitais operacionais com disponibilidade média de ${avgAvail}%.`)
     }
 
     // Recomendações fundamentadas
@@ -183,7 +173,7 @@ function generateLocalReport(allData, filters) {
   return {
     success: true,
     reportCode: code,
-    title: `${filters.reportType || 'Relatório Geral Consolidado'} — Período: ${filters.period}`,
+    title: `${filters.reportType || 'Relatório Geral UTIP'} — Período: ${filters.period}`,
     period: filters.period,
     detailLevel: filters.detailLevel || 'Detalhado',
     keyMetrics: {
@@ -192,22 +182,20 @@ function generateLocalReport(allData, filters) {
       validationRate: all.length > 0 ? Math.round((validated / all.length) * 100) : 0,
       totalOccurrences: totalOcc,
       operationalExecutionRate: execRate,
-      digitalAvailabilityPct: avgAvail,
     },
     byModule: {
       strategic: strategic.length,
       criminal: criminal.length,
       operational: operational.length,
-      digital: digital.length,
     },
     conclusions,
     recommendations,
     aiSynthesis: all.length === 0
       ? 'Dados insuficientes. A inteligência artificial da UTIP não realiza estimativas desprovidas de dados primários.'
-      : `Consolidação automatizada de ${all.length} registos em ${mods} módulos. ${validated} registos com validação formal (${all.length > 0 ? Math.round((validated / all.length) * 100) : 0}%). As conclusões foram geradas estritamente com base nos relatórios recebidos das unidades PRM, SERNIC e MINT.`,
-    dataLimitations: 'Aviso de Integridade: As inferências baseiam-se exclusivamente nos registos submetidos. A ausência de boletins numa província representa lacuna de informação e não ausência de risco.',
+      : `Consolidação automatizada de ${all.length} registos dos Módulos 1, 2 e 3 em ${mods} módulos integrados. ${validated} registos com validação formal (${all.length > 0 ? Math.round((validated / all.length) * 100) : 0}%). As conclusões foram geradas estritamente com base nos relatórios recebidos das unidades PRM e SERNIC.`,
+    dataLimitations: 'Aviso de Integridade: As inferências baseiam-se exclusivamente nos registos submetidos dos Módulos 1, 2 e 3. A ausência de boletins numa província representa lacuna de informação e não ausência de risco.',
     generatedAt: new Date().toISOString(),
-    source: 'base_central_utip',
+    source: 'base_central_utip_m1_m2_m3',
   }
 }
 
@@ -248,9 +236,9 @@ export default function Module4Digital({
   const [integrationData, setIntegrationData] = useState(null)
   const [integrationLoading, setIntegrationLoading] = useState(false)
 
-  // ── Estado dos Relatórios IA ──
+  // ── Estado dos Relatórios IA (M1 + M2 + M3) ──
   const [reportFilters, setReportFilters] = useState({
-    modules: ['strategic', 'criminal', 'operational', 'digital'],
+    modules: ['strategic', 'criminal', 'operational'],
     reportType: 'Relatório Geral UTIP',
     period: filterPeriod,
     province: 'Todas',
@@ -1020,13 +1008,15 @@ export default function Module4Digital({
                   </h3>
 
                   <div>
-                    <label className="text-xs font-semibold text-slate-300 block mb-1.5">Módulos a Integrar</label>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-xs font-semibold text-slate-300">Módulos a Integrar (M1, M2 e M3)</label>
+                      <span className="text-[10px] text-cyan-400 font-mono">Área A Segregada</span>
+                    </div>
                     <div className="space-y-1.5 text-xs text-slate-300">
                       {[
-                        { id: 'strategic', label: 'Módulo 1 — Estratégico' },
-                        { id: 'criminal', label: 'Módulo 2 — Criminal' },
-                        { id: 'operational', label: 'Módulo 3 — Operacional' },
-                        { id: 'digital', label: 'Módulo 4 — Digital / IA' },
+                        { id: 'strategic', label: 'Módulo 1 — Estratégico (PRM / Analistas)' },
+                        { id: 'criminal', label: 'Módulo 2 — Criminal (SERNIC / PRM)' },
+                        { id: 'operational', label: 'Módulo 3 — Operacional (Comandos / Esquadras)' },
                       ].map(m => (
                         <label key={m.id} className="flex items-center gap-2 cursor-pointer">
                           <input

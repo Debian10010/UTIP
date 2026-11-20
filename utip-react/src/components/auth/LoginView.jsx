@@ -50,9 +50,10 @@ function MozambiqueFlag({ className = 'w-11 h-7' }) {
 export default function LoginView() {
   const { login, loading, authError, setAuthError, demoUsers } = useAuth()
 
-  const [username, setUsername] = useState('admin.demo')
-  const [password, setPassword] = useState('UTIP-Demo-2026!')
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [demoModeActive, setDemoModeActive] = useState(false)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -312,44 +313,58 @@ export default function LoginView() {
               </button>
             </form>
 
-            {/* Separador Institucional com Ícone de Raio */}
-            <div className="flex items-center gap-3 pt-1">
-              <div className="h-[1px] bg-slate-700/60 flex-1"></div>
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#F2D21B] uppercase tracking-wider">
-                <Zap size={14} className="fill-[#F2D21B]" />
-                <span>ACESSO RÁPIDO INSTITUCIONAL</span>
+            {/* Ambiente de Demonstração (Explicitamente Activado) */}
+            <div className="pt-2 border-t border-slate-800">
+              <div className="flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => setDemoModeActive(!demoModeActive)}
+                  className={`text-xs font-bold px-3 py-1.5 rounded-lg border transition-all flex items-center gap-1.5 cursor-pointer ${
+                    demoModeActive
+                      ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                      : 'bg-slate-800/80 text-slate-400 border-slate-700 hover:text-white'
+                  }`}
+                >
+                  <Zap size={13} className={demoModeActive ? 'fill-amber-400 text-amber-400' : 'text-slate-400'} />
+                  <span>{demoModeActive ? 'Desactivar Modo de Demonstração' : 'Activar Ambiente de Demonstração'}</span>
+                </button>
+                {demoModeActive && (
+                  <span className="text-[10px] text-amber-400 font-mono font-bold bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/30">
+                    Perfis de Teste Activos
+                  </span>
+                )}
               </div>
-              <div className="h-[1px] bg-slate-700/60 flex-1"></div>
-            </div>
 
-            {/* Cartões dos 8 Perfis Oficiais em Grelha */}
-            <div className="space-y-1.5">
-              <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-                8 Perfis Autorizados da PRM (Clique para preencher):
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
-                {(demoUsers || []).map((du, index) => (
-                  <button
-                    key={du.username}
-                    type="button"
-                    onClick={() => fillCredentials(du.username, du.password)}
-                    className="p-2.5 rounded-xl bg-[#091a2b] hover:bg-[#0d2238] border border-[#1b344b] hover:border-[#00A859] transition flex items-center justify-between text-left group cursor-pointer shadow-sm"
-                  >
-                    <div className="min-w-0 pr-1">
-                      <div className="text-xs font-bold text-slate-200 truncate group-hover:text-white leading-tight">
-                        {du.roleTitle}
-                      </div>
-                      <div className="text-[10px] font-mono text-slate-400 truncate leading-tight mt-0.5">
-                        {du.username} · {du.province}
-                      </div>
-                    </div>
-                    <ChevronRight
-                      size={13}
-                      className="text-slate-500 group-hover:text-[#F2D21B] shrink-0 transition"
-                    />
-                  </button>
-                ))}
-              </div>
+              {demoModeActive && (
+                <div className="space-y-1.5 mt-3 pt-2 border-t border-slate-800/80 animate-fadeIn">
+                  <div className="text-[10px] text-amber-300 font-bold uppercase tracking-wider flex items-center gap-1">
+                    <span>Aviso: Perfis de simulação restritos a demonstração técnica e formação</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
+                    {(demoUsers || []).map((du) => (
+                      <button
+                        key={du.username}
+                        type="button"
+                        onClick={() => fillCredentials(du.username, du.password)}
+                        className="p-2.5 rounded-xl bg-[#091a2b] hover:bg-[#0d2238] border border-[#1b344b] hover:border-[#00A859] transition flex items-center justify-between text-left group cursor-pointer shadow-sm"
+                      >
+                        <div className="min-w-0 pr-1">
+                          <div className="text-xs font-bold text-slate-200 truncate group-hover:text-white leading-tight">
+                            {du.roleTitle}
+                          </div>
+                          <div className="text-[10px] font-mono text-slate-400 truncate leading-tight mt-0.5">
+                            {du.username} · {du.province}
+                          </div>
+                        </div>
+                        <ChevronRight
+                          size={13}
+                          className="text-slate-500 group-hover:text-[#F2D21B] shrink-0 transition"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

@@ -337,21 +337,19 @@ router.post('/module4-integrated', protect, async (req, res) => {
 
     const baseFilter = buildDateFilter()
 
-    // Fetch all 4 modules in parallel
-    const [strategic, criminal, operational, digital] = await Promise.all([
+    // Fetch exclusively the 3 field intelligence modules (M1, M2, M3)
+    // DigitalRecord is allocated exclusively to Area A (Digital Management)
+    const [strategic, criminal, operational] = await Promise.all([
       StrategicRecord.find(baseFilter).lean(),
       CriminalRecord.find(baseFilter).lean(),
       OperationalRecord.find(baseFilter).lean(),
-      DigitalRecord.find(baseFilter).lean(),
     ])
 
-    // ── Deterministic Indicators ──────────────────────────────────────────────
-
+    // ── Deterministic Indicators (M1 + M2 + M3) ──────────────────────────────
     const allRecords = [
       ...strategic.map((r) => ({ ...r, _module: 'strategic' })),
       ...criminal.map((r) => ({ ...r, _module: 'criminal' })),
       ...operational.map((r) => ({ ...r, _module: 'operational' })),
-      ...digital.map((r) => ({ ...r, _module: 'digital' })),
     ]
 
     const totalRecords = allRecords.length
@@ -359,7 +357,6 @@ router.post('/module4-integrated', protect, async (req, res) => {
       strategic: strategic.length,
       criminal: criminal.length,
       operational: operational.length,
-      digital: digital.length,
     }
 
     // Validated count

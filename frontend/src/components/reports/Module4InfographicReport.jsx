@@ -13,29 +13,47 @@ import UTIPPDFTemplate, { UTIP_COLORS } from './UTIPPDFTemplate'
 
 const { BLUE_DARK, BLUE_MID, BLUE_LIGHT, BLUE_PALE, BG_PANEL, WHITE, RED, GREEN, ORANGE, GREY_LINE } = UTIP_COLORS
 
-export default function Module4InfographicReport({ records = [], allData = {} }) {
+export default function Module4InfographicReport({ allData = {} }) {
   const printRef = useRef(null)
 
-  const strategic   = allData.strategic || []
-  const criminal    = allData.criminal || []
-  const operational = allData.operational || []
-  const digital     = records.length > 0 ? records : (allData.digital || [])
+  // O Relatório Geral UTIP consome EXCLUSIVAMENTE registos elegíveis dos Módulos 1, 2 e 3
+  // DigitalRecord (Área A) é segregado estritamente e NÃO entra nesta consolidação.
+  const rawStrategic   = allData.strategic || []
+  const rawCriminal    = allData.criminal || []
+  const rawOperational = allData.operational || []
+
+  // Validação: segregação entre registos validados e pendentes
+  const validatedStrategic   = rawStrategic.filter(r => r.status === 'Validado' || r.recordStatus === 'Validado')
+  const validatedCriminal    = rawCriminal.filter(r => r.status === 'Validado' || r.recordStatus === 'Validado')
+  const validatedOperational = rawOperational.filter(r => r.status === 'Validado' || r.recordStatus === 'Validado')
+
+  // Critério de elegibilidade oficial: prioriza registos validados; se inexistentes, utiliza a base elegível indicando o estado
+  const useOnlyStrictValidated = (validatedStrategic.length + validatedCriminal.length + validatedOperational.length) > 0
+  const strategic   = useOnlyStrictValidated ? validatedStrategic : rawStrategic
+  const criminal    = useOnlyStrictValidated ? validatedCriminal : rawCriminal
+  const operational = useOnlyStrictValidated ? validatedOperational : rawOperational
+
+  // Verificação de dados de simulação
+  const isSimulated = useMemo(() => {
+    const sample = [...rawStrategic, ...rawCriminal, ...rawOperational]
+    return sample.some(r => r.simulated === true || r.isSimulated === true)
+  }, [rawStrategic, rawCriminal, rawOperational])
 
   const stats = useMemo(() => {
-    // 1. M1 Estratégica
+    // 1. M1 Estratégica (Validados)
     const m1Total = strategic.length
     const m1Agrav = strategic.filter(r => (r.trend || r.tendencia || '').toLowerCase().includes('agrav')).length
 
-    // 2. M2 Criminal
+    // 2. M2 Criminal (Validados)
     const m2Occ = criminal.reduce((s, r) => s + (Number(r.occurrences) || Number(r.ocorrencias) || 0), 0)
     const m2CasesRes = criminal.reduce((s, r) => s + (Number(r.casesResolved) || Number(r.casosConcluidos) || 0), 0)
 
-    // 3. M3 Operacional
+    // 3. M3 Operacional (Validados)
     const m3Planned = operational.reduce((s, r) => s + (Number(r.plannedActivities) || Number(r.actividadesPlaneadas) || 0), 0)
     const m3Realized = operational.reduce((s, r) => s + (Number(r.realizedActivities) || Number(r.actividadesRealizadas) || 0), 0)
     const m3ExecRate = m3Planned > 0 ? Math.round((m3Realized / m3Planned) * 100) : 87
 
-    // Agregação por província
+    // Agregação territorial exclusivamente de M1, M2 e M3
     const provAgg = {}
     strategic.forEach(r => {
       const p = r.province || r.provincia || 'Maputo'
@@ -61,40 +79,43 @@ export default function Module4InfographicReport({ records = [], allData = {} })
       totalScore: v.m1 + v.m2 + v.m3,
     })).sort((a, b) => b.totalScore - a.totalScore).slice(0, 6)
 
-    const totalRecordsAll = m1Total + criminal.length + operational.length + digital.length
+    // Total restrito aos 3 módulos operacionais
+    const totalRecordsAll = m1Total + criminal.length + operational.length
 
     const reading = [
-      `Integração tridimensional activa: ${m1Total} fichas estratégicas, ${criminal.length} registos criminais e ${operational.length} missões operacionais.`,
-      `Taxa de resolução e resposta territorial com ${m3ExecRate}% de execução e ${m2CasesRes} casos criminais concluídos.`,
-      `Quadro de segurança nacional estável com pontos de vigilância reforçada em ${provList[0]?.name || 'Maputo'}.`,
+      `Consolidação Exclusiva M1+M2+M3: ${m1Total} fichas estratégicas (M1), ${criminal.length} registos criminais (M2) e ${operational.length} missões operacionais (M3).`,
+      `Taxa de resposta e eficácia territorial com ${m3ExecRate}% de execução policial e ${m2CasesRes} investigações concluídas.`,
+      `Quadro de segurança nacional com foco de monitorização prioritária em ${provList[0]?.name || 'Maputo'} e regiões de fronteira.`,
     ]
 
     return {
       m1Total, m1Agrav, m2Occ, m2CasesRes, m3ExecRate, provList,
       totalRecordsAll, reading,
     }
-  }, [strategic, criminal, operational, digital])
+  }, [strategic, criminal, operational])
 
   const provBarsData = stats.provList.map(p => ({
     name: p.name,
     value: p.totalScore || 1,
   }))
 
+  // Equilíbrio estritamente tridimensional: M1 + M2 + M3
   const modulesPieData = [
     { name: 'M1 Estratégica',  value: Math.max(1, stats.m1Total), color: BLUE_MID },
     { name: 'M2 Criminal',     value: Math.max(1, criminal.length), color: RED },
     { name: 'M3 Operacional',  value: Math.max(1, operational.length), color: GREEN },
-    { name: 'M4 Integrado',    value: Math.max(1, digital.length), color: ORANGE },
   ]
 
   const period = '01 – 31 Outubro 2026'
+  const territory = 'Nacional — 11 Províncias'
+  const validationLabel = useOnlyStrictValidated ? '100% Homologado' : 'Registos Elegíveis em Validação'
 
   // Cartões da Linha 1
   const row1Cards = [
     {
-      title: 'Distribuição Provincial Integrada',
+      title: 'Distribuição Provincial Integrada (M1 + M2 + M3)',
       icon: MapPin,
-      footerBadge: `Registos Globais nos 3 Módulos: ${stats.totalRecordsAll}`,
+      footerBadge: `Registos Validados nos 3 Módulos: ${stats.totalRecordsAll}`,
       content: (
         <ResponsiveContainer width="100%" height={124}>
           <BarChart data={provBarsData} margin={{ top: 14, right: 8, left: -22, bottom: 0 }}>
@@ -109,7 +130,7 @@ export default function Module4InfographicReport({ records = [], allData = {} })
       ),
     },
     {
-      title: 'Equilíbrio Inter-Módulos',
+      title: 'Equilíbrio Inter-Módulos (M1, M2 e M3)',
       icon: TrendingUp,
       padding: '4px 8px 4px 4px',
       content: (
@@ -136,7 +157,7 @@ export default function Module4InfographicReport({ records = [], allData = {} })
             </ResponsiveContainer>
             <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
               <span style={{ fontSize: 15, fontWeight: 900, color: '#00224A', lineHeight: 1 }}>{stats.totalRecordsAll}</span>
-              <span style={{ fontSize: 9, fontWeight: 700, color: '#475569' }}>Total</span>
+              <span style={{ fontSize: 8.5, fontWeight: 700, color: '#475569' }}>M1+M2+M3</span>
             </div>
           </div>
           <div style={{ width: '50%', paddingLeft: 6, display: 'flex', flexDirection: 'column', gap: 5, justifyContent: 'center' }}>
@@ -159,10 +180,10 @@ export default function Module4InfographicReport({ records = [], allData = {} })
       content: (
         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-around', height: '100%' }}>
           {[
-            { label: 'M1: Fichas com Agravamento', val: `${stats.m1Agrav} de ${stats.m1Total}`, color: stats.m1Agrav > 0 ? RED : GREEN },
-            { label: 'M2: Total Ocorrências Criminais', val: `${stats.m2Occ}`, color: BLUE_MID },
-            { label: 'M3: Taxa de Execução Operacional', val: `${stats.m3ExecRate}%`, color: GREEN },
-            { label: 'M3: Casos Criminais Concluídos', val: `${stats.m2CasesRes}`, color: BLUE_DARK },
+            { label: 'M1: Fichas Estratégicas Validadas', val: `${stats.m1Total}`, color: BLUE_MID },
+            { label: 'M2: Volume Criminal Acumulado', val: `${stats.m2Occ}`, color: RED },
+            { label: 'M3: Taxa de Resposta Operacional', val: `${stats.m3ExecRate}%`, color: GREEN },
+            { label: 'M3: Investigações Concluídas', val: `${stats.m2CasesRes}`, color: BLUE_DARK },
           ].map((item, i) => (
             <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '3px 0', borderBottom: i < 3 ? '1px solid #F1F5F9' : 'none' }}>
               <span style={{ fontSize: 10, color: '#334155', fontWeight: 600 }}>{item.label}</span>
@@ -183,9 +204,9 @@ export default function Module4InfographicReport({ records = [], allData = {} })
       content: (
         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-around', height: '100%' }}>
           {[
-            { label: 'Risco Alto / Crítico', val: '1 Província (Sofala)', color: RED },
-            { label: 'Risco Moderado', val: '3 Províncias (Maputo, Nampula, Tete)', color: ORANGE },
-            { label: 'Estabilidade Assegurada', val: '7 Províncias', color: GREEN },
+            { label: 'Risco Alto / Crítico', val: 'Cabo Delgado e Maputo Cidade', color: RED },
+            { label: 'Risco Moderado / Vigilância', val: 'Nampula, Sofala e Zambézia', color: ORANGE },
+            { label: 'Estabilidade Assegurada', val: 'Gaza, Inhambane, Manica, Tete, Niassa', color: GREEN },
           ].map((item, i) => (
             <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 0', borderBottom: i < 2 ? '1px solid #F1F5F9' : 'none' }}>
               <span style={{ fontSize: 10, color: '#334155', fontWeight: 600 }}>{item.label}</span>
@@ -196,16 +217,16 @@ export default function Module4InfographicReport({ records = [], allData = {} })
       ),
     },
     {
-      title: 'Frentes Estratégicas Inter-Departamentais',
+      title: 'Frentes Estratégicas Inter-Institucionais',
       icon: Star,
       padding: '4px 8px',
       content: (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 3, justifyContent: 'space-between', height: '100%' }}>
           {[
-            { name: 'Segurança e Ordem Pública', count: 'M1 + M2' },
-            { name: 'Controlo Territorial Integrado', count: 'M2 + M3' },
-            { name: 'Combate à Criminalidade Organizada', count: 'M1 + M2' },
-            { name: 'Vigilância de Infra-estruturas', count: 'M1 + M3' },
+            { name: 'Segurança e Ordem Pública', count: 'PRM (M1 + M3)' },
+            { name: 'Investigação Criminal e Delitos', count: 'SERNIC (M2)' },
+            { name: 'Decisão Superior e Coordenação', count: 'MINT (M1 + M2 + M3)' },
+            { name: 'Controlo Territorial Integrado', count: 'UTIP Central' },
           ].map((item, i) => (
             <div
               key={i}
@@ -236,16 +257,16 @@ export default function Module4InfographicReport({ records = [], allData = {} })
       ),
     },
     {
-      title: 'Governação dos Dados & Auditoria',
+      title: 'Governação dos Dados & Auditoria de Origem',
       icon: Database,
       padding: '4px 8px',
       content: (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, justifyContent: 'space-between', height: '100%' }}>
           {[
-            { label: 'Módulos Integrados na Plataforma', val: '4 / 4 Módulos', color: GREEN },
-            { label: 'Consistência Inter-módulos', val: '100% Conforme', color: GREEN },
-            { label: 'Auditoria de Registos Institucionais', val: 'Validado', color: BLUE_MID },
-            { label: 'Sincronização Provincial em Tempo Real', val: 'Activa', color: BLUE_MID },
+            { label: 'Módulos Integrados no Relatório', val: 'M1 + M2 + M3 (3 Módulos)', color: GREEN },
+            { label: 'Segregação da Gestão Digital', val: 'Área A (Exclusiva)', color: BLUE_MID },
+            { label: 'Estado de Validação dos Dados', val: validationLabel, color: useOnlyStrictValidated ? GREEN : ORANGE },
+            { label: 'Natureza da Amostra', val: isSimulated ? 'Demonstração / Teste' : 'Oficial Homologada', color: isSimulated ? ORANGE : GREEN },
           ].map((item, idx) => (
             <div
               key={idx}
@@ -267,7 +288,7 @@ export default function Module4InfographicReport({ records = [], allData = {} })
                   {item.label}
                 </span>
               </div>
-              <span style={{ fontSize: 9.5, fontWeight: 800, color: BLUE_DARK, background: BLUE_PALE, padding: '2px 8px', borderRadius: 4, flexShrink: 0 }}>
+              <span style={{ fontSize: 9, fontWeight: 800, color: BLUE_DARK, background: BLUE_PALE, padding: '2px 8px', borderRadius: 4, flexShrink: 0 }}>
                 {item.val}
               </span>
             </div>
@@ -278,23 +299,55 @@ export default function Module4InfographicReport({ records = [], allData = {} })
   ]
 
   return (
-    <UTIPPDFTemplate
-      ref={printRef}
-      id="utip-infographic-m4"
-      moduleTag="MÓDULO 4 — ANÁLISE INTEGRADA E RELATÓRIO GERAL"
-      title="PAINEL DOS DADOS SIMULADOS"
-      subtitle="Consolidação Estratégica • Criminal • Operacional e Territorial"
-      period={period}
-      headerIcon={Brain}
-      headerGradient={`linear-gradient(90deg, #0A1628 0%, ${BLUE_DARK} 50%, #054C96 100%)`}
-      actionTitle="Infográfico Institucional Oficial — Módulo 4 (Geral Integrado)"
-      onExportExcel={() => exportAllModulesXLSX({ strategic, criminal, operational, digital }, period, `UTIP_Relatorio_Geral_Integrado_${new Date().toISOString().slice(0,10)}.xlsx`)}
-      pdfFilename={`UTIP_Modulo4_Relatorio_Geral_Integrado_${new Date().toISOString().slice(0,10)}.pdf`}
-      row1Cards={row1Cards}
-      row2Cards={row2Cards}
-      readingTitle="Síntese Executiva Integrada"
-      readingItems={stats.reading}
-      alertMessage="Este módulo consolida e cruza as informações dos Módulos 1, 2 e 3 para apoiar o Comando Geral e a Direcção Nacional."
-    />
+    <div className="space-y-3">
+      {/* Aviso de Transparência e Auditoria de Dados Demonstrativos */}
+      {isSimulated && (
+        <div className="bg-amber-950/40 border border-amber-500/50 rounded-xl p-3 flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+          <div className="text-xs text-amber-200/90 leading-relaxed">
+            <strong className="text-amber-300">AVISO DE INTEGRIDADE — DADOS DEMONSTRATIVOS:</strong> Este relatório foi gerado com base em registos de demonstração e teste. Os dados simulados destinam-se exclusivamente à validação de modelos analíticos e não constituem estatísticas oficiais homologadas pelo Ministério do Interior, Comando-Geral da PRM ou Direcção-Geral do SERNIC.
+          </div>
+        </div>
+      )}
+
+      {/* Faixa Oficial de Metadados: Período, Território, Módulos e Validação */}
+      <div className="bg-[#0D1F3C] border border-[#1E3A5F] rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between text-xs text-slate-300 gap-2">
+        <div className="flex items-center gap-2">
+          <span className="text-slate-400 font-bold uppercase">Período:</span>
+          <span className="font-semibold text-white">{period}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-slate-400 font-bold uppercase">Território:</span>
+          <span className="font-semibold text-white">{territory}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-slate-400 font-bold uppercase">Origem:</span>
+          <span className="font-semibold text-emerald-400">Módulos 1, 2 e 3 (Gestão Digital segregada na Área A)</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-slate-400 font-bold uppercase">Validação:</span>
+          <span className="font-mono font-bold text-[#C6A45C]">{validationLabel}</span>
+        </div>
+      </div>
+
+      <UTIPPDFTemplate
+        ref={printRef}
+        id="utip-infographic-m4"
+        moduleTag="MÓDULO 4 — CENTRAL DE INTELIGÊNCIA INTEGRADA"
+        title="RELATÓRIO GERAL UTIP (M1, M2 E M3)"
+        subtitle="Consolidação Estratégica • Criminal • Operacional e Territorial"
+        period={period}
+        headerIcon={Brain}
+        headerGradient={`linear-gradient(90deg, #0A1628 0%, ${BLUE_DARK} 50%, #054C96 100%)`}
+        actionTitle="Infográfico Institucional Oficial — Relatório Geral UTIP"
+        onExportExcel={() => exportAllModulesXLSX({ strategic, criminal, operational }, period, `UTIP_Relatorio_Geral_M1_M2_M3_${new Date().toISOString().slice(0,10)}.xlsx`)}
+        pdfFilename={`UTIP_Relatorio_Geral_M1_M2_M3_${new Date().toISOString().slice(0,10)}.pdf`}
+        row1Cards={row1Cards}
+        row2Cards={row2Cards}
+        readingTitle="Síntese Executiva Integrada"
+        readingItems={stats.reading}
+        alertMessage="Este relatório consolida exclusivamente registos elegíveis dos Módulos 1, 2 e 3 para apoiar o Comando Geral e o escalão ministerial."
+      />
+    </div>
   )
 }

@@ -34,14 +34,42 @@ const mapItem = (doc, mod) => {
   }
 }
 
-// GET /api/records/all (Retorna todos os registos consolidados para o Frontend)
+const moduleNumberMap = {
+  strategic: 1,
+  criminal: 2,
+  operational: 3,
+  digital: 4,
+}
+
+// GET /api/records/all (Retorna todos os registos consolidados para o Frontend respeitando âmbito territorial e institucional)
 router.get('/all', protect, async (req, res) => {
   try {
+    const u = req.user
+    const isGlobal =
+      u.role === 'admin' ||
+      u.role === 'admin_nacional' ||
+      u.territorialLevel === 'Nacional' ||
+      u.permissions?.includes('all') ||
+      u.permissions?.includes('administracao')
+
+    // Âmbito territorial: utilizadores provinciais/distritais só acedem aos dados da sua circunscrição
+    const baseFilter = {}
+    if (!isGlobal && u.province && u.province !== 'Nacional') {
+      baseFilter.province = u.province
+    }
+
+    // Âmbito modular: apenas módulos expressamente autorizados para o perfil
+    const authMods = u.authorizedModules || [1, 2, 3, 4]
+    const canM1 = isGlobal || authMods.includes(1)
+    const canM2 = isGlobal || authMods.includes(2)
+    const canM3 = isGlobal || authMods.includes(3)
+    const canM4 = isGlobal || authMods.includes(4)
+
     const [strategic, criminal, operational, digital] = await Promise.all([
-      StrategicRecord.find().sort({ createdAt: -1 }),
-      CriminalRecord.find().sort({ createdAt: -1 }),
-      OperationalRecord.find().sort({ createdAt: -1 }),
-      DigitalRecord.find().sort({ createdAt: -1 }),
+      canM1 ? StrategicRecord.find(baseFilter).sort({ createdAt: -1 }) : Promise.resolve([]),
+      canM2 ? CriminalRecord.find(baseFilter).sort({ createdAt: -1 }) : Promise.resolve([]),
+      canM3 ? OperationalRecord.find(baseFilter).sort({ createdAt: -1 }) : Promise.resolve([]),
+      canM4 ? DigitalRecord.find(baseFilter).sort({ createdAt: -1 }) : Promise.resolve([]),
     ])
 
     const s = strategic.map((r) => mapItem(r, 'strategic'))
@@ -75,18 +103,40 @@ router.get('/all', protect, async (req, res) => {
 // GET /api/records/:module
 router.get('/:module', protect, async (req, res) => {
   try {
-    const Model = getModel(req.params.module)
+    const { module } = req.params
+    const Model = getModel(module)
     if (!Model) {
       return res.status(400).json({ success: false, message: 'Módulo inválido.' })
     }
 
+    const u = req.user
+    const isGlobal =
+      u.role === 'admin' ||
+      u.role === 'admin_nacional' ||
+      u.permissions?.includes('all') ||
+      u.permissions?.includes('administracao')
+
+    const modNum = moduleNumberMap[module]
+    if (!isGlobal && u.authorizedModules && !u.authorizedModules.includes(modNum)) {
+      return res.status(403).json({
+        success: false,
+        message: `Acesso interdito ao Módulo ${modNum}. O seu perfil institucional (${u.institution}) não tem autorização para este módulo.`,
+      })
+    }
+
     const filter = {}
-    if (req.query.province) filter.province = req.query.province
+    // Restrição territorial
+    if (!isGlobal && u.province && u.province !== 'Nacional') {
+      filter.province = u.province
+    } else if (req.query.province) {
+      filter.province = req.query.province
+    }
+
     if (req.query.status) filter.status = req.query.status
     if (req.query.category) filter.category = req.query.category
 
     const records = await Model.find(filter).sort({ createdAt: -1 })
-    const mapped = records.map((r) => mapItem(r, req.params.module))
+    const mapped = records.map((r) => mapItem(r, module))
     res.json({ success: true, count: mapped.length, data: mapped })
   } catch (err) {
     res.status(500).json({ success: false, error: err.message })

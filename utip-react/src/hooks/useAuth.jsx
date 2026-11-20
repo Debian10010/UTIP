@@ -221,9 +221,9 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
       const saved = sessionStorage.getItem('utip_auth_user')
-      return saved ? JSON.parse(saved) : OFFICIAL_DEMO_PROFILES[0]
+      return saved ? JSON.parse(saved) : null
     } catch {
-      return OFFICIAL_DEMO_PROFILES[0]
+      return null
     }
   })
   const [loading, setLoading] = useState(false)

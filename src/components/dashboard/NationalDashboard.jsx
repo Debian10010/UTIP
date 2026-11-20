@@ -92,6 +92,11 @@ export default function NationalDashboard({
 
   const validationRate = totalRecords > 0 ? Math.round((validatedCount / totalRecords) * 100) : 0
 
+  const isSimulated = useMemo(
+    () => allRecords.some((r) => r.simulated === true || r.isSimulated === true),
+    [allRecords]
+  )
+
   // ─── 2. ORIGEM DA INFORMAÇÃO POR INSTITUIÇÃO ────────────────────────────────
   const institutionCounts = useMemo(() => {
     let prm = 0
@@ -246,6 +251,36 @@ export default function NationalDashboard({
               Relatórios Integrados
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* ─── BANNER OFICIAL DE AUDITORIA E DADOS DEMONSTRATIVOS ─── */}
+      {isSimulated && (
+        <div className="bg-amber-950/40 border border-amber-500/50 rounded-xl p-3 flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+          <div className="text-xs text-amber-200/90 leading-relaxed">
+            <strong className="text-amber-300">AVISO DE INTEGRIDADE (DADOS DEMONSTRATIVOS):</strong> Registos de simulação e teste identificados na base. Dados de treino ou demonstração não devem ser apresentados como estatísticas oficiais homologadas.
+          </div>
+        </div>
+      )}
+
+      {/* ─── FAIXA DE METADADOS: PERÍODO, TERRITÓRIO, ORIGEM E VALIDAÇÃO ─── */}
+      <div className="bg-[#0D1F3C] border border-[#1E3A5F] rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between text-xs text-slate-300 gap-2">
+        <div className="flex items-center gap-2">
+          <span className="text-slate-400 font-bold uppercase">Período:</span>
+          <span className="font-semibold text-white">Outubro 2026</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-slate-400 font-bold uppercase">Âmbito:</span>
+          <span className="font-semibold text-white">Nacional ({coveredProvincesCount}/11 Províncias Cobertas)</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-slate-400 font-bold uppercase">Instituições:</span>
+          <span className="font-semibold text-emerald-400">PRM ({institutionCounts.PRM}) · SERNIC ({institutionCounts.SERNIC}) · MINT ({institutionCounts.MINT})</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-slate-400 font-bold uppercase">Taxa de Homologação:</span>
+          <span className="font-mono font-bold text-[#C6A45C]">{validationRate}% Validados</span>
         </div>
       </div>
 

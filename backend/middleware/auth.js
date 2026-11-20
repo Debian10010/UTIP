@@ -1,7 +1,13 @@
 import jwt from 'jsonwebtoken'
 import User from '../models/User.js'
 
-const JWT_SECRET = process.env.JWT_SECRET || 'utip_police_intelligence_jwt_secret_mozambique_2026'
+function getSecret() {
+  const secret = process.env.JWT_SECRET
+  if (!secret) {
+    throw new Error('Configuração de Segurança Crítica: A variável de ambiente JWT_SECRET é obrigatória e deve ser configurada.')
+  }
+  return secret
+}
 
 export async function protect(req, res, next) {
   let token
@@ -18,7 +24,8 @@ export async function protect(req, res, next) {
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET)
+    const secret = getSecret()
+    const decoded = jwt.verify(token, secret)
     const user = await User.findById(decoded.id).select('-password')
 
     if (!user || !user.active) {
@@ -33,7 +40,7 @@ export async function protect(req, res, next) {
   } catch (err) {
     return res.status(401).json({
       success: false,
-      message: 'Sessão expirada ou inválida. Por favor volte a autenticar-se.',
+      message: 'Sessão expirada, inválida ou erro de configuração JWT.',
       error: err.message,
     })
   }
@@ -110,8 +117,43 @@ export function checkModuleAccess(moduleNumber) {
   }
 }
 
+/**
+ * Middleware para impedir acesso a informação fora da instituição ou âmbito territorial autorizado
+ */
+export function checkTerritorialScope(req, res, next) {
+  if (!req.user) {
+    return res.status(401).json({ success: false, message: 'Utilizador não autenticado.' })
+  }
+  const u = req.user
+
+  // Administrador ou Âmbito Nacional tem acesso global
+  if (
+    u.role === 'admin' ||
+    u.role === 'admin_nacional' ||
+    u.territorialLevel === 'Nacional' ||
+    u.permissions?.includes('all') ||
+    u.permissions?.includes('administracao')
+  ) {
+    return next()
+  }
+
+  // Se o utilizador tiver âmbito provincial, verificar se tenta aceder a outra província
+  const requestedProvince = req.query.province || req.body.province || req.params.province
+  if (requestedProvince && requestedProvince !== 'Todas' && requestedProvince !== 'Nacional') {
+    if (u.province && u.province !== 'Nacional' && requestedProvince !== u.province) {
+      return res.status(403).json({
+        success: false,
+        message: `Acesso interdito ao território '${requestedProvince}'. A sua jurisdição está circunscrita a '${u.province}'.`,
+      })
+    }
+  }
+
+  next()
+}
+
 export function generateToken(id) {
-  return jwt.sign({ id }, JWT_SECRET, {
+  const secret = getSecret()
+  return jwt.sign({ id }, secret, {
     expiresIn: process.env.JWT_EXPIRE || '12h',
   })
 }
