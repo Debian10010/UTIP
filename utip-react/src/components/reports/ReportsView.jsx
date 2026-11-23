@@ -541,47 +541,109 @@ export default function ReportsView({ allData }) {
                 />
               </div>
 
-              {/* 2. Temporais */}
+              {/* 2. Temporais (Dias, Semanas, Mês, Ano, Personalizado) */}
               <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
-                <label className="font-bold text-slate-700 flex items-center gap-1.5">
-                  <Clock size={14} className="text-[#C6A45C]" /> Filtro Temporal
+                <label className="font-bold text-slate-700 flex items-center justify-between">
+                  <span className="flex items-center gap-1.5">
+                    <Clock size={14} className="text-[#C6A45C]" /> Filtro Temporal
+                  </span>
+                  <span className="text-[10px] text-[#075CB5] font-bold uppercase">{filterTemporal}</span>
                 </label>
+
+                {/* Botões directos de granularidade: Dias, Semanas, Mês, Ano */}
+                <div className="grid grid-cols-4 gap-1">
+                  {[
+                    { id: 'Diário', label: 'Dias' },
+                    { id: 'Semanal', label: 'Semanas' },
+                    { id: 'Mensal', label: 'Mês' },
+                    { id: 'Anual', label: 'Ano' },
+                  ].map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setFilterTemporal(p.id)}
+                      className={`py-1 text-[11px] font-bold rounded-md transition text-center cursor-pointer ${
+                        filterTemporal === p.id
+                          ? 'bg-[#075CB5] text-white shadow-xs'
+                          : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+
                 <select
                   value={filterTemporal}
                   onChange={(e) => setFilterTemporal(e.target.value)}
                   className="w-full p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-800"
                 >
-                  <option>Diário</option>
-                  <option>Semanal</option>
-                  <option>Mensal</option>
-                  <option>Trimestral</option>
-                  <option>Semestral</option>
-                  <option>Anual</option>
-                  <option>Intervalo personalizado</option>
+                  <option value="Diário">Diário (Dia específico / 24h)</option>
+                  <option value="Semanal">Semanal (Semana operacional / 7 dias)</option>
+                  <option value="Mensal">Mensal (Mês civil / 30 dias)</option>
+                  <option value="Trimestral">Trimestral (Avaliação trimestral)</option>
+                  <option value="Semestral">Semestral (Consolidação semestral)</option>
+                  <option value="Anual">Anual (Balanço anual)</option>
+                  <option value="Intervalo personalizado">Intervalo personalizado (Datas livres)</option>
                 </select>
 
                 {filterTemporal === 'Intervalo personalizado' ? (
                   <div className="grid grid-cols-2 gap-1.5 pt-1">
+                    <div>
+                      <span className="text-[10px] text-slate-500 block mb-0.5">De:</span>
+                      <input
+                        type="date"
+                        value={customDateStart}
+                        onChange={(e) => setCustomDateStart(e.target.value)}
+                        className="w-full p-1 bg-white border border-slate-300 rounded text-[11px]"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-500 block mb-0.5">Até:</span>
+                      <input
+                        type="date"
+                        value={customDateEnd}
+                        onChange={(e) => setCustomDateEnd(e.target.value)}
+                        className="w-full p-1 bg-white border border-slate-300 rounded text-[11px]"
+                      />
+                    </div>
+                  </div>
+                ) : filterTemporal === 'Diário' ? (
+                  <div>
+                    <span className="text-[10px] text-slate-500 block mb-0.5">Seleccionar Dia:</span>
                     <input
                       type="date"
                       value={customDateStart}
-                      onChange={(e) => setCustomDateStart(e.target.value)}
-                      className="p-1 bg-white border border-slate-300 rounded text-[11px]"
-                    />
-                    <input
-                      type="date"
-                      value={customDateEnd}
-                      onChange={(e) => setCustomDateEnd(e.target.value)}
-                      className="p-1 bg-white border border-slate-300 rounded text-[11px]"
+                      onChange={(e) => {
+                        setCustomDateStart(e.target.value)
+                        setCustomDateEnd(e.target.value)
+                      }}
+                      className="w-full p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold"
                     />
                   </div>
+                ) : filterTemporal === 'Anual' ? (
+                  <div>
+                    <span className="text-[10px] text-slate-500 block mb-0.5">Ano de Referência:</span>
+                    <select
+                      value={selectedPeriod.slice(0, 4)}
+                      onChange={(e) => setSelectedPeriod(`${e.target.value}-09`)}
+                      className="w-full p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold"
+                    >
+                      <option value="2026">2026 (Ano Corrente)</option>
+                      <option value="2025">2025</option>
+                      <option value="2024">2024</option>
+                    </select>
+                  </div>
                 ) : (
-                  <input
-                    type="month"
-                    value={selectedPeriod}
-                    onChange={(e) => setSelectedPeriod(e.target.value)}
-                    className="w-full mt-1 p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold"
-                  />
+                  <div>
+                    <span className="text-[10px] text-slate-500 block mb-0.5">Mês / Período:</span>
+                    <input
+                      type="month"
+                      value={selectedPeriod}
+                      onChange={(e) => setSelectedPeriod(e.target.value)}
+                      className="w-full p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold"
+                    />
+                  </div>
                 )}
               </div>
 

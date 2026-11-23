@@ -13,17 +13,23 @@ import {
   STRATEGIC_CONFIDENCE_LEVELS,
   STRATEGIC_PRODUCTS,
 } from '../../constants'
+import { getDistrictsForProvince } from '../../constants/institutionalHierarchy'
+import { useAuth } from '../../hooks/useAuth'
 import { demoStrategic } from '../../services/demoData'
 
 export default function StrategicInlineForm({ onSave, onCancel }) {
+  const { user } = useAuth()
+  const initialProvince = user?.province && user?.province !== 'Nacional' ? user.province : 'Maputo Cidade'
+  const initialDistrict = user?.district || (getDistrictsForProvince(initialProvince)[0] || 'KaMpfumo')
+
   const [formData, setFormData] = useState({
     code: `MOD1-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`,
     periodicity: 'Mensal',
     period: 'Outubro 2026',
     referencePeriod: '01 – 31 Outubro 2026',
-    province: 'Maputo Cidade',
-    district: 'Área metropolitana agregada',
-    reportingUnit: 'Unidade de Análise Estratégica',
+    province: initialProvince,
+    district: initialDistrict,
+    reportingUnit: user?.unit || 'Comando Distrital da PRM',
     collectionDate: new Date().toISOString().slice(0, 10),
     category: 'Segurança pública',
     description: '',
@@ -168,14 +174,21 @@ export default function StrategicInlineForm({ onSave, onCancel }) {
               </select>
             </div>
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">Distrito / Área Agregada</label>
-              <input
-                type="text"
+              <label className="block text-slate-300 font-semibold mb-1">Distrito (Comando Distrital) *</label>
+              <select
                 name="district"
                 value={formData.district}
                 onChange={handleChange}
+                required
                 className="w-full bg-[#071527] border border-[#0e2d54] rounded-lg px-3 py-2 text-white"
-              />
+              >
+                <option value="">-- Seleccionar Distrito --</option>
+                {getDistrictsForProvince(formData.province).map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
               <label className="block text-slate-300 font-semibold mb-1">Data da Recolha</label>

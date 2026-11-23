@@ -18,6 +18,12 @@ import DataImportView from './components/import/DataImportView'
 import GovernanceView from './components/governance/GovernanceView'
 import AlertsView from './components/alerts/AlertsView'
 import UsersView from './components/users/UsersView'
+import AnalysisView from './components/intelligence/AnalysisView'
+import DossiersView from './components/dossiers/DossiersView'
+import CommsView from './components/comms/CommsView'
+import OperationsView from './components/operations/OperationsView'
+import AuditView from './components/audit/AuditView'
+import HelpView from './components/help/HelpView'
 import RecordModal from './components/common/RecordModal'
 import AIAssistantModal from './components/ai/AIAssistantModal'
 import ErrorBoundary from './components/common/ErrorBoundary'
@@ -146,20 +152,27 @@ function AppContent() {
 
   // Título da página activa
   const pageTitles = {
-    ministerio: 'Gabinete de Apoio à Decisão — Ministério do Interior',
-    national: 'Dashboard Nacional Geral',
-    strategic: 'Módulo 1 — Inteligência Estratégica',
-    criminal: 'Módulo 2 — Inteligência Criminal',
-    operational: 'Módulo 3 — Inteligência Operacional e Territorial',
-    digital: 'Módulo 4 — Inteligência Digital, Dados e IA',
-    records: 'Centro de Registos Integrados',
-    import: 'Importação de Dados — Módulos 1, 2 e 3',
-    alerts: 'Alertas e Notificações de Segurança',
-    maps: 'Mapa de Moçambique & Georreferência',
-    reports: 'Relatórios Integrados',
-    users: 'Gestão de Utilizadores & Perfis',
+    national: 'Dashboard Principal da UTIP',
+    ministerio: 'Dashboard Principal da UTIP',
+    strategic: 'Módulo 1 — Inteligência Estratégica (Comandos)',
+    criminal: 'Módulo 2 — Inteligência Criminal (PRM e SERNIC)',
+    operational: 'Módulo 3 — Inteligência Operacional (Esquadras)',
+    digital: 'Módulo 4 — Inteligência Digital, Dados e Tecnologia',
+    maps: 'Mapa Operacional e Criminal (Georreferenciação)',
+    records: 'Ocorrências e Registos (Visão Consolidada)',
+    analysis: 'Análise e Produção de Inteligência',
+    reports: 'Relatórios e Estatísticas',
+    import: 'Base de Dados e Integração',
+    database: 'Base de Dados e Integração',
+    dossiers: 'Investigação e Dossiês (SERNIC)',
+    comms: 'Comunicação Segura e Difusão',
+    operations: 'Gestão de Operações Policiais',
+    users: 'Utilizadores e Perfis de Acesso',
     settings: 'Configurações do Sistema',
-    governance: 'Configurações & Governação de Dados',
+    governance: 'Configurações do Sistema',
+    audit: 'Auditoria e Histórico de Actividade',
+    help: 'Ajuda e Suporte Institucional',
+    alerts: 'Alertas e Notificações de Segurança',
   }
 
   if (loading) {
@@ -228,16 +241,7 @@ function AppContent() {
           {/* Page Body */}
           <ErrorBoundary>
             <main className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto space-y-6">
-              {currentPage === 'ministerio' && (
-                <MinistryDashboard
-                  data={allData}
-                  onNavigate={setCurrentPage}
-                  onOpenRecordModal={openRecordModal}
-                  onOpenAI={() => setIsAIOpen(true)}
-                />
-              )}
-
-              {currentPage === 'national' && (
+              {(currentPage === 'national' || currentPage === 'ministerio') && (
                 <NationalDashboard
                   data={allData}
                   onNavigate={setCurrentPage}
@@ -298,7 +302,7 @@ function AppContent() {
                 />
               )}
 
-              {currentPage === 'import' && (
+              {(currentPage === 'import' || currentPage === 'database') && (
                 <DataImportView onImportSuccess={() => loadAll()} />
               )}
 
@@ -308,7 +312,19 @@ function AppContent() {
 
               {currentPage === 'reports' && <ReportsView allData={allData} />}
 
+              {currentPage === 'analysis' && <AnalysisView allData={allData} />}
+
+              {currentPage === 'dossiers' && <DossiersView />}
+
+              {currentPage === 'comms' && <CommsView />}
+
+              {currentPage === 'operations' && <OperationsView />}
+
               {currentPage === 'users' && <UsersView />}
+
+              {currentPage === 'audit' && <AuditView />}
+
+              {currentPage === 'help' && <HelpView />}
 
               {(currentPage === 'governance' || currentPage === 'settings') && (
                 <GovernanceView onResetDemo={loadAll} onClearAll={clearAll} />

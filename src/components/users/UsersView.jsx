@@ -20,6 +20,9 @@ import {
   ChevronRight,
   ShieldCheck,
   FileText,
+  Mail,
+  BadgeAlert,
+  UserX,
 } from 'lucide-react'
 import { fetchUsers, createUser, deleteUser } from '../../services/apiClient'
 import { PROVINCES } from '../../constants'
@@ -28,6 +31,9 @@ import {
   TERRITORIAL_LEVELS,
   SYSTEM_MODULES,
   PERMISSION_OPTIONS,
+  FUNCTIONAL_PROFILES,
+  getDistrictsForProvince,
+  getUnitsForDistrict,
 } from '../../constants/institutionalHierarchy'
 import { useAuth } from '../../hooks/useAuth'
 
@@ -36,6 +42,7 @@ export default function UsersView() {
   const [search, setSearch] = useState('')
   const [selectedInstitutionFilter, setSelectedInstitutionFilter] = useState('Todas')
   const [selectedLevelFilter, setSelectedLevelFilter] = useState('Todos')
+  const [selectedStatusFilter, setSelectedStatusFilter] = useState('Todos')
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -43,37 +50,51 @@ export default function UsersView() {
   const [formError, setFormError] = useState(null)
   const [feedbackMsg, setFeedbackMsg] = useState(null)
 
-  // Estado do Formulário de Criação com Hierarquia Institucional
+  // Formulário com suporte completo a Perfis, Território e Segregação
   const [formData, setFormData] = useState({
     name: '',
     username: '',
     password: '',
+    institutionalId: '',
+    email: '',
     institution: 'PRM',
-    organicUnit: 'Comando-Geral',
-    territorialLevel: 'Nacional',
-    province: 'Nacional',
-    district: '',
-    positionTitle: 'Analista Central de Inteligência Estratégica',
-    role: 'analista',
-    authorizedModules: [1, 2, 3, 4],
+    functionalProfile: 'PRM_ESQUADRA_M3',
+    territorialLevel: 'Esquadra',
+    province: 'Cidade de Maputo',
+    district: 'KaMpfumo',
+    originUnit: '1.ª Esquadra da PRM — KaMpfumo',
+    authorizedModules: [3],
     permissions: ['consulta', 'insercao', 'edicao'],
+    status: 'Activo', // 'Activo' | 'Suspenso'
   })
 
-  // Lista dinâmica de unidades orgânicas e cargos da instituição seleccionada
-  const currentInstitutionObj = useMemo(
-    () => INSTITUTIONS.find((i) => i.id === formData.institution) || INSTITUTIONS[0],
-    [formData.institution]
-  )
+  // Perfis funcionais disponíveis para a instituição e nível seleccionados
+  const availableProfiles = useMemo(() => {
+    return FUNCTIONAL_PROFILES.filter((p) => {
+      // Perfis gerais (UTIP) ou compatíveis com a instituição seleccionada
+      if (formData.institution === 'UTIP') {
+        return p.institution === 'UTIP' || p.category.includes('Geral')
+      }
+      if (formData.institution === 'SERNIC') {
+        return p.institution === 'SERNIC' || p.id === 'RESPONSAVEL_DISTRITAL_M2'
+      }
+      if (formData.institution === 'PRM') {
+        return p.institution === 'PRM' || p.category.includes('Módulo 1') || p.category.includes('Módulo 3')
+      }
+      return true
+    })
+  }, [formData.institution])
 
-  const availableOrganicUnits = currentInstitutionObj.levels
+  // Distritos disponíveis condicionados à província seleccionada
+  const availableDistricts = useMemo(() => {
+    return getDistrictsForProvince(formData.province)
+  }, [formData.province])
 
-  const availablePositions = useMemo(() => {
-    const unitPositions = currentInstitutionObj.positions[formData.organicUnit]
-    if (unitPositions && unitPositions.length) return unitPositions
-    // fallback para o primeiro nível
-    const firstLevel = currentInstitutionObj.levels[0]?.id
-    return currentInstitutionObj.positions[firstLevel] || ['Oficial Autorizado']
-  }, [currentInstitutionObj, formData.organicUnit])
+  // Esquadras ou unidades disponíveis condicionadas ao distrito e instituição
+  const availableUnits = useMemo(() => {
+    if (!formData.district) return []
+    return getUnitsForDistrict(formData.province, formData.district, formData.institution)
+  }, [formData.province, formData.district, formData.institution])
 
   const loadData = async () => {
     setLoading(true)
@@ -82,11 +103,10 @@ export default function UsersView() {
       if (data && data.length) {
         setUsers(data)
       } else {
-        // Fallback para utilizadores de demonstração
         setUsers(fallbackDemoUsers)
       }
     } catch (err) {
-      console.warn('Usando utilizadores de contingência institucional:', err)
+      console.warn('Usando utilizadores institucionais de contingência:', err)
       setUsers(fallbackDemoUsers)
     } finally {
       setLoading(false)
@@ -102,55 +122,97 @@ export default function UsersView() {
       name: '',
       username: '',
       password: '',
+      institutionalId: '',
+      email: '',
       institution: 'PRM',
-      organicUnit: 'Comando-Geral',
-      territorialLevel: 'Nacional',
-      province: 'Nacional',
-      district: '',
-      positionTitle: 'Comandante-Geral da PRM',
-      role: 'analista',
-      authorizedModules: [1, 2, 3, 4],
+      functionalProfile: 'PRM_ESQUADRA_M3',
+      territorialLevel: 'Esquadra',
+      province: 'Cidade de Maputo',
+      district: 'KaMpfumo',
+      originUnit: '1.ª Esquadra da PRM — KaMpfumo',
+      authorizedModules: [3],
       permissions: ['consulta', 'insercao', 'edicao'],
+      status: 'Activo',
     })
     setFormError(null)
     setIsModalOpen(true)
   }
 
+  // Mudança de Instituição
   const handleInstitutionChange = (newInst) => {
-    const instObj = INSTITUTIONS.find((i) => i.id === newInst) || INSTITUTIONS[0]
-    const defaultUnit = instObj.levels[0]?.id || ''
-    const defaultPos = instObj.positions[defaultUnit]?.[0] || 'Oficial de Inteligência'
+    let defaultProfileId = 'COMANDO_DISTRITAL_M1'
+    let defaultLevel = 'Distrital'
+    let defaultMods = [1]
+    let defaultPerms = ['consulta', 'insercao', 'edicao']
+    let defaultUnit = ''
 
-    // Ajusta módulos padrão por instituição
-    let defaultMods = [1, 2, 3, 4]
-    if (newInst === 'SERNIC') defaultMods = [2, 4]
-    else if (newInst === 'MINT') defaultMods = [1, 2, 3, 4]
+    if (newInst === 'SERNIC') {
+      defaultProfileId = 'SERNIC_UNIDADE_M2'
+      defaultLevel = 'Unidade'
+      defaultMods = [2]
+      defaultPerms = ['consulta', 'insercao', 'edicao']
+    } else if (newInst === 'UTIP') {
+      defaultProfileId = 'ANALISTA_M4'
+      defaultLevel = 'Nacional'
+      defaultMods = [1, 2, 3, 4]
+      defaultPerms = ['consulta', 'insercao', 'edicao', 'exportacao']
+    }
+
+    const dists = getDistrictsForProvince(formData.province)
+    const initialDist = dists[0] || ''
+    const units = getUnitsForDistrict(formData.province, initialDist, newInst)
+    defaultUnit = units[0] || ''
 
     setFormData((prev) => ({
       ...prev,
       institution: newInst,
-      organicUnit: defaultUnit,
-      positionTitle: defaultPos,
+      functionalProfile: defaultProfileId,
+      territorialLevel: defaultLevel,
+      district: initialDist,
+      originUnit: defaultUnit,
       authorizedModules: defaultMods,
-      permissions: newInst === 'MINT' ? ['consulta', 'exportacao', 'executivo_mint'] : ['consulta', 'insercao', 'edicao'],
+      permissions: defaultPerms,
     }))
   }
 
-  const handleOrganicUnitChange = (newUnit) => {
-    const unitPositions = currentInstitutionObj.positions[newUnit] || []
-    const defaultPos = unitPositions[0] || 'Oficial de Inteligência'
-
-    let newLevel = 'Nacional'
-    if (newUnit.includes('Provincial')) newLevel = 'Provincial'
-    else if (newUnit.includes('Distrital')) newLevel = 'Distrital'
-    else if (newUnit.includes('Esquadra') || newUnit.includes('Posto')) newLevel = 'Local'
+  // Mudança de Perfil Funcional
+  const handleProfileChange = (profileId) => {
+    const profObj = FUNCTIONAL_PROFILES.find((p) => p.id === profileId)
+    if (!profObj) return
 
     setFormData((prev) => ({
       ...prev,
-      organicUnit: newUnit,
-      positionTitle: defaultPos,
-      territorialLevel: newLevel,
-      province: newLevel === 'Nacional' ? 'Nacional' : prev.province === 'Nacional' ? 'Sofala' : prev.province,
+      functionalProfile: profileId,
+      territorialLevel: profObj.level || prev.territorialLevel,
+      authorizedModules: profObj.authorizedModules || prev.authorizedModules,
+      permissions: profObj.defaultPermissions || prev.permissions,
+    }))
+  }
+
+  // Mudança de Província (actualiza distritos e unidades)
+  const handleProvinceChange = (newProv) => {
+    const dists = getDistrictsForProvince(newProv)
+    const newDistrict = dists[0] || ''
+    const units = getUnitsForDistrict(newProv, newDistrict, formData.institution)
+    const newUnit = units[0] || ''
+
+    setFormData((prev) => ({
+      ...prev,
+      province: newProv,
+      district: newDistrict,
+      originUnit: newUnit,
+    }))
+  }
+
+  // Mudança de Distrito (actualiza unidades)
+  const handleDistrictChange = (newDist) => {
+    const units = getUnitsForDistrict(formData.province, newDist, formData.institution)
+    const newUnit = units[0] || ''
+
+    setFormData((prev) => ({
+      ...prev,
+      district: newDist,
+      originUnit: newUnit,
     }))
   }
 
@@ -194,51 +256,65 @@ export default function UsersView() {
     setSubmitting(true)
     setFormError(null)
 
-    try {
-      const payload = {
-        ...formData,
-        role: formData.permissions.includes('administracao') ? 'admin_nacional' : 'analista',
-        roleTitle: formData.positionTitle,
-        department: `${formData.institution} — ${formData.organicUnit}`,
-      }
+    const profObj = FUNCTIONAL_PROFILES.find((p) => p.id === formData.functionalProfile)
+    const roleTitle = profObj?.label || formData.functionalProfile
 
+    const payload = {
+      ...formData,
+      role: formData.functionalProfile,
+      roleTitle,
+      department: `${formData.institution} — ${formData.territorialLevel}`,
+      active: formData.status === 'Activo',
+    }
+
+    try {
       await createUser(payload)
       setIsModalOpen(false)
-      setFeedbackMsg(`Utilizador ${formData.name} registado com sucesso na hierarquia ${formData.institution}!`)
+      setFeedbackMsg(`Utilizador ${formData.name} registado com sucesso no sistema UTIP!`)
       setTimeout(() => setFeedbackMsg(null), 4000)
       await loadData()
     } catch (err) {
       console.warn('Erro ao guardar no MongoDB, salvando localmente:', err)
-      // Fallback local caso MongoDB não esteja disponível
       const localNewUser = {
-        ...formData,
+        ...payload,
         id: `usr-${Date.now()}`,
-        roleTitle: formData.positionTitle,
-        active: true,
       }
       setUsers((prev) => [localNewUser, ...prev])
       setIsModalOpen(false)
-      setFeedbackMsg(`Utilizador ${formData.name} registado na estrutura institucional local!`)
+      setFeedbackMsg(`Utilizador ${formData.name} registado na estrutura local UTIP!`)
       setTimeout(() => setFeedbackMsg(null), 4000)
     } finally {
       setSubmitting(false)
     }
   }
 
+  const handleToggleStatus = (u) => {
+    const newStatus = u.status === 'Suspenso' || u.active === false ? 'Activo' : 'Suspenso'
+    setUsers((prev) =>
+      prev.map((usr) => {
+        if (usr.username === u.username || usr.id === u.id) {
+          return { ...usr, status: newStatus, active: newStatus === 'Activo' }
+        }
+        return usr
+      })
+    )
+    setFeedbackMsg(`Estado do utilizador ${u.username} alterado para ${newStatus}.`)
+    setTimeout(() => setFeedbackMsg(null), 3000)
+  }
+
   const handleDelete = async (u) => {
-    if (u.username === 'admin.demo') {
-      alert('O utilizador administrador principal (admin.demo) não pode ser eliminado.')
+    if (u.username === 'admin.demo' || u.role === 'ADMINISTRADOR_NACIONAL_UTIP') {
+      alert('O utilizador administrador principal não pode ser eliminado.')
       return
     }
 
-    if (confirm(`Tem a certeza que deseja eliminar o utilizador ${u.name} (${u.username}) da base de dados?`)) {
+    if (confirm(`Tem a certeza que deseja eliminar o utilizador ${u.name} (${u.username}) do sistema UTIP?`)) {
       try {
         await deleteUser(u.id || u._id)
         setFeedbackMsg(`Utilizador ${u.username} removido da base de dados.`)
         setTimeout(() => setFeedbackMsg(null), 3500)
         await loadData()
       } catch (err) {
-        // Fallback local
         setUsers((prev) => prev.filter((usr) => usr.username !== u.username))
         setFeedbackMsg(`Utilizador ${u.username} removido.`)
         setTimeout(() => setFeedbackMsg(null), 3000)
@@ -246,12 +322,13 @@ export default function UsersView() {
     }
   }
 
-  const filtered = users.filter((u) => {
+  const filteredUsers = users.filter((u) => {
     const matchesSearch =
       (u.name || '').toLowerCase().includes(search.toLowerCase()) ||
       (u.username || '').toLowerCase().includes(search.toLowerCase()) ||
-      (u.positionTitle || u.roleTitle || '').toLowerCase().includes(search.toLowerCase()) ||
-      (u.province || '').toLowerCase().includes(search.toLowerCase())
+      (u.functionalProfile || u.role || '').toLowerCase().includes(search.toLowerCase()) ||
+      (u.province || '').toLowerCase().includes(search.toLowerCase()) ||
+      (u.district || '').toLowerCase().includes(search.toLowerCase())
 
     const matchesInst =
       selectedInstitutionFilter === 'Todas' || (u.institution || 'PRM') === selectedInstitutionFilter
@@ -259,18 +336,25 @@ export default function UsersView() {
     const matchesLevel =
       selectedLevelFilter === 'Todos' || (u.territorialLevel || 'Nacional') === selectedLevelFilter
 
-    return matchesSearch && matchesInst && matchesLevel
+    const isUserActive = u.status ? u.status === 'Activo' : u.active !== false
+    const matchesStatus =
+      selectedStatusFilter === 'Todos' ||
+      (selectedStatusFilter === 'Activo' && isUserActive) ||
+      (selectedStatusFilter === 'Suspenso' && !isUserActive)
+
+    return matchesSearch && matchesInst && matchesLevel && matchesStatus
   })
 
   const instColors = {
     PRM: 'bg-blue-600/20 text-blue-400 border-blue-500/30',
     SERNIC: 'bg-red-600/20 text-red-400 border-red-500/30',
+    UTIP: 'bg-sky-600/20 text-sky-400 border-sky-500/30',
     MINT: 'bg-amber-600/20 text-amber-400 border-amber-500/30',
   }
 
   return (
     <div className="space-y-6">
-      {/* Notificação Flutuante de Sucesso */}
+      {/* Notificação Flutuante */}
       {feedbackMsg && (
         <div className="p-3 bg-emerald-700 text-white text-xs font-semibold rounded-xl flex items-center justify-between shadow-lg">
           <div className="flex items-center gap-2">
@@ -292,15 +376,15 @@ export default function UsersView() {
           <div>
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-black uppercase tracking-wider bg-[#C6A45C] text-[#0A2E5C] px-2 py-0.5 rounded-full">
-                HIERARQUIA OFICIAL
+                SISTEMA INTEGRADO SIIP-UTIP
               </span>
-              <span className="text-xs text-blue-200">PRM · SERNIC · MINT</span>
+              <span className="text-xs text-blue-200">PRM · SERNIC · UTIP · MINT</span>
             </div>
             <h1 className="text-2xl font-black text-white tracking-tight mt-1">
-              Gestão de Utilizadores & Hierarquia Institucional
+              Utilizadores e Perfis de Acesso
             </h1>
             <p className="text-xs text-blue-100 mt-0.5">
-              Administração de utilizadores, unidades orgânicas, cargos funcionais e controlo de acessos por módulo.
+              Controlo de acesso baseado em RBAC: 18 perfis funcionais, hierarquia territorial (Província → Distrito → Esquadra/Unidade) e segregação PRM/SERNIC.
             </p>
           </div>
         </div>
@@ -310,17 +394,17 @@ export default function UsersView() {
           className="px-4 py-2.5 bg-[#C6A45C] hover:bg-[#b08f47] text-[#0A2E5C] rounded-xl text-xs font-black flex items-center gap-2 shadow-lg transition cursor-pointer self-start md:self-auto shrink-0"
         >
           <Plus size={16} />
-          <span>Registar Novo Utilizador</span>
+          <span>Criar Utilizador</span>
         </button>
       </div>
 
       {/* Barra de Filtros e Busca */}
       <div className="bg-[#0f1c2e] p-4 rounded-xl border border-[#1e3654] flex flex-col md:flex-row gap-3 items-center justify-between">
-        <div className="relative w-full md:w-80">
+        <div className="relative w-full md:w-72">
           <Search className="absolute left-3 top-2.5 text-slate-400" size={15} />
           <input
             type="text"
-            placeholder="Pesquisar por nome, utilizador, cargo..."
+            placeholder="Pesquisar por nome, utilizador, perfil..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-9 pr-3 py-2 bg-[#091322] border border-[#1e3654] rounded-lg text-xs text-white placeholder-slate-400 focus:outline-none focus:border-[#C6A45C]"
@@ -331,11 +415,11 @@ export default function UsersView() {
           {/* Filtro por Instituição */}
           <div className="flex items-center gap-1 bg-[#091322] p-1 rounded-lg border border-[#1e3654] text-xs">
             <span className="text-[10px] text-slate-400 px-2 font-bold uppercase">Instituição:</span>
-            {['Todas', 'PRM', 'SERNIC', 'MINT'].map((inst) => (
+            {['Todas', 'PRM', 'SERNIC', 'UTIP'].map((inst) => (
               <button
                 key={inst}
                 onClick={() => setSelectedInstitutionFilter(inst)}
-                className={`px-2.5 py-1 rounded text-xs font-bold transition cursor-pointer ${
+                className={`px-2 py-1 rounded text-xs font-bold transition cursor-pointer ${
                   selectedInstitutionFilter === inst
                     ? 'bg-[#075CB5] text-white shadow-xs'
                     : 'text-slate-400 hover:text-white'
@@ -346,107 +430,135 @@ export default function UsersView() {
             ))}
           </div>
 
+          {/* Filtro por Nível */}
+          <div className="flex items-center gap-1 bg-[#091322] p-1 rounded-lg border border-[#1e3654] text-xs">
+            <span className="text-[10px] text-slate-400 px-2 font-bold uppercase">Nível:</span>
+            {['Todos', 'Nacional', 'Provincial', 'Distrital', 'Esquadra'].map((lvl) => (
+              <button
+                key={lvl}
+                onClick={() => setSelectedLevelFilter(lvl)}
+                className={`px-2 py-1 rounded text-xs font-bold transition cursor-pointer ${
+                  selectedLevelFilter === lvl
+                    ? 'bg-[#C6A45C] text-[#0A2E5C] shadow-xs'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {lvl}
+              </button>
+            ))}
+          </div>
+
           <button
             onClick={loadData}
-            title="Recarregar Utilizadores"
-            className="p-2 bg-[#091322] hover:bg-slate-800 text-slate-300 rounded-lg border border-[#1e3654] transition cursor-pointer"
+            title="Actualizar dados"
+            className="p-2 bg-[#091322] hover:bg-[#16273f] text-slate-300 rounded-lg border border-[#1e3654] transition cursor-pointer"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           </button>
         </div>
       </div>
 
-      {/* Tabela de Utilizadores */}
+      {/* Tabela de Utilizadores e Perfis */}
       <div className="bg-[#0f1c2e] rounded-xl border border-[#1e3654] overflow-hidden shadow-xl">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-200">
-            <thead className="bg-[#091322] text-slate-400 border-b border-[#1e3654]">
-              <tr>
-                <th className="py-3 px-4 font-bold">Oficial / Utilizador</th>
-                <th className="py-3 px-4 font-bold">Instituição</th>
-                <th className="py-3 px-4 font-bold">Unidade Orgânica</th>
-                <th className="py-3 px-4 font-bold">Cargo / Função</th>
-                <th className="py-3 px-4 font-bold">Âmbito Territorial</th>
-                <th className="py-3 px-4 font-bold">Módulos</th>
-                <th className="py-3 px-4 font-bold">Permissões</th>
-                <th className="py-3 px-4 text-right font-bold">Acções</th>
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="bg-[#091322] border-b border-[#1e3654] text-slate-400 font-bold uppercase text-[10px] tracking-wider">
+                <th className="py-3 px-4">Utilizador / Nome</th>
+                <th className="py-3 px-4">Instituição & Perfil</th>
+                <th className="py-3 px-4">Âmbito Territorial</th>
+                <th className="py-3 px-4">Módulos</th>
+                <th className="py-3 px-4">Permissões</th>
+                <th className="py-3 px-4 text-center">Estado</th>
+                <th className="py-3 px-4 text-right">Acções</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-[#16273f] text-slate-300">
               {loading ? (
                 <tr>
-                  <td colSpan="8" className="py-8 text-center text-slate-400">
-                    <div className="flex items-center justify-center gap-2">
-                      <RefreshCw className="w-4 h-4 animate-spin text-[#C6A45C]" />
-                      <span>A carregar utilizadores institucionais...</span>
-                    </div>
+                  <td colSpan="7" className="text-center py-10 text-slate-400">
+                    <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-[#C6A45C]" />
+                    Carregando utilizadores do sistema...
                   </td>
                 </tr>
-              ) : filtered.length === 0 ? (
+              ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="py-8 text-center text-slate-400">
-                    Nenhum utilizador encontrado com os filtros aplicados.
+                  <td colSpan="7" className="text-center py-10 text-slate-400">
+                    Nenhum utilizador encontrado para os filtros seleccionados.
                   </td>
                 </tr>
               ) : (
-                filtered.map((u) => {
+                filteredUsers.map((u) => {
                   const inst = u.institution || 'PRM'
-                  const mods = u.authorizedModules || [1, 2, 3, 4]
+                  const colorClass = instColors[inst] || 'bg-slate-700 text-slate-300'
+                  const isUserActive = u.status ? u.status === 'Activo' : u.active !== false
+                  const profLabel = u.functionalProfile || u.roleTitle || u.role || 'Utilizador'
+
                   return (
-                    <tr key={u.id || u.username} className="hover:bg-slate-800/30 transition">
+                    <tr key={u.id || u.username} className="hover:bg-[#13233a] transition">
                       <td className="py-3 px-4">
-                        <div className="font-bold text-white text-sm">{u.name}</div>
-                        <div className="text-[11px] font-mono text-slate-400">{u.username}</div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${
-                            instColors[inst] || 'bg-slate-700 text-slate-300'
-                          }`}
-                        >
-                          {inst}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-200">{u.organicUnit || u.department || 'Comando-Geral'}</div>
-                      </td>
-                      <td className="py-3 px-4 font-medium text-slate-300">
-                        {u.positionTitle || u.roleTitle || 'Oficial de Inteligência'}
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-1 text-slate-300 font-medium">
-                          <MapPin size={12} className="text-[#38bdf8]" />
-                          <span>{u.province || 'Nacional'}</span>
+                        <div className="font-bold text-white flex items-center gap-2">
+                          <span>{u.name}</span>
+                          {u.institutionalId && (
+                            <span className="text-[9px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                              {u.institutionalId}
+                            </span>
+                          )}
                         </div>
-                        {u.territorialLevel && (
-                          <div className="text-[10px] text-slate-400">{u.territorialLevel}</div>
+                        <div className="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
+                          <span className="font-mono text-[#38bdf8]">@{u.username}</span>
+                          {u.email && <span>· {u.email}</span>}
+                        </div>
+                      </td>
+
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-1.5">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${colorClass}`}>
+                            {inst}
+                          </span>
+                          <span className="font-semibold text-slate-200">{profLabel}</span>
+                        </div>
+                        <div className="text-[10px] text-slate-400 mt-0.5">
+                          Nível: <span className="text-slate-300 font-medium">{u.territorialLevel || 'Nacional'}</span>
+                        </div>
+                      </td>
+
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-1 text-slate-200 font-medium">
+                          <MapPin size={12} className="text-[#C6A45C] shrink-0" />
+                          <span>{u.province || 'Nacional'}</span>
+                          {u.district && <span className="text-slate-400">/ {u.district}</span>}
+                        </div>
+                        {(u.originUnit || u.station || u.unit) && (
+                          <div className="text-[10px] text-slate-400 truncate max-w-xs mt-0.5">
+                            {u.originUnit || u.station || u.unit}
+                          </div>
                         )}
                       </td>
+
                       <td className="py-3 px-4">
-                        <div className="flex items-center gap-1">
-                          {[1, 2, 3, 4].map((m) => {
-                            const has = mods.includes(m)
-                            return (
-                              <span
-                                key={m}
-                                className={`w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold ${
-                                  has
-                                    ? m === 1 ? 'bg-blue-600/30 text-blue-400' :
-                                      m === 2 ? 'bg-red-600/30 text-red-400' :
-                                      m === 3 ? 'bg-emerald-600/30 text-emerald-400' :
-                                      'bg-purple-600/30 text-purple-400'
-                                    : 'bg-slate-800 text-slate-600 opacity-40'
-                                }`}
-                                title={`Módulo ${m}`}
-                              >
-                                {m}
-                              </span>
-                            )
-                          })}
+                        <div className="flex gap-1 flex-wrap">
+                          {(u.authorizedModules || [1, 2, 3, 4]).map((m) => (
+                            <span
+                              key={m}
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                                m === 1
+                                  ? 'bg-blue-900/50 text-blue-300 border border-blue-700/50'
+                                  : m === 2
+                                  ? 'bg-red-900/50 text-red-300 border border-red-700/50'
+                                  : m === 3
+                                  ? 'bg-emerald-900/50 text-emerald-300 border border-emerald-700/50'
+                                  : 'bg-purple-900/50 text-purple-300 border border-purple-700/50'
+                              }`}
+                            >
+                              M{m}
+                            </span>
+                          ))}
                         </div>
                       </td>
+
                       <td className="py-3 px-4">
-                        <div className="flex flex-wrap gap-1 max-w-xs">
+                        <div className="flex gap-1 flex-wrap max-w-xs">
                           {(u.permissions || ['consulta']).slice(0, 3).map((p) => (
                             <span key={p} className="px-1.5 py-0.2 rounded bg-slate-800 text-[10px] text-slate-300">
                               {p}
@@ -457,8 +569,23 @@ export default function UsersView() {
                           )}
                         </div>
                       </td>
+
+                      <td className="py-3 px-4 text-center">
+                        <button
+                          onClick={() => handleToggleStatus(u)}
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border transition cursor-pointer ${
+                            isUserActive
+                              ? 'bg-emerald-900/40 text-emerald-300 border-emerald-700/50 hover:bg-emerald-800/50'
+                              : 'bg-rose-900/40 text-rose-300 border-rose-700/50 hover:bg-rose-800/50'
+                          }`}
+                          title="Clique para alternar estado"
+                        >
+                          {isUserActive ? 'Activo' : 'Suspenso'}
+                        </button>
+                      </td>
+
                       <td className="py-3 px-4 text-right">
-                        {u.username !== 'admin.demo' && (
+                        {u.username !== 'admin.demo' && u.role !== 'ADMINISTRADOR_NACIONAL_UTIP' && (
                           <button
                             onClick={() => handleDelete(u)}
                             className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-950/40 hover:text-rose-300 transition cursor-pointer"
@@ -477,7 +604,7 @@ export default function UsersView() {
         </div>
       </div>
 
-      {/* Modal de Criação de Utilizador com Hierarquia Institucional */}
+      {/* Modal de Criação de Utilizador com RBAC Dinâmico */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
           <div className="bg-[#0f1c2e] border border-[#1e3654] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto text-slate-100 shadow-2xl p-6">
@@ -487,8 +614,8 @@ export default function UsersView() {
                   <Users size={20} />
                 </div>
                 <div>
-                  <h3 className="font-bold text-base text-white">Registar Novo Utilizador Institucional</h3>
-                  <p className="text-xs text-slate-400">Estrutura hierárquica oficial: PRM · SERNIC · MINT</p>
+                  <h3 className="font-bold text-base text-white">Novo Utilizador Institucional</h3>
+                  <p className="text-xs text-slate-400">SIIP-UTIP: Configuração de Perfil, Território e Módulos</p>
                 </div>
               </div>
               <button
@@ -515,13 +642,24 @@ export default function UsersView() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-slate-300 mb-1 font-semibold">Nome Completo Oficial *</label>
+                    <label className="block text-slate-300 mb-1 font-semibold">Nome Completo *</label>
                     <input
                       type="text"
                       required
-                      placeholder="ex: João Carlos Matusse"
+                      placeholder="ex: Carlos Manuel Matsinhe"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#0f1c2e] border border-[#1e3654] rounded-lg text-white focus:outline-none focus:border-[#C6A45C]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-300 mb-1 font-semibold">Identificação Institucional</label>
+                    <input
+                      type="text"
+                      placeholder="ex: PRM-024 / SERNIC-105"
+                      value={formData.institutionalId}
+                      onChange={(e) => setFormData({ ...formData, institutionalId: e.target.value })}
                       className="w-full px-3 py-2 bg-[#0f1c2e] border border-[#1e3654] rounded-lg text-white focus:outline-none focus:border-[#C6A45C]"
                     />
                   </div>
@@ -531,9 +669,20 @@ export default function UsersView() {
                     <input
                       type="text"
                       required
-                      placeholder="ex: joao.matusse"
+                      placeholder="ex: carlos.matsinhe"
                       value={formData.username}
                       onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#0f1c2e] border border-[#1e3654] rounded-lg text-white focus:outline-none focus:border-[#C6A45C]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-300 mb-1 font-semibold">Email Institucional</label>
+                    <input
+                      type="email"
+                      placeholder="ex: cmatsinhe@prm.gov.mz"
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       className="w-full px-3 py-2 bg-[#0f1c2e] border border-[#1e3654] rounded-lg text-white focus:outline-none focus:border-[#C6A45C]"
                     />
                   </div>
@@ -552,17 +701,21 @@ export default function UsersView() {
                 </div>
               </div>
 
-              {/* Secção 2: Estrutura Institucional & Hierarquia */}
+              {/* Secção 2: Instituição, Nível e Perfil */}
               <div className="p-4 rounded-xl bg-[#091322] border border-[#1e3654] space-y-3">
                 <div className="font-bold text-xs text-[#C6A45C] uppercase tracking-wider flex items-center gap-2">
-                  <span>2. Instituição e Unidade Orgânica</span>
+                  <span>2. Instituição, Nível Hierárquico e Perfil</span>
                 </div>
 
-                {/* Instituição: PRM, SERNIC, MINT */}
+                {/* Instituição: PRM, SERNIC, UTIP */}
                 <div>
-                  <label className="block text-slate-300 mb-1.5 font-semibold">Instituição de Origem *</label>
+                  <label className="block text-slate-300 mb-1.5 font-semibold">Instituição *</label>
                   <div className="grid grid-cols-3 gap-2">
-                    {INSTITUTIONS.map((inst) => {
+                    {[
+                      { id: 'PRM', name: 'Polícia da República de Moçambique', color: 'bg-[#003B78] border-blue-400' },
+                      { id: 'SERNIC', name: 'Serviço Nacional de Investigação Criminal', color: 'bg-[#991b1b] border-red-400' },
+                      { id: 'UTIP', name: 'Unidade Técnica de Inteligência Policial', color: 'bg-[#0369a1] border-sky-400' },
+                    ].map((inst) => {
                       const isSelected = formData.institution === inst.id
                       return (
                         <button
@@ -571,13 +724,11 @@ export default function UsersView() {
                           onClick={() => handleInstitutionChange(inst.id)}
                           className={`p-2.5 rounded-xl border text-center transition cursor-pointer ${
                             isSelected
-                              ? inst.id === 'PRM' ? 'bg-[#003B78] border-blue-400 text-white font-bold' :
-                                inst.id === 'SERNIC' ? 'bg-[#991b1b] border-red-400 text-white font-bold' :
-                                'bg-[#854d0e] border-amber-400 text-white font-bold'
+                              ? `${inst.color} text-white font-bold shadow-md`
                               : 'bg-[#0f1c2e] border-[#1e3654] text-slate-400 hover:text-white'
                           }`}
                         >
-                          <div className="font-black text-sm">{inst.acronym}</div>
+                          <div className="font-black text-sm">{inst.id}</div>
                           <div className="text-[10px] truncate">{inst.name}</div>
                         </button>
                       )
@@ -586,66 +737,40 @@ export default function UsersView() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-                  {/* Unidade Orgânica */}
+                  {/* Nível Hierárquico */}
                   <div>
-                    <label className="block text-slate-300 mb-1 font-semibold">Unidade Orgânica *</label>
-                    <select
-                      value={formData.organicUnit}
-                      onChange={(e) => handleOrganicUnitChange(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#0f1c2e] border border-[#1e3654] rounded-lg text-white focus:outline-none focus:border-[#C6A45C]"
-                    >
-                      {availableOrganicUnits.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Cargo ou Função Formal */}
-                  <div>
-                    <label className="block text-slate-300 mb-1 font-semibold">Cargo / Função Formal *</label>
-                    <select
-                      value={formData.positionTitle}
-                      onChange={(e) => setFormData({ ...formData, positionTitle: e.target.value })}
-                      className="w-full px-3 py-2 bg-[#0f1c2e] border border-[#1e3654] rounded-lg text-white focus:outline-none focus:border-[#C6A45C]"
-                    >
-                      {availablePositions.map((pos) => (
-                        <option key={pos} value={pos}>
-                          {pos}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Nível Territorial */}
-                  <div>
-                    <label className="block text-slate-300 mb-1 font-semibold">Nível Territorial de Acesso *</label>
+                    <label className="block text-slate-300 mb-1 font-semibold">Nível Hierárquico *</label>
                     <select
                       value={formData.territorialLevel}
-                      onChange={(e) => setFormData({ ...formData, territorialLevel: e.target.value })}
+                      onChange={(e) => {
+                        const newLvl = e.target.value
+                        setFormData((prev) => ({
+                          ...prev,
+                          territorialLevel: newLvl,
+                          province: newLvl === 'Nacional' ? 'Nacional' : prev.province === 'Nacional' ? 'Cidade de Maputo' : prev.province,
+                        }))
+                      }}
                       className="w-full px-3 py-2 bg-[#0f1c2e] border border-[#1e3654] rounded-lg text-white focus:outline-none focus:border-[#C6A45C]"
                     >
-                      {TERRITORIAL_LEVELS.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.label}
+                      {TERRITORIAL_LEVELS.map((lvl) => (
+                        <option key={lvl.id} value={lvl.id}>
+                          {lvl.label}
                         </option>
                       ))}
                     </select>
                   </div>
 
-                  {/* Província */}
+                  {/* Perfil Funcional Oficial */}
                   <div>
-                    <label className="block text-slate-300 mb-1 font-semibold">Província Atribuída *</label>
+                    <label className="block text-slate-300 mb-1 font-semibold">Perfil Funcional *</label>
                     <select
-                      value={formData.province}
-                      onChange={(e) => setFormData({ ...formData, province: e.target.value })}
+                      value={formData.functionalProfile}
+                      onChange={(e) => handleProfileChange(e.target.value)}
                       className="w-full px-3 py-2 bg-[#0f1c2e] border border-[#1e3654] rounded-lg text-white focus:outline-none focus:border-[#C6A45C]"
                     >
-                      <option value="Nacional">Nacional (Sede / Comando Geral)</option>
-                      {PROVINCES.map((p) => (
-                        <option key={p} value={p}>
-                          {p}
+                      {availableProfiles.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.label} ({p.category})
                         </option>
                       ))}
                     </select>
@@ -653,15 +778,87 @@ export default function UsersView() {
                 </div>
               </div>
 
-              {/* Secção 3: Módulos Autorizados e Permissões Granulares */}
+              {/* Secção 3: Localização Territorial Cascata (Província → Distrito → Esquadra/Unidade) */}
               <div className="p-4 rounded-xl bg-[#091322] border border-[#1e3654] space-y-3">
-                <div className="font-bold text-xs text-[#C6A45C] uppercase tracking-wider flex items-center gap-2">
-                  <span>3. Módulos Autorizados e Permissões de Acesso</span>
+                <div className="font-bold text-xs text-[#C6A45C] uppercase tracking-wider flex items-center justify-between">
+                  <span>3. Localização Territorial (Província → Distrito → Esquadra/Unidade)</span>
+                  {formData.territorialLevel === 'Nacional' && (
+                    <span className="text-[10px] text-amber-400 font-normal">Nível Nacional (Âmbito Geral)</span>
+                  )}
                 </div>
 
-                {/* Checkboxes de Módulos */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {/* Província */}
+                  <div>
+                    <label className="block text-slate-300 mb-1 font-semibold">Província *</label>
+                    <select
+                      disabled={formData.territorialLevel === 'Nacional'}
+                      value={formData.province}
+                      onChange={(e) => handleProvinceChange(e.target.value)}
+                      className="w-full px-3 py-2 bg-[#0f1c2e] border border-[#1e3654] rounded-lg text-white focus:outline-none focus:border-[#C6A45C] disabled:opacity-50"
+                    >
+                      <option value="Nacional">Nacional (Sede UTIP)</option>
+                      {PROVINCES.map((p) => (
+                        <option key={p} value={p}>
+                          {p}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Distrito (condicionado à província) */}
+                  <div>
+                    <label className="block text-slate-300 mb-1 font-semibold">Distrito</label>
+                    <select
+                      disabled={formData.territorialLevel === 'Nacional' || formData.territorialLevel === 'Provincial'}
+                      value={formData.district}
+                      onChange={(e) => handleDistrictChange(e.target.value)}
+                      className="w-full px-3 py-2 bg-[#0f1c2e] border border-[#1e3654] rounded-lg text-white focus:outline-none focus:border-[#C6A45C] disabled:opacity-50"
+                    >
+                      <option value="">-- Seleccionar Distrito --</option>
+                      {availableDistricts.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Esquadra ou Unidade de Origem (condicionado ao distrito e instituição) */}
+                  <div>
+                    <label className="block text-slate-300 mb-1 font-semibold">
+                      {formData.institution === 'SERNIC' ? 'Unidade SERNIC' : 'Esquadra da PRM'}
+                    </label>
+                    <select
+                      disabled={
+                        formData.territorialLevel === 'Nacional' ||
+                        formData.territorialLevel === 'Provincial' ||
+                        formData.territorialLevel === 'Distrital'
+                      }
+                      value={formData.originUnit}
+                      onChange={(e) => setFormData({ ...formData, originUnit: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#0f1c2e] border border-[#1e3654] rounded-lg text-white focus:outline-none focus:border-[#C6A45C] disabled:opacity-50"
+                    >
+                      <option value="">-- Seleccionar Unidade --</option>
+                      {availableUnits.map((u) => (
+                        <option key={u} value={u}>
+                          {u}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Secção 4: Módulos Autorizados e Permissões Granulares */}
+              <div className="p-4 rounded-xl bg-[#091322] border border-[#1e3654] space-y-3">
+                <div className="font-bold text-xs text-[#C6A45C] uppercase tracking-wider flex items-center gap-2">
+                  <span>4. Módulos Autorizados e Permissões Específicas</span>
+                </div>
+
+                {/* Módulos */}
                 <div>
-                  <label className="block text-slate-300 mb-2 font-semibold">Módulos do Sistema Autorizados *</label>
+                  <label className="block text-slate-300 mb-2 font-semibold">Módulos UTIP Autorizados *</label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {SYSTEM_MODULES.map((m) => {
                       const isChecked = formData.authorizedModules.includes(m.id)
@@ -694,7 +891,7 @@ export default function UsersView() {
 
                 {/* Permissões Granulares */}
                 <div className="pt-2">
-                  <label className="block text-slate-300 mb-2 font-semibold">Permissões Funcionais Atribuídas *</label>
+                  <label className="block text-slate-300 mb-2 font-semibold">Permissões Específicas *</label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {PERMISSION_OPTIONS.map((p) => {
                       const isChecked = formData.permissions.includes(p.id)
@@ -702,41 +899,81 @@ export default function UsersView() {
                         <div
                           key={p.id}
                           onClick={() => togglePermission(p.id)}
-                          className={`p-2 rounded-lg border flex items-center justify-between cursor-pointer transition ${
+                          className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition ${
                             isChecked
-                              ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-200'
+                              ? 'bg-[#C6A45C]/15 border-[#C6A45C] text-white'
                               : 'bg-[#0f1c2e] border-[#1e3654] text-slate-400 hover:text-white'
                           }`}
                         >
-                          <span className="text-[11px] truncate">{p.label}</span>
+                          <div className="font-semibold text-xs text-slate-200">{p.label}</div>
                           <div
-                            className={`w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 ${
-                              isChecked ? 'bg-emerald-600 border-emerald-400 text-white' : 'border-slate-600'
+                            className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
+                              isChecked ? 'bg-[#C6A45C] border-[#e2c17c] text-[#0A2E5C]' : 'border-slate-600'
                             }`}
                           >
-                            {isChecked && <Check size={10} />}
+                            {isChecked && <Check size={12} className="stroke-[3]" />}
                           </div>
                         </div>
                       )
                     })}
                   </div>
                 </div>
+
+                {/* Estado da Conta */}
+                <div className="pt-2 flex items-center gap-4">
+                  <span className="font-semibold text-slate-300">Estado Inicial da Conta:</span>
+                  <div className="flex items-center gap-3">
+                    <label className="flex items-center gap-1.5 cursor-pointer text-slate-200">
+                      <input
+                        type="radio"
+                        name="accountStatus"
+                        value="Activo"
+                        checked={formData.status === 'Activo'}
+                        onChange={() => setFormData({ ...formData, status: 'Activo' })}
+                        className="text-[#C6A45C]"
+                      />
+                      <span>Activo</span>
+                    </label>
+                    <label className="flex items-center gap-1.5 cursor-pointer text-slate-200">
+                      <input
+                        type="radio"
+                        name="accountStatus"
+                        value="Suspenso"
+                        checked={formData.status === 'Suspenso'}
+                        onChange={() => setFormData({ ...formData, status: 'Suspenso' })}
+                        className="text-rose-500"
+                      />
+                      <span>Suspenso</span>
+                    </label>
+                  </div>
+                </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-2">
+              {/* Botões do Formulário */}
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#1e3654]">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold cursor-pointer"
+                  className="px-4 py-2 bg-[#091322] hover:bg-[#16273f] text-slate-300 rounded-xl transition cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2.5 bg-[#C6A45C] hover:bg-[#b08f47] text-[#0A2E5C] rounded-xl text-xs font-black shadow-lg transition cursor-pointer"
+                  className="px-5 py-2 bg-[#C6A45C] hover:bg-[#b08f47] text-[#0A2E5C] font-black rounded-xl transition cursor-pointer flex items-center gap-2 shadow-lg disabled:opacity-50"
                 >
-                  {submitting ? 'A registar utilizador...' : 'Registar Utilizador Oficial'}
+                  {submitting ? (
+                    <>
+                      <RefreshCw size={14} className="animate-spin" />
+                      <span>Gravando...</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserCheck size={16} />
+                      <span>Registar Utilizador</span>
+                    </>
+                  )}
                 </button>
               </div>
             </form>
@@ -747,19 +984,24 @@ export default function UsersView() {
   )
 }
 
-// Utilizadores padrão de contingência institucional
+// Utilizadores institucionais de demonstração e contingência
 const fallbackDemoUsers = [
   {
     id: 'usr-001',
     name: 'Comandante-Geral da PRM',
     username: 'admin.demo',
-    institution: 'PRM',
-    organicUnit: 'Comando-Geral',
+    institution: 'UTIP',
+    functionalProfile: 'ADMINISTRADOR_NACIONAL_UTIP',
+    role: 'ADMINISTRADOR_NACIONAL_UTIP',
+    roleTitle: 'Administrador Nacional da UTIP',
     territorialLevel: 'Nacional',
     province: 'Nacional',
-    positionTitle: 'Comandante-Geral da PRM / Administrador UTIP',
+    district: '',
+    originUnit: 'Comando Geral da PRM — UTIP Central',
+    institutionalId: 'UTIP-ADM-001',
     authorizedModules: [1, 2, 3, 4],
-    permissions: ['consulta', 'insercao', 'edicao', 'validacao', 'exportacao', 'administracao', 'executivo_mint'],
+    permissions: ['consulta', 'insercao', 'edicao', 'validacao', 'administracao', 'exportacao'],
+    status: 'Activo',
     active: true,
   },
   {
@@ -767,12 +1009,17 @@ const fallbackDemoUsers = [
     name: 'Ministro do Interior',
     username: 'ministro.demo',
     institution: 'MINT',
-    organicUnit: 'Gabinete Ministerial',
+    functionalProfile: 'DIRECCAO_UTIP',
+    role: 'DIRECCAO_UTIP',
+    roleTitle: 'Ministro do Interior — Decisão Superior',
     territorialLevel: 'Nacional',
     province: 'Nacional',
-    positionTitle: 'Ministro do Interior da República de Moçambique',
+    district: '',
+    originUnit: 'Gabinete do Ministro do Interior — MINT',
+    institutionalId: 'MINT-MIN-001',
     authorizedModules: [1, 2, 3, 4],
     permissions: ['consulta', 'exportacao', 'executivo_mint'],
+    status: 'Activo',
     active: true,
   },
   {
@@ -780,12 +1027,17 @@ const fallbackDemoUsers = [
     name: 'Director-Geral do SERNIC',
     username: 'diretor.sernic',
     institution: 'SERNIC',
-    organicUnit: 'Direcção Central',
+    functionalProfile: 'ANALISTA_NACIONAL_M2',
+    role: 'ANALISTA_NACIONAL_M2',
+    roleTitle: 'Director-Geral do SERNIC — Investigação Criminal',
     territorialLevel: 'Nacional',
     province: 'Nacional',
-    positionTitle: 'Director-Geral do SERNIC',
+    district: '',
+    originUnit: 'Direcção Central do SERNIC — Maputo',
+    institutionalId: 'SERNIC-DIR-001',
     authorizedModules: [2, 4],
     permissions: ['consulta', 'insercao', 'edicao', 'validacao', 'exportacao'],
+    status: 'Activo',
     active: true,
   },
   {
@@ -793,12 +1045,17 @@ const fallbackDemoUsers = [
     name: 'Comandante Provincial da PRM — Sofala',
     username: 'com.prov.sofala',
     institution: 'PRM',
-    organicUnit: 'Comando Provincial',
+    functionalProfile: 'COMANDO_PROVINCIAL_M1',
+    role: 'COMANDO_PROVINCIAL_M1',
+    roleTitle: 'Comandante Provincial da PRM — Sofala',
     territorialLevel: 'Provincial',
     province: 'Sofala',
-    positionTitle: 'Comandante Provincial da PRM',
+    district: '',
+    originUnit: 'Comando Provincial da PRM — Sofala',
+    institutionalId: 'PRM-PROV-003',
     authorizedModules: [1, 2, 3],
-    permissions: ['consulta', 'insercao', 'edicao', 'validacao', 'exportacao'],
+    permissions: ['consulta', 'validacao', 'exportacao'],
+    status: 'Activo',
     active: true,
   },
   {
@@ -806,12 +1063,17 @@ const fallbackDemoUsers = [
     name: 'Director Provincial do SERNIC — Nampula',
     username: 'dir.prov.nampula',
     institution: 'SERNIC',
-    organicUnit: 'Direcção Provincial',
+    functionalProfile: 'ANALISTA_PROVINCIAL_M2',
+    role: 'ANALISTA_PROVINCIAL_M2',
+    roleTitle: 'Director Provincial do SERNIC — Nampula',
     territorialLevel: 'Provincial',
     province: 'Nampula',
-    positionTitle: 'Director Provincial do SERNIC',
+    district: '',
+    originUnit: 'Direcção Provincial do SERNIC — Nampula',
+    institutionalId: 'SERNIC-PROV-004',
     authorizedModules: [2],
-    permissions: ['consulta', 'insercao', 'edicao', 'validacao', 'exportacao'],
+    permissions: ['consulta', 'validacao', 'exportacao'],
+    status: 'Activo',
     active: true,
   },
   {
@@ -819,39 +1081,71 @@ const fallbackDemoUsers = [
     name: 'Comandante Distrital da PRM — Pemba',
     username: 'com.dist.pemba',
     institution: 'PRM',
-    organicUnit: 'Comando Distrital',
+    functionalProfile: 'COMANDO_DISTRITAL_M1',
+    role: 'COMANDO_DISTRITAL_M1',
+    roleTitle: 'Comandante Distrital da PRM — Pemba',
     territorialLevel: 'Distrital',
     province: 'Cabo Delgado',
     district: 'Pemba',
-    positionTitle: 'Comandante Distrital da PRM',
-    authorizedModules: [2, 3],
+    originUnit: 'Comando Distrital da PRM — Pemba',
+    institutionalId: 'PRM-DIST-005',
+    authorizedModules: [1, 2, 3],
     permissions: ['consulta', 'insercao', 'edicao', 'exportacao'],
+    status: 'Activo',
     active: true,
   },
   {
     id: 'usr-007',
-    name: 'Comandante da 1.ª Esquadra — Maputo',
+    name: 'Comandante da 1.ª Esquadra — KaMpfumo',
     username: 'chefe.esquadra',
     institution: 'PRM',
-    organicUnit: 'Esquadra',
-    territorialLevel: 'Local',
-    province: 'Maputo Cidade',
-    positionTitle: 'Comandante de Esquadra Policial',
+    functionalProfile: 'PRM_ESQUADRA_M3',
+    role: 'PRM_ESQUADRA_M3',
+    roleTitle: 'Comandante da 1.ª Esquadra — Cidade de Maputo',
+    territorialLevel: 'Esquadra',
+    province: 'Cidade de Maputo',
+    district: 'KaMpfumo',
+    originUnit: '1.ª Esquadra da PRM — KaMpfumo',
+    institutionalId: 'PRM-ESQ-006',
     authorizedModules: [3],
     permissions: ['consulta', 'insercao', 'edicao'],
+    status: 'Activo',
     active: true,
   },
   {
     id: 'usr-008',
     name: 'Analista Central de Inteligência UTIP',
-    username: 'analista.central',
-    institution: 'PRM',
-    organicUnit: 'Comando-Geral',
+    username: 'analista.m4',
+    institution: 'UTIP',
+    functionalProfile: 'ANALISTA_M4',
+    role: 'ANALISTA_M4',
+    roleTitle: 'Analista M4 — Inteligência Digital e IA',
     territorialLevel: 'Nacional',
     province: 'Nacional',
-    positionTitle: 'Analista Central de Inteligência Integrada',
+    district: '',
+    originUnit: 'Gabinete Central de Análise e IA — UTIP',
+    institutionalId: 'UTIP-ANA-007',
     authorizedModules: [1, 2, 3, 4],
     permissions: ['consulta', 'insercao', 'edicao', 'exportacao', 'ai_analysis'],
+    status: 'Activo',
+    active: true,
+  },
+  {
+    id: 'usr-009',
+    name: 'Auditor Superior do Sistema UTIP',
+    username: 'auditor.demo',
+    institution: 'UTIP',
+    functionalProfile: 'AUDITOR',
+    role: 'AUDITOR',
+    roleTitle: 'Auditor Oficial do Sistema UTIP',
+    territorialLevel: 'Nacional',
+    province: 'Nacional',
+    district: '',
+    originUnit: 'Inspecção-Geral e Auditoria UTIP',
+    institutionalId: 'UTIP-AUD-009',
+    authorizedModules: [1, 2, 3, 4],
+    permissions: ['consulta', 'auditoria'],
+    status: 'Activo',
     active: true,
   },
 ]

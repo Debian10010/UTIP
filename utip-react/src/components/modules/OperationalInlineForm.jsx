@@ -13,17 +13,26 @@ import {
   OPERATIONAL_PRIORITIES,
   OPERATIONAL_RESPONSE_STATES,
 } from '../../constants'
+import { getDistrictsForProvince, getUnitsForDistrict } from '../../constants/institutionalHierarchy'
+import { useAuth } from '../../hooks/useAuth'
 import { demoOperational } from '../../services/demoData'
 
 export default function OperationalInlineForm({ onSave, onCancel }) {
+  const { user } = useAuth()
+  const initialProvince = user?.province && user?.province !== 'Nacional' ? user.province : 'Cidade de Maputo'
+  const initialDistrict = user?.district || (getDistrictsForProvince(initialProvince)[0] || 'KaMpfumo')
+  const initialStation = user?.station || user?.unit || (getUnitsForDistrict(initialProvince, initialDistrict, 'PRM')[0] || '1.ª Esquadra da PRM')
+
   const [formData, setFormData] = useState({
     code: `MOD3-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`,
+    institution: 'PRM',
     periodicity: 'Mensal',
     period: 'Outubro 2026',
     referencePeriod: '01 – 31 Outubro 2026',
-    province: 'Maputo Cidade',
-    district: 'Área metropolitana agregada',
-    reportingUnit: 'Unidade de Coordenação Operacional',
+    province: initialProvince,
+    district: initialDistrict,
+    reportingUnit: initialStation,
+    responsibleUnit: initialStation,
     collectionDate: new Date().toISOString().slice(0, 10),
     category: 'prevenção e sensibilização',
     activityType: 'Sessões de sensibilização comunitária e fiscalização preventiva',
@@ -157,16 +166,16 @@ export default function OperationalInlineForm({ onSave, onCancel }) {
             <span className="w-5 h-5 rounded-full bg-[#075CB5] text-white flex items-center justify-center text-[10px]">A</span>
             Identificação da Unidade e Período
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-6 gap-2.5 text-xs">
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">Código do Registo</label>
+              <label className="block text-slate-300 font-semibold mb-1">Código</label>
               <input
                 type="text"
                 name="code"
                 value={formData.code}
                 onChange={handleChange}
                 required
-                className="w-full bg-[#071527] border border-[#0e2d54] rounded-lg px-3 py-2 text-white font-mono"
+                className="w-full bg-[#071527] border border-[#0e2d54] rounded-lg px-2.5 py-2 text-white font-mono"
               />
             </div>
             <div>
@@ -174,12 +183,71 @@ export default function OperationalInlineForm({ onSave, onCancel }) {
               <select
                 name="province"
                 value={formData.province}
-                onChange={handleChange}
+                onChange={(e) => {
+                  const prov = e.target.value
+                  const dists = getDistrictsForProvince(prov)
+                  const dist = dists[0] || ''
+                  const units = getUnitsForDistrict(prov, dist, 'PRM')
+                  setFormData((prev) => ({
+                    ...prev,
+                    province: prov,
+                    district: dist,
+                    reportingUnit: units[0] || '',
+                    responsibleUnit: units[0] || '',
+                  }))
+                }}
                 required
-                className="w-full bg-[#071527] border border-[#0e2d54] rounded-lg px-3 py-2 text-white"
+                className="w-full bg-[#071527] border border-[#0e2d54] rounded-lg px-2.5 py-2 text-white"
               >
                 {PROVINCES.map((p) => (
                   <option key={p} value={p}>{p}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Distrito *</label>
+              <select
+                name="district"
+                value={formData.district}
+                onChange={(e) => {
+                  const dist = e.target.value
+                  const units = getUnitsForDistrict(formData.province, dist, 'PRM')
+                  setFormData((prev) => ({
+                    ...prev,
+                    district: dist,
+                    reportingUnit: units[0] || '',
+                    responsibleUnit: units[0] || '',
+                  }))
+                }}
+                required
+                className="w-full bg-[#071527] border border-[#0e2d54] rounded-lg px-2.5 py-2 text-white"
+              >
+                <option value="">-- Distrito --</option>
+                {getDistrictsForProvince(formData.province).map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Esquadra da PRM *</label>
+              <select
+                name="reportingUnit"
+                value={formData.reportingUnit}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    reportingUnit: e.target.value,
+                    responsibleUnit: e.target.value,
+                  }))
+                }
+                className="w-full bg-[#071527] border border-[#0e2d54] rounded-lg px-2.5 py-2 text-white"
+              >
+                {getUnitsForDistrict(formData.province, formData.district, 'PRM').map((u) => (
+                  <option key={u} value={u}>
+                    {u}
+                  </option>
                 ))}
               </select>
             </div>
@@ -189,7 +257,7 @@ export default function OperationalInlineForm({ onSave, onCancel }) {
                 name="incidenceArea"
                 value={formData.incidenceArea}
                 onChange={handleChange}
-                className="w-full bg-[#071527] border border-[#0e2d54] rounded-lg px-3 py-2 text-white"
+                className="w-full bg-[#071527] border border-[#0e2d54] rounded-lg px-2.5 py-2 text-white"
               >
                 {OPERATIONAL_INCIDENCE_AREAS.map((a) => (
                   <option key={a} value={a}>{a}</option>
@@ -204,7 +272,7 @@ export default function OperationalInlineForm({ onSave, onCancel }) {
                 value={formData.collectionDate}
                 onChange={handleChange}
                 required
-                className="w-full bg-[#071527] border border-[#0e2d54] rounded-lg px-3 py-2 text-white"
+                className="w-full bg-[#071527] border border-[#0e2d54] rounded-lg px-2.5 py-2 text-white"
               />
             </div>
           </div>

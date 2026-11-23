@@ -11,18 +11,27 @@ import {
   CRIMINAL_CONFIDENCE_LEVELS,
   CRIMINAL_REQUIRED_PRODUCTS,
 } from '../../constants'
+import { getDistrictsForProvince, getUnitsForDistrict } from '../../constants/institutionalHierarchy'
+import { useAuth } from '../../hooks/useAuth'
 import { demoCriminal } from '../../services/demoData'
 
 export default function CriminalInlineForm({ onSave, onCancel }) {
+  const { user } = useAuth()
+  const userInst = user?.institution === 'SERNIC' ? 'SERNIC' : 'PRM'
+  const initialProvince = user?.province && user?.province !== 'Nacional' ? user.province : 'Cidade de Maputo'
+  const initialDistrict = user?.district || (getDistrictsForProvince(initialProvince)[0] || 'KaMpfumo')
+  const initialUnit = user?.unit || (getUnitsForDistrict(initialProvince, initialDistrict, userInst)[0] || '')
+
   const [formData, setFormData] = useState({
     code: `MOD2-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 900) + 100)}`,
+    institution: userInst,
     periodicity: 'Mensal',
     period: 'Outubro 2026',
     referencePeriod: '01 – 31 Outubro 2026',
-    province: 'Maputo Cidade',
-    district: 'Área metropolitana agregada',
-    reportingUnit: 'Unidade de Análise Criminal (simulada)',
-    responsibleUnit: 'Unidade de Análise Criminal (simulada)',
+    province: initialProvince,
+    district: initialDistrict,
+    reportingUnit: initialUnit,
+    responsibleUnit: initialUnit,
     collectionDate: new Date().toISOString().slice(0, 10),
     category: 'crimes contra património',
     subcategory: 'Contagem agregada de ocorrências patrimoniais',
@@ -156,26 +165,63 @@ export default function CriminalInlineForm({ onSave, onCancel }) {
             <span className="w-5 h-5 rounded-full bg-[#075CB5] text-white flex items-center justify-center text-[10px]">A</span>
             Identificação Territorial e Período
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-3 text-xs">
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">Código do Registo</label>
+              <label className="block text-slate-300 font-semibold mb-1">Código</label>
               <input
                 type="text"
                 name="code"
                 value={formData.code}
                 onChange={handleChange}
                 required
-                className="w-full bg-[#071527] border border-[#0e2d54] rounded-lg px-3 py-2 text-white font-mono"
+                className="w-full bg-[#071527] border border-[#0e2d54] rounded-lg px-2.5 py-2 text-white font-mono"
               />
+            </div>
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Origem Institucional *</label>
+              <select
+                name="institution"
+                value={formData.institution}
+                onChange={(e) => {
+                  const inst = e.target.value
+                  const units = getUnitsForDistrict(formData.province, formData.district, inst)
+                  setFormData((prev) => ({
+                    ...prev,
+                    institution: inst,
+                    reportingUnit: units[0] || '',
+                    responsibleUnit: units[0] || '',
+                  }))
+                }}
+                className={`w-full font-bold border rounded-lg px-2.5 py-2 text-white ${
+                  formData.institution === 'SERNIC'
+                    ? 'bg-red-950/80 border-red-500'
+                    : 'bg-blue-950/80 border-blue-500'
+                }`}
+              >
+                <option value="PRM">PRM (Esquadra)</option>
+                <option value="SERNIC">SERNIC (Unidade)</option>
+              </select>
             </div>
             <div>
               <label className="block text-slate-300 font-semibold mb-1">Província *</label>
               <select
                 name="province"
                 value={formData.province}
-                onChange={handleChange}
+                onChange={(e) => {
+                  const prov = e.target.value
+                  const dists = getDistrictsForProvince(prov)
+                  const dist = dists[0] || ''
+                  const units = getUnitsForDistrict(prov, dist, formData.institution)
+                  setFormData((prev) => ({
+                    ...prev,
+                    province: prov,
+                    district: dist,
+                    reportingUnit: units[0] || '',
+                    responsibleUnit: units[0] || '',
+                  }))
+                }}
                 required
-                className="w-full bg-[#071527] border border-[#0e2d54] rounded-lg px-3 py-2 text-white"
+                className="w-full bg-[#071527] border border-[#0e2d54] rounded-lg px-2.5 py-2 text-white"
               >
                 {PROVINCES.map((p) => (
                   <option key={p} value={p}>{p}</option>
@@ -183,25 +229,53 @@ export default function CriminalInlineForm({ onSave, onCancel }) {
               </select>
             </div>
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">Distrito / Área</label>
-              <input
-                type="text"
+              <label className="block text-slate-300 font-semibold mb-1">Distrito *</label>
+              <select
                 name="district"
                 value={formData.district}
-                onChange={handleChange}
-                className="w-full bg-[#071527] border border-[#0e2d54] rounded-lg px-3 py-2 text-white"
-              />
+                onChange={(e) => {
+                  const dist = e.target.value
+                  const units = getUnitsForDistrict(formData.province, dist, formData.institution)
+                  setFormData((prev) => ({
+                    ...prev,
+                    district: dist,
+                    reportingUnit: units[0] || '',
+                    responsibleUnit: units[0] || '',
+                  }))
+                }}
+                required
+                className="w-full bg-[#071527] border border-[#0e2d54] rounded-lg px-2.5 py-2 text-white"
+              >
+                <option value="">-- Distrito --</option>
+                {getDistrictsForProvince(formData.province).map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">Data da Recolha</label>
-              <input
-                type="date"
-                name="collectionDate"
-                value={formData.collectionDate}
-                onChange={handleChange}
-                required
-                className="w-full bg-[#071527] border border-[#0e2d54] rounded-lg px-3 py-2 text-white"
-              />
+              <label className="block text-slate-300 font-semibold mb-1">
+                {formData.institution === 'SERNIC' ? 'Unidade SERNIC *' : 'Esquadra PRM *'}
+              </label>
+              <select
+                name="reportingUnit"
+                value={formData.reportingUnit}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    reportingUnit: e.target.value,
+                    responsibleUnit: e.target.value,
+                  }))
+                }
+                className="w-full bg-[#071527] border border-[#0e2d54] rounded-lg px-2.5 py-2 text-white"
+              >
+                {getUnitsForDistrict(formData.province, formData.district, formData.institution).map((u) => (
+                  <option key={u} value={u}>
+                    {u}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
         </div>

@@ -14,7 +14,12 @@ import {
   LogOut,
   X,
   Shield,
-  Upload,
+  Database,
+  FolderLock,
+  Radio,
+  Target,
+  History,
+  HelpCircle,
 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 
@@ -25,123 +30,221 @@ export default function Sidebar({
   onClose,
   recordCounts,
 }) {
-  const { logout, user, canAccessModule, hasPermission, isMinisterial } = useAuth()
+  const { logout, user, canAccessModule, hasPermission } = useAuth()
 
+  const userRole = user?.role || user?.functionalProfile || ''
+  const userInst = user?.institution || 'PRM'
+  const isAdmin =
+    userRole === 'ADMINISTRADOR_NACIONAL_UTIP' ||
+    userRole === 'admin_nacional' ||
+    userRole === 'admin'
+  const isExecutiveOrDirector =
+    userRole === 'DIRECCAO_UTIP' ||
+    userRole === 'dirigente_executivo' ||
+    userInst === 'MINT'
+  const isAuditor = userRole === 'AUDITOR' || hasPermission('auditoria')
+  const isAnalyst =
+    userRole.includes('ANALISTA') ||
+    userRole === 'analista' ||
+    userRole.includes('COMANDO_PROVINCIAL') ||
+    userRole.includes('COMANDO_NACIONAL')
+
+  // 17 ITENS OFICIAIS DO MENU PRINCIPAL DO SISTEMA UTIP (SECÇÃO 7 DO PROMPT)
   const navItems = [
-    // 1. Dashboards Institucionais
-    {
-      id: 'ministerio',
-      label: 'Ministério do Interior',
-      sub: 'Painel Executivo Ministerial (Decisão Superior)',
-      icon: Shield,
-      color: '#C6A45C',
-      badge: 'MINT',
-      visible: Boolean(typeof isMinisterial === 'function' ? isMinisterial() : false) || user?.role === 'admin_nacional',
-    },
+    // 1. Dashboard Principal (Painel Geral da UTIP)
     {
       id: 'national',
-      label: 'Painel Geral UTIP',
-      sub: 'Centro de Acompanhamento Interno',
+      label: '1. Dashboard Principal',
+      sub: 'Painel Geral da UTIP',
       icon: LayoutDashboard,
       color: '#38bdf8',
       visible: true,
     },
 
-    // 2. Módulos Operacionais e Especializados
+    // 2. Módulo 1 — Inteligência Estratégica
     {
       id: 'strategic',
-      label: 'Módulo 1',
-      sub: 'Inteligência Estratégica (Comando/Analistas)',
+      label: '2. Módulo 1 — Estratégico',
+      sub: 'Comando Distrital, Prov. e Nac.',
       icon: Globe2,
       color: '#3b82f6',
       badge: recordCounts?.strategic,
-      visible: Boolean(typeof canAccessModule === 'function' ? canAccessModule(1) : true),
+      visible: Boolean(canAccessModule(1)),
     },
+
+    // 3. Módulo 2 — Inteligência Criminal (PRM e SERNIC)
     {
       id: 'criminal',
-      label: 'Módulo 2',
-      sub: 'Inteligência Criminal (PRM & SERNIC)',
+      label: '3. Módulo 2 — Criminal',
+      sub: 'PRM Esquadras e SERNIC',
       icon: ShieldAlert,
       color: '#ef4444',
       badge: recordCounts?.criminal,
-      visible: Boolean(typeof canAccessModule === 'function' ? canAccessModule(2) : true),
+      visible: Boolean(canAccessModule(2)),
     },
+
+    // 4. Módulo 3 — Inteligência Operacional
     {
       id: 'operational',
-      label: 'Módulo 3',
-      sub: 'Operacional e Territorial (Esquadras/Distritos)',
+      label: '4. Módulo 3 — Operacional',
+      sub: 'Esquadras da PRM & Supervisão',
       icon: ShieldCheck,
       color: '#10b981',
       badge: recordCounts?.operational,
-      visible: Boolean(typeof canAccessModule === 'function' ? canAccessModule(3) : true),
+      visible: Boolean(canAccessModule(3)),
     },
+
+    // 5. Módulo 4 — Inteligência Digital e Tecnologia
     {
       id: 'digital',
-      label: 'Módulo 4',
-      sub: 'Inteligência Integrada, Dados e IA',
+      label: '5. Módulo 4 — Digital & IA',
+      sub: 'Dados, Tecnologia e Integração',
       icon: BrainCircuit,
       color: '#a855f7',
       badge: recordCounts?.digital,
-      visible: Boolean(typeof canAccessModule === 'function' ? canAccessModule(4) : true),
-    },
-    {
-      id: 'import',
-      label: 'Importar Dados',
-      sub: 'Módulos 1, 2 e 3 — Excel',
-      icon: Upload,
-      color: '#C6A45C',
-      visible: Boolean(typeof hasPermission === 'function' ? hasPermission('insercao') || hasPermission('administracao') : false) || user?.role === 'admin_nacional',
+      visible: Boolean(canAccessModule(4)),
     },
 
     { divider: true, visible: true },
 
-    // 3. Ferramentas Integradas e Governação
-    {
-      id: 'records',
-      label: 'Registos Integrados',
-      icon: ClipboardList,
-      badge: recordCounts?.total,
-      visible: true,
-    },
+    // 6. Mapa Operacional e Criminal (Georreferenciação)
     {
       id: 'maps',
-      label: 'Mapas e Georreferência',
+      label: '6. Mapa Operacional e Criminal',
+      sub: 'Georreferenciação Nacional',
       icon: MapPinned,
       color: '#38bdf8',
       visible: true,
     },
+
+    // 7. Ocorrências e Registos (Visão Consolidada)
+    {
+      id: 'records',
+      label: '7. Ocorrências e Registos',
+      sub: 'Visão Consolidada M1-M4',
+      icon: ClipboardList,
+      badge: recordCounts?.total,
+      visible: true,
+    },
+
+    // 8. Análise e Produção de Inteligência
+    {
+      id: 'analysis',
+      label: '8. Análise e Produção',
+      sub: 'Matriz e Hipóteses Analíticas',
+      icon: Target,
+      color: '#C6A45C',
+      visible: isAdmin || isExecutiveOrDirector || isAnalyst || userInst === 'UTIP',
+    },
+
+    // 9. Relatórios e Estatísticas
     {
       id: 'reports',
-      label: 'Relatórios Integrados',
+      label: '9. Relatórios e Estatísticas',
+      sub: 'SIIP-UTIP Oficial e Infográficos',
       icon: FileBarChart,
+      color: '#38bdf8',
       visible: true,
     },
+
+    // 10. Base de Dados e Integração
     {
-      id: 'alerts',
-      label: 'Alertas e Notificações',
-      icon: Bell,
-      badge: recordCounts?.alerts !== undefined ? recordCounts.alerts : 6,
-      badgeRed: true,
+      id: 'import',
+      label: '10. Base de Dados e Integração',
+      sub: 'Ingestão e Sincronização Excel',
+      icon: Database,
+      color: '#C6A45C',
+      visible:
+        isAdmin ||
+        isExecutiveOrDirector ||
+        userInst === 'UTIP' ||
+        hasPermission('insercao') ||
+        hasPermission('administracao'),
+    },
+
+    { divider: true, visible: true },
+
+    // 11. Investigação e Dossiês (SERNIC) - Regra: Esquadra PRM NÃO deve ver
+    {
+      id: 'dossiers',
+      label: '11. Investigação e Dossiês',
+      sub: 'Autos e Instrução SERNIC',
+      icon: FolderLock,
+      color: '#f87171',
+      visible:
+        userInst === 'SERNIC' ||
+        userInst === 'UTIP' ||
+        isExecutiveOrDirector ||
+        isAdmin,
+    },
+
+    // 12. Comunicação Segura e Difusão
+    {
+      id: 'comms',
+      label: '12. Comunicação Segura',
+      sub: 'Difusão Criptografada e Alertas',
+      icon: Radio,
+      color: '#60a5fa',
       visible: true,
     },
+
+    // 13. Gestão de Operações Policiais
+    {
+      id: 'operations',
+      label: '13. Gestão de Operações',
+      sub: 'Dispositivo e Patrulhamento',
+      icon: Shield,
+      color: '#34d399',
+      visible: userInst === 'PRM' || userInst === 'UTIP' || isExecutiveOrDirector || isAdmin,
+    },
+
+    { divider: true, visible: true },
+
+    // 14. Utilizadores e Perfis de Acesso
     {
       id: 'users',
-      label: 'Gestão de Utilizadores',
-      sub: 'Hierarquia PRM / SERNIC / MINT',
+      label: '14. Utilizadores e Perfis',
+      sub: 'RBAC e Hierarquia Territorial',
       icon: Users,
-      visible: Boolean(typeof hasPermission === 'function' ? hasPermission('administracao') : false) || user?.role === 'admin_nacional',
+      color: '#C6A45C',
+      visible: isAdmin || hasPermission('administracao'),
     },
+
+    // 15. Configurações do Sistema
     {
       id: 'settings',
-      label: 'Configurações do Sistema',
+      label: '15. Configurações do Sistema',
+      sub: 'Governação e Parâmetros',
       icon: Settings,
-      visible: Boolean(typeof hasPermission === 'function' ? hasPermission('administracao') : false) || user?.role === 'admin_nacional',
+      color: '#94a3b8',
+      visible: isAdmin || hasPermission('administracao'),
+    },
+
+    // 16. Auditoria e Histórico de Actividade
+    {
+      id: 'audit',
+      label: '16. Auditoria e Histórico',
+      sub: 'Rastreabilidade e Logs',
+      icon: History,
+      color: '#e2e8f0',
+      visible: isAuditor || isAdmin || isExecutiveOrDirector,
+    },
+
+    // 17. Ajuda e Suporte Institucional
+    {
+      id: 'help',
+      label: '17. Ajuda e Suporte',
+      sub: 'Manuais e Piquete UTIP',
+      icon: HelpCircle,
+      color: '#38bdf8',
+      visible: true,
     },
   ]
 
   const instBadgeColors = {
     PRM: 'bg-blue-600/30 text-blue-300 border-blue-500/40',
     SERNIC: 'bg-red-600/30 text-red-300 border-red-500/40',
+    UTIP: 'bg-sky-600/30 text-sky-300 border-sky-500/40',
     MINT: 'bg-amber-600/30 text-amber-300 border-amber-500/40',
   }
 
@@ -155,7 +258,7 @@ export default function Sidebar({
         />
       )}
 
-      {/* Sidebar container with Dark Navy Institutional Theme */}
+      {/* Sidebar container */}
       <aside
         className={`fixed lg:static top-0 left-0 bottom-0 z-50 w-64 bg-[#0a192c] text-white flex flex-col border-r border-[#1a3454] shadow-2xl transition-transform duration-200 ease-in-out ${
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
@@ -179,7 +282,7 @@ export default function Sidebar({
                 </span>
               </div>
               <div className="text-[10px] text-slate-300 font-bold uppercase leading-tight mt-1 tracking-wider">
-                UNIDADE TÉCNICA DE<br />INTELIGÊNCIA POLICIAL
+                SISTEMA INTEGRADO DE<br />INTELIGÊNCIA POLICIAL
               </div>
             </div>
           </div>
@@ -192,80 +295,81 @@ export default function Sidebar({
           </button>
         </div>
 
-        {/* Navigation List */}
+        {/* Navigation List com os 17 Itens Oficiais */}
         <div className="flex-1 overflow-y-auto py-3 px-2 space-y-1">
-          {navItems.filter((i) => i.visible !== false).map((item, idx) => {
-            if (item.divider) {
-              return <div key={idx} className="my-2 border-t border-slate-800/80 mx-2" />
-            }
+          {navItems
+            .filter((i) => i.visible !== false)
+            .map((item, idx) => {
+              if (item.divider) {
+                return <div key={`div-${idx}`} className="my-2 border-t border-slate-800/80 mx-2" />
+              }
 
-            const Icon = item.icon
-            const isSelected = currentPage === item.id
+              const Icon = item.icon
+              const isSelected =
+                currentPage === item.id ||
+                (item.id === 'national' && currentPage === 'ministerio') ||
+                (item.id === 'import' && currentPage === 'database')
 
-            // Custom active styles depending on the module
-            let activeClass = 'bg-[#1E60AA] text-white font-bold shadow-md border-l-4 border-[#38bdf8]'
-            if (item.id === 'ministerio') {
-              activeClass = 'bg-[#0A2E5C] text-white font-bold shadow-md border-l-4 border-[#C6A45C]'
-            } else if (item.id === 'national') {
-              activeClass = 'bg-[#0b335c] text-white font-bold shadow-md border-l-4 border-[#38bdf8]'
-            } else if (item.id === 'operational') {
-              activeClass = 'bg-[#0f4d36] text-white font-bold shadow-md border-l-4 border-[#10b981]'
-            } else if (item.id === 'digital') {
-              activeClass = 'bg-[#4a1d75] text-white font-bold shadow-md border-l-4 border-[#a855f7]'
-            } else if (item.id === 'criminal') {
-              activeClass = 'bg-[#7f1d1d] text-white font-bold shadow-md border-l-4 border-[#ef4444]'
-            } else if (item.id === 'strategic') {
-              activeClass = 'bg-[#0A2E5C] text-white font-bold shadow-md border-l-4 border-[#3b82f6]'
-            }
+              // Cores dinâmicas de acordo com o módulo / secção
+              let activeClass = 'bg-[#1E60AA] text-white font-bold shadow-md border-l-4 border-[#38bdf8]'
+              if (item.id === 'national' || item.id === 'ministerio') {
+                activeClass = 'bg-[#0b335c] text-white font-bold shadow-md border-l-4 border-[#C6A45C]'
+              } else if (item.id === 'operational') {
+                activeClass = 'bg-[#0f4d36] text-white font-bold shadow-md border-l-4 border-[#10b981]'
+              } else if (item.id === 'digital') {
+                activeClass = 'bg-[#4a1d75] text-white font-bold shadow-md border-l-4 border-[#a855f7]'
+              } else if (item.id === 'criminal' || item.id === 'dossiers') {
+                activeClass = 'bg-[#7f1d1d] text-white font-bold shadow-md border-l-4 border-[#ef4444]'
+              } else if (item.id === 'strategic') {
+                activeClass = 'bg-[#0A2E5C] text-white font-bold shadow-md border-l-4 border-[#3b82f6]'
+              }
 
-            return (
-              <button
-                key={idx}
-                onClick={() => {
-                  onNavigate(item.id)
-                  onClose()
-                }}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-sm transition cursor-pointer ${
-                  isSelected
-                    ? activeClass
-                    : 'text-slate-300 hover:bg-[#122842] hover:text-white'
-                }`}
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Icon
-                    size={19}
-                    className="shrink-0"
-                    style={{ color: isSelected ? '#ffffff' : item.color || '#94a3b8' }}
-                  />
-                  <div className="text-left truncate">
-                    <div className="truncate font-semibold text-xs leading-tight">{item.label}</div>
-                    {item.sub && (
-                      <div className="text-[11px] text-slate-300 font-normal leading-tight truncate mt-0.5 opacity-90">
-                        {item.sub}
-                      </div>
-                    )}
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    onNavigate(item.id)
+                    onClose()
+                  }}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl font-medium text-xs transition cursor-pointer ${
+                    isSelected
+                      ? activeClass
+                      : 'text-slate-300 hover:bg-[#122842] hover:text-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Icon
+                      size={17}
+                      className="shrink-0"
+                      style={{ color: isSelected ? '#ffffff' : item.color || '#94a3b8' }}
+                    />
+                    <div className="text-left truncate">
+                      <div className="truncate font-semibold text-xs leading-tight">{item.label}</div>
+                      {item.sub && (
+                        <div className="text-[10px] text-slate-400 font-normal leading-tight truncate mt-0.5">
+                          {item.sub}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
 
-                {item.badge !== undefined && (
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-black shrink-0 ${
-                      item.badgeRed
-                        ? 'bg-[#D01B28] text-white'
-                        : isSelected
-                        ? 'bg-white/20 text-white'
-                        : 'bg-[#163354] text-slate-200 border border-white/10'
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            )
-          })}
+                  {item.badge !== undefined && (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
+                        isSelected
+                          ? 'bg-white/20 text-white'
+                          : 'bg-[#163354] text-slate-200 border border-white/10'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
         </div>
 
-        {/* Profile Footer */}
+        {/* Profile Footer com Identificação Institucional */}
         <div className="p-3 border-t border-[#162f4c] bg-[#071322] space-y-2.5">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#1E60AA] to-[#0A2E5C] border border-[#38bdf8]/40 flex items-center justify-center text-white font-bold text-xs shrink-0 shadow">
@@ -285,13 +389,11 @@ export default function Sidebar({
                 )}
               </div>
               <div className="text-[11px] text-slate-300 truncate">
-                {user?.positionTitle || user?.roleTitle}
+                {user?.functionalProfile || user?.roleTitle || user?.positionTitle}
               </div>
               <div className="text-[10px] text-[#38bdf8] font-medium truncate flex items-center gap-1 mt-0.5">
                 <span>{user?.province || 'Nacional'}</span>
-                {user?.territorialLevel && user?.territorialLevel !== 'Nacional' && (
-                  <span className="text-slate-400">· {user.territorialLevel}</span>
-                )}
+                {user?.district && <span className="text-slate-400">/ {user.district}</span>}
               </div>
             </div>
             <button
@@ -312,7 +414,7 @@ export default function Sidebar({
               />
               <span>República de Moçambique</span>
             </div>
-            <span className="font-mono text-[10px] text-[#C6A45C]">PRM · SERNIC · MINT</span>
+            <span className="font-mono text-[10px] text-[#C6A45C]">PRM · SERNIC · UTIP</span>
           </div>
         </div>
       </aside>
