@@ -49,6 +49,11 @@ import {
 import MozambiqueMap from '../common/MozambiqueMap'
 import { ValidationBadge } from '../common/Badges'
 import { PROVINCES } from '../../constants'
+import {
+  getDistrictsForProvince,
+  getAllDistrictsGrouped,
+  getProvinceForDistrict,
+} from '../../constants/institutionalHierarchy'
 import { useTheme } from '../../hooks/useTheme'
 import { useAuth } from '../../hooks/useAuth'
 
@@ -74,6 +79,7 @@ export default function NationalDashboard({
 
   // Estado territorial (inicializado com a jurisdição do utilizador se provincial)
   const [selectedProvince, setSelectedProvince] = useState(userProvince)
+  const [selectedDistrict, setSelectedDistrict] = useState(userDistrict)
   const [selectedInstitutionFilter, setSelectedInstitutionFilter] = useState('Todas')
   const [selectedRecordDetail, setSelectedRecordDetail] = useState(null)
 
@@ -133,12 +139,20 @@ export default function NationalDashboard({
     }
 
     // Se uma província for seleccionada no mapa/filtro
+    let filteredList = list
     if (selectedProvince && selectedProvince !== 'Todas') {
-      return list.filter((r) => r.province === selectedProvince)
+      filteredList = filteredList.filter((r) => r.province === selectedProvince)
     }
 
-    return list
-  }, [sList, cList, oList, dList, selectedProvince, userTerritory, userProvince])
+    // Se um distrito for seleccionado
+    if (selectedDistrict && selectedDistrict !== 'Todos') {
+      filteredList = filteredList.filter(
+        (r) => r.district && r.district.toLowerCase().includes(selectedDistrict.toLowerCase())
+      )
+    }
+
+    return filteredList
+  }, [sList, cList, oList, dList, selectedProvince, selectedDistrict, userTerritory, userProvince])
 
   const totalRecords = allRecords.length
 
@@ -455,24 +469,74 @@ export default function NationalDashboard({
           </div>
         )}
 
-        <div className="flex items-center gap-3 text-[11px] text-slate-300">
-          <span>
-            Âmbito:{' '}
-            <strong className="text-white">
-              {selectedProvince || (userTerritory === 'Provincial' ? userProvince : 'Nacional (11 Províncias)')}
-            </strong>
-          </span>
-          {userDistrict && (
-            <span>
-              Distrito: <strong className="text-white">{userDistrict}</strong>
-            </span>
-          )}
-          {selectedProvince && (
-            <button
-              onClick={() => setSelectedProvince(null)}
-              className="text-[#C6A45C] hover:underline font-semibold"
+        {/* ─── FILTROS TERRITORIAIS: PROVÍNCIA E DISTRITO LADO A LADO ─── */}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Selector de Província */}
+          <div className="flex items-center gap-1.5 bg-[#091322] px-2.5 py-1.5 rounded-lg border border-[#1e3654]">
+            <MapPin size={13} className="text-[#C6A45C]" />
+            <span className="text-[10px] text-slate-400 font-bold uppercase leading-none mr-0.5">Província:</span>
+            <select
+              value={selectedProvince || 'Todas'}
+              onChange={(e) => {
+                const p = e.target.value === 'Todas' ? null : e.target.value
+                setSelectedProvince(p)
+                setSelectedDistrict(null)
+              }}
+              className="bg-transparent text-white font-bold text-xs focus:outline-none cursor-pointer"
             >
-              (Limpar Filtro Provincial)
+              <option value="Todas" className="bg-[#091322] text-white">Todas as Províncias (Nacional)</option>
+              {PROVINCES.map((prov) => (
+                <option key={prov} value={prov} className="bg-[#091322] text-white">{prov}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Selector de Distrito (Ao Lado da Província) */}
+          <div className="flex items-center gap-1.5 bg-[#091322] px-2.5 py-1.5 rounded-lg border border-[#1e3654]">
+            <Building2 size={13} className="text-[#C6A45C]" />
+            <span className="text-[10px] text-slate-400 font-bold uppercase leading-none mr-0.5">Distrito:</span>
+            <select
+              value={selectedDistrict || 'Todos'}
+              onChange={(e) => {
+                const d = e.target.value === 'Todos' ? null : e.target.value
+                setSelectedDistrict(d)
+                if (d && (!selectedProvince || selectedProvince === 'Todas')) {
+                  const prov = getProvinceForDistrict(d)
+                  if (prov) setSelectedProvince(prov)
+                }
+              }}
+              className="bg-transparent text-white font-bold text-xs focus:outline-none cursor-pointer max-w-[200px]"
+            >
+              <option value="Todos" className="bg-[#091322] text-white">
+                {selectedProvince ? `Todos os Distritos (${selectedProvince})` : 'Todos os Distritos (Nacional)'}
+              </option>
+              {selectedProvince ? (
+                getDistrictsForProvince(selectedProvince).map((d) => (
+                  <option key={d} value={d} className="bg-[#091322] text-white">{d}</option>
+                ))
+              ) : (
+                Object.entries(getAllDistrictsGrouped()).map(([prov, dists]) => (
+                  <optgroup key={prov} label={prov} className="bg-[#091322] text-slate-300 font-bold">
+                    {dists.map((d) => (
+                      <option key={`${prov}-${d}`} value={d} className="bg-[#091322] text-white font-normal">
+                        {d} ({prov})
+                      </option>
+                    ))}
+                  </optgroup>
+                ))
+              )}
+            </select>
+          </div>
+
+          {(selectedProvince || selectedDistrict) && (
+            <button
+              onClick={() => {
+                setSelectedProvince(null)
+                setSelectedDistrict(null)
+              }}
+              className="text-[#C6A45C] hover:underline font-semibold text-xs ml-1 cursor-pointer"
+            >
+              Limpar Filtros
             </button>
           )}
         </div>
@@ -674,7 +738,12 @@ export default function NationalDashboard({
                         : 'bg-slate-50 text-slate-400'
                     }`}
                   >
-                    <span className="truncate">{prov}</span>
+                    <div className="truncate mr-2">
+                      <div className="font-semibold">{prov}</div>
+                      <div className={`text-[10px] truncate ${selectedProvince === prov ? 'text-white/80' : 'text-slate-400'}`}>
+                        Distritos: {getDistrictsForProvince(prov).slice(0, 3).join(', ')}...
+                      </div>
+                    </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {stat.total > 0 ? (
                         <>

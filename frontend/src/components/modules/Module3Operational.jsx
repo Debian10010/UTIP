@@ -31,6 +31,7 @@ import {
   X,
   Compass,
   Zap,
+  Building2,
 } from 'lucide-react'
 import {
   BarChart,
@@ -48,6 +49,11 @@ import {
   Legend,
 } from 'recharts'
 import MozambiqueMap from '../common/MozambiqueMap'
+import {
+  getDistrictsForProvince,
+  getAllDistrictsGrouped,
+  getProvinceForDistrict,
+} from '../../constants/institutionalHierarchy'
 import {
   PROVINCES,
   OPERATIONAL_CATEGORIES,
@@ -106,6 +112,7 @@ export default function Module3Operational({
   // Filtros
   const [filterPeriod, setFilterPeriod] = useState('Outubro 2026')
   const [filterProv, setFilterProv] = useState('Todas')
+  const [filterDistrict, setFilterDistrict] = useState('Todas')
   const [filterCat, setFilterCat] = useState('Todas')
   const [filterTrend, setFilterTrend] = useState('Todas')
   const [search, setSearch] = useState('')
@@ -130,6 +137,7 @@ export default function Module3Operational({
         return false
       }
       if (filterProv !== 'Todas' && r.province !== filterProv) return false
+      if (filterDistrict !== 'Todas' && r.district && !r.district.toLowerCase().includes(filterDistrict.toLowerCase())) return false
       if (filterCat !== 'Todas' && r.category !== filterCat) return false
       if (filterTrend !== 'Todas' && r.trend !== filterTrend) return false
       if (search.trim()) {
@@ -147,7 +155,7 @@ export default function Module3Operational({
       }
       return true
     })
-  }, [records, filterPeriod, filterProv, filterCat, filterTrend, search])
+  }, [records, filterPeriod, filterProv, filterDistrict, filterCat, filterTrend, search])
 
   // Indicadores consolidados
   const kpi = useMemo(() => {
@@ -310,6 +318,7 @@ export default function Module3Operational({
   const handleClearFilters = () => {
     setFilterPeriod('Outubro 2026')
     setFilterProv('Todas')
+    setFilterDistrict('Todas')
     setFilterCat('Todas')
     setFilterTrend('Todas')
     setSearch('')
@@ -410,6 +419,100 @@ export default function Module3Operational({
       {/* ═════════════════════════════════════════════════════════════════════ */}
       {tab === 'dashboard' && (
         <div className="space-y-5">
+          {/* Barra de Filtros do Dashboard Operacional */}
+          <div className="bg-[#071527] border border-[#0e2d54] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {/* Período */}
+              <div className="flex items-center gap-2 bg-[#0b213f] px-3 py-1.5 rounded-xl border border-[#0e2d54]">
+                <Calendar size={14} className="text-[#1890FF]" />
+                <div>
+                  <span className="text-[10px] text-slate-400 font-bold block uppercase leading-none">Período</span>
+                  <select
+                    value={filterPeriod}
+                    onChange={e => { setFilterPeriod(e.target.value); setPage(1) }}
+                    className="bg-transparent font-bold text-white text-xs focus:outline-none cursor-pointer mt-0.5"
+                  >
+                    <option value="Todos" className="bg-[#071527]">Todos os Períodos</option>
+                    {availablePeriods.map(p => (
+                      <option key={p} value={p} className="bg-[#071527]">{p}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Província */}
+              <div className="flex items-center gap-2 bg-[#0b213f] px-3 py-1.5 rounded-xl border border-[#0e2d54]">
+                <MapPin size={14} className="text-[#1890FF]" />
+                <div>
+                  <span className="text-[10px] text-slate-400 font-bold block uppercase leading-none">Província</span>
+                  <select
+                    value={filterProv}
+                    onChange={e => {
+                      setFilterProv(e.target.value)
+                      setFilterDistrict('Todas')
+                      setPage(1)
+                    }}
+                    className="bg-transparent font-bold text-white text-xs focus:outline-none cursor-pointer mt-0.5"
+                  >
+                    <option value="Todas" className="bg-[#071527]">Todas as Províncias</option>
+                    {PROVINCES.map(p => (
+                      <option key={p} value={p} className="bg-[#071527]">{p}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Distrito (Ao lado de Província) */}
+              <div className="flex items-center gap-2 bg-[#0b213f] px-3 py-1.5 rounded-xl border border-[#0e2d54]">
+                <Building2 size={14} className="text-[#1890FF]" />
+                <div>
+                  <span className="text-[10px] text-slate-400 font-bold block uppercase leading-none">Distrito</span>
+                  <select
+                    value={filterDistrict}
+                    onChange={e => {
+                      const d = e.target.value
+                      setFilterDistrict(d)
+                      if (d !== 'Todas' && filterProv === 'Todas') {
+                        const p = getProvinceForDistrict(d)
+                        if (p) setFilterProv(p)
+                      }
+                      setPage(1)
+                    }}
+                    className="bg-transparent font-bold text-white text-xs focus:outline-none cursor-pointer mt-0.5 min-w-[160px]"
+                  >
+                    <option value="Todas" className="bg-[#071527]">
+                      {filterProv === 'Todas' ? 'Todos os Distritos (Nacional)' : `Todos os Distritos (${filterProv})`}
+                    </option>
+                    {filterProv !== 'Todas' ? (
+                      getDistrictsForProvince(filterProv).map(d => (
+                        <option key={d} value={d} className="bg-[#071527]">{d}</option>
+                      ))
+                    ) : (
+                      Object.entries(getAllDistrictsGrouped()).map(([prov, dists]) => (
+                        <optgroup key={prov} label={prov} className="bg-[#071527] text-slate-300 font-bold">
+                          {dists.map(d => (
+                            <option key={`${prov}-${d}`} value={d} className="bg-[#071527] text-white font-normal">
+                              {d} ({prov})
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))
+                    )}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {(filterProv !== 'Todas' || filterDistrict !== 'Todas' || filterPeriod !== 'Outubro 2026') && (
+              <button
+                onClick={handleClearFilters}
+                className="px-2.5 py-1 text-xs text-rose-400 hover:bg-rose-500/10 rounded-lg font-bold transition cursor-pointer"
+              >
+                Limpar Filtros
+              </button>
+            )}
+          </div>
+
           {/* ── 8 TOP KPI CARDS ───────────────────────────────────────────── */}
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
             {/* Card 1 */}
@@ -667,7 +770,7 @@ export default function Module3Operational({
                   <table className="w-full text-left text-xs">
                     <thead>
                       <tr className="border-b border-[#0e2d54] text-slate-400 text-[10px] font-bold">
-                        <th className="py-1.5 px-2">Província</th>
+                        <th className="py-1.5 px-2">Província / Distritos</th>
                         <th className="py-1.5 px-2 text-right">Registos</th>
                         <th className="py-1.5 px-2 text-right">Activ. Planeadas</th>
                         <th className="py-1.5 px-2 text-right">Taxa Execução</th>
@@ -685,7 +788,12 @@ export default function Module3Operational({
                             filterProv === t.province ? 'bg-[#1890FF]/20 font-bold' : idx % 2 === 0 ? 'bg-[#0b213f]/20 hover:bg-[#0b213f]/50' : 'hover:bg-[#0b213f]/40'
                           }`}
                         >
-                          <td className="py-1.5 px-2 text-slate-200 font-medium">{t.province}</td>
+                          <td className="py-1.5 px-2">
+                            <div className="text-slate-200 font-medium">{t.province}</div>
+                            <div className="text-[9px] text-[#1890FF] truncate max-w-[160px]" title={`Distritos de ${t.province}: ${getDistrictsForProvince(t.province).join(', ')}`}>
+                              Distritos: {getDistrictsForProvince(t.province).slice(0, 3).join(', ')}...
+                            </div>
+                          </td>
                           <td className="py-1.5 px-2 text-right text-slate-300 font-mono">{t.records}</td>
                           <td className="py-1.5 px-2 text-right text-slate-300 font-mono">{t.planned}</td>
                           <td className="py-1.5 px-2 text-right font-bold text-emerald-400 font-mono">{t.rate}%</td>
@@ -975,12 +1083,28 @@ export default function Module3Operational({
             <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
               <select
                 value={filterProv}
-                onChange={e => { setFilterProv(e.target.value); setPage(1) }}
+                onChange={e => {
+                  setFilterProv(e.target.value)
+                  setFilterDistrict('Todas')
+                  setPage(1)
+                }}
                 className="px-3 py-2 bg-[#040d1a] border border-[#0e2d54] rounded-xl text-xs text-white cursor-pointer"
               >
                 <option value="Todas">Todas as Províncias</option>
                 {PROVINCES.map(p => (
                   <option key={p} value={p}>{p}</option>
+                ))}
+              </select>
+
+              {/* Distrito (Ao lado de Província) */}
+              <select
+                value={filterDistrict}
+                onChange={e => { setFilterDistrict(e.target.value); setPage(1) }}
+                className="px-3 py-2 bg-[#040d1a] border border-[#0e2d54] rounded-xl text-xs text-white cursor-pointer"
+              >
+                <option value="Todas">Todos os Distritos</option>
+                {getDistrictsForProvince(filterProv).map(d => (
+                  <option key={d} value={d} className="bg-[#071527] text-white">{d}</option>
                 ))}
               </select>
 

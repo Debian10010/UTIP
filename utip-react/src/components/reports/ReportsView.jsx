@@ -58,6 +58,7 @@ import {
 import MozambiqueMap from '../common/MozambiqueMap'
 import { useTheme } from '../../hooks/useTheme'
 import { PROVINCES } from '../../constants'
+import { getDistrictsForProvince } from '../../constants/institutionalHierarchy'
 import { calculateProvincialSecurityStats } from '../../services/securityAnalytics'
 import SIIPNationalReportView from './SIIPNationalReportView'
 import Module1InfographicReport from './Module1InfographicReport'
@@ -65,9 +66,36 @@ import Module2InfographicReport from './Module2InfographicReport'
 import Module3InfographicReport from './Module3InfographicReport'
 import Module4InfographicReport from './Module4InfographicReport'
 
+const MONTHS_LIST = [
+  { num: '01', name: 'Janeiro', short: 'Jan' },
+  { num: '02', name: 'Fevereiro', short: 'Fev' },
+  { num: '03', name: 'Março', short: 'Mar' },
+  { num: '04', name: 'Abril', short: 'Abr' },
+  { num: '05', name: 'Maio', short: 'Mai' },
+  { num: '06', name: 'Junho', short: 'Jun' },
+  { num: '07', name: 'Julho', short: 'Jul' },
+  { num: '08', name: 'Agosto', short: 'Ago' },
+  { num: '09', name: 'Setembro', short: 'Set' },
+  { num: '10', name: 'Outubro', short: 'Out' },
+  { num: '11', name: 'Novembro', short: 'Nov' },
+  { num: '12', name: 'Dezembro', short: 'Dez' },
+]
+
+const WEEKS_LIST = Array.from({ length: 52 }, (_, i) => {
+  const w = i + 1
+  return {
+    num: w,
+    label: `Semana ${w < 10 ? '0' + w : w}`,
+    short: `S${w}`,
+  }
+})
+
 export default function ReportsView({ allData }) {
   const { isDark } = useTheme()
   const [selectedPeriod, setSelectedPeriod] = useState('2026-09')
+  const [selectedYearNum, setSelectedYearNum] = useState('2026')
+  const [selectedMonthNum, setSelectedMonthNum] = useState('09')
+  const [selectedWeekNum, setSelectedWeekNum] = useState(38)
   const [activeTab, setActiveTab] = useState('filter_center') // 'filter_center' | 'infographic_preview' | 'presentation_mode' | 'siip_official'
   const securityStats = useMemo(() => calculateProvincialSecurityStats(allData), [allData])
 
@@ -519,30 +547,50 @@ export default function ReportsView({ allData }) {
                   </button>
                 </div>
                 {filterTerritorial === 'Província' && (
-                  <select
-                    value={filterProvince}
-                    onChange={(e) => setFilterProvince(e.target.value)}
-                    className="w-full mt-2 p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-800"
-                  >
-                    <option value="Todas">Todas as Províncias</option>
-                    {PROVINCES.map((p) => (
-                      <option key={p} value={p}>
-                        {p}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="space-y-1.5 mt-2">
+                    <select
+                      value={filterProvince}
+                      onChange={(e) => {
+                        setFilterProvince(e.target.value)
+                        setFilterDistrict('')
+                      }}
+                      className="w-full p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-800"
+                    >
+                      <option value="Todas">Todas as Províncias</option>
+                      {PROVINCES.map((p) => (
+                        <option key={p} value={p}>
+                          {p}
+                        </option>
+                      ))}
+                    </select>
+
+                    {filterProvince !== 'Todas' && (
+                      <select
+                        value={filterDistrict}
+                        onChange={(e) => setFilterDistrict(e.target.value)}
+                        className="w-full p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-800"
+                      >
+                        <option value="">Todos os Distritos ({filterProvince})</option>
+                        {getDistrictsForProvince(filterProvince).map((d) => (
+                          <option key={d} value={d}>
+                            {d}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
                 )}
                 <input
                   type="text"
-                  placeholder="Distrito ou área agregada..."
+                  placeholder="Pesquisar por distrito ou área..."
                   value={filterDistrict}
                   onChange={(e) => setFilterDistrict(e.target.value)}
                   className="w-full mt-1.5 p-1.5 bg-white border border-slate-300 rounded-lg text-xs"
                 />
               </div>
 
-              {/* 2. Temporais (Dias, Semanas, Mês, Ano, Personalizado) */}
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+              {/* 2. Temporais (Dias, Semanas Enumeradas, Mês Janeiro a Dezembro, Ano, Personalizado) */}
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
                 <label className="font-bold text-slate-700 flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
                     <Clock size={14} className="text-[#C6A45C]" /> Filtro Temporal
@@ -579,18 +627,19 @@ export default function ReportsView({ allData }) {
                   className="w-full p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-800"
                 >
                   <option value="Diário">Diário (Dia específico / 24h)</option>
-                  <option value="Semanal">Semanal (Semana operacional / 7 dias)</option>
-                  <option value="Mensal">Mensal (Mês civil / 30 dias)</option>
-                  <option value="Trimestral">Trimestral (Avaliação trimestral)</option>
-                  <option value="Semestral">Semestral (Consolidação semestral)</option>
-                  <option value="Anual">Anual (Balanço anual)</option>
+                  <option value="Semanal">Semanal (Semanas enumeradas 01 a 52)</option>
+                  <option value="Mensal">Mensal (Janeiro a Dezembro)</option>
+                  <option value="Trimestral">Trimestral (T1, T2, T3, T4)</option>
+                  <option value="Semestral">Semestral (S1, S2)</option>
+                  <option value="Anual">Anual (Balanço anual consolidado)</option>
                   <option value="Intervalo personalizado">Intervalo personalizado (Datas livres)</option>
                 </select>
 
+                {/* Sub-painel específico consoante a granularidade */}
                 {filterTemporal === 'Intervalo personalizado' ? (
                   <div className="grid grid-cols-2 gap-1.5 pt-1">
                     <div>
-                      <span className="text-[10px] text-slate-500 block mb-0.5">De:</span>
+                      <span className="text-[10px] text-slate-500 block mb-0.5 font-semibold">Data Inicial:</span>
                       <input
                         type="date"
                         value={customDateStart}
@@ -599,7 +648,7 @@ export default function ReportsView({ allData }) {
                       />
                     </div>
                     <div>
-                      <span className="text-[10px] text-slate-500 block mb-0.5">Até:</span>
+                      <span className="text-[10px] text-slate-500 block mb-0.5 font-semibold">Data Final:</span>
                       <input
                         type="date"
                         value={customDateEnd}
@@ -610,23 +659,146 @@ export default function ReportsView({ allData }) {
                   </div>
                 ) : filterTemporal === 'Diário' ? (
                   <div>
-                    <span className="text-[10px] text-slate-500 block mb-0.5">Seleccionar Dia:</span>
+                    <span className="text-[10px] text-slate-500 block mb-0.5 font-semibold">Seleccionar Dia:</span>
                     <input
                       type="date"
                       value={customDateStart}
                       onChange={(e) => {
                         setCustomDateStart(e.target.value)
                         setCustomDateEnd(e.target.value)
+                        setSelectedPeriod(e.target.value)
                       }}
                       className="w-full p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold"
                     />
                   </div>
+                ) : filterTemporal === 'Semanal' ? (
+                  /* ── FILTRO SEMANAL: SEMANAS ENUMERADAS (Semana 01 a Semana 52) ── */
+                  <div className="space-y-2 pt-1 border-t border-slate-200">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] text-slate-500 font-bold uppercase">Ano de Referência:</span>
+                      <select
+                        value={selectedYearNum}
+                        onChange={(e) => {
+                          const y = e.target.value
+                          setSelectedYearNum(y)
+                          const wStr = selectedWeekNum < 10 ? '0' + selectedWeekNum : selectedWeekNum
+                          setSelectedPeriod(`${y}-Semana-${wStr}`)
+                        }}
+                        className="p-1 bg-white border border-slate-300 rounded text-xs font-bold text-slate-800"
+                      >
+                        <option value="2026">2026</option>
+                        <option value="2025">2025</option>
+                        <option value="2024">2024</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <span className="text-[10px] text-slate-500 font-bold block mb-1">
+                        Semanas Enumeradas (01 a 52):
+                      </span>
+                      <select
+                        value={selectedWeekNum}
+                        onChange={(e) => {
+                          const w = Number(e.target.value)
+                          setSelectedWeekNum(w)
+                          const wStr = w < 10 ? '0' + w : w
+                          setSelectedPeriod(`${selectedYearNum}-Semana-${wStr}`)
+                        }}
+                        className="w-full p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:border-[#075CB5]"
+                      >
+                        {WEEKS_LIST.map((wk) => (
+                          <option key={wk.num} value={wk.num}>
+                            {wk.label} — (Semana {wk.num} de 52) · {selectedYearNum}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Botões Rápidos de Semanas do Mês Corrente */}
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-[9.5px] text-slate-500 font-bold">Semanas Rápidas do Mês:</span>
+                        <span className="text-[9.5px] font-bold text-[#075CB5]">Semana {selectedWeekNum < 10 ? '0' + selectedWeekNum : selectedWeekNum}</span>
+                      </div>
+                      <div className="grid grid-cols-5 gap-1">
+                        {[1, 2, 3, 4, 5].map((w) => (
+                          <button
+                            key={w}
+                            type="button"
+                            onClick={() => {
+                              setSelectedWeekNum(w)
+                              const wStr = '0' + w
+                              setSelectedPeriod(`${selectedYearNum}-Semana-${wStr}`)
+                            }}
+                            className={`py-1 text-[10.5px] font-bold rounded text-center transition cursor-pointer ${
+                              selectedWeekNum === w
+                                ? 'bg-[#075CB5] text-white shadow-xs font-bold ring-1 ring-[#075CB5]'
+                                : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                            }`}
+                          >
+                            Sem {w}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : filterTemporal === 'Trimestral' ? (
+                  <div className="space-y-1.5 pt-1 border-t border-slate-200">
+                    <span className="text-[10px] text-slate-500 font-bold block">Trimestre:</span>
+                    <div className="grid grid-cols-4 gap-1">
+                      {[
+                        { id: 'T1', label: '1º Trim (Jan-Mar)' },
+                        { id: 'T2', label: '2º Trim (Abr-Jun)' },
+                        { id: 'T3', label: '3º Trim (Jul-Set)' },
+                        { id: 'T4', label: '4º Trim (Out-Dez)' },
+                      ].map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setSelectedPeriod(`${selectedYearNum}-${t.id}`)}
+                          className={`py-1 px-0.5 text-[10px] font-bold rounded text-center transition cursor-pointer ${
+                            selectedPeriod.includes(t.id)
+                              ? 'bg-[#075CB5] text-white shadow-xs'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          {t.id}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : filterTemporal === 'Semestral' ? (
+                  <div className="space-y-1.5 pt-1 border-t border-slate-200">
+                    <span className="text-[10px] text-slate-500 font-bold block">Semestre:</span>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {[
+                        { id: 'S1', label: '1º Semestre (Jan-Jun)' },
+                        { id: 'S2', label: '2º Semestre (Jul-Dez)' },
+                      ].map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => setSelectedPeriod(`${selectedYearNum}-${s.id}`)}
+                          className={`py-1 text-[11px] font-bold rounded text-center transition cursor-pointer ${
+                            selectedPeriod.includes(s.id)
+                              ? 'bg-[#075CB5] text-white shadow-xs'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 ) : filterTemporal === 'Anual' ? (
                   <div>
-                    <span className="text-[10px] text-slate-500 block mb-0.5">Ano de Referência:</span>
+                    <span className="text-[10px] text-slate-500 block mb-0.5 font-semibold">Ano de Referência:</span>
                     <select
-                      value={selectedPeriod.slice(0, 4)}
-                      onChange={(e) => setSelectedPeriod(`${e.target.value}-09`)}
+                      value={selectedYearNum}
+                      onChange={(e) => {
+                        setSelectedYearNum(e.target.value)
+                        setSelectedPeriod(`${e.target.value}-09`)
+                      }}
                       className="w-full p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold"
                     >
                       <option value="2026">2026 (Ano Corrente)</option>
@@ -635,14 +807,77 @@ export default function ReportsView({ allData }) {
                     </select>
                   </div>
                 ) : (
-                  <div>
-                    <span className="text-[10px] text-slate-500 block mb-0.5">Mês / Período:</span>
-                    <input
-                      type="month"
-                      value={selectedPeriod}
-                      onChange={(e) => setSelectedPeriod(e.target.value)}
-                      className="w-full p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold"
-                    />
+                  /* ── FILTRO MENSAL: DE JANEIRO A DEZEMBRO BEM ORGANIZADO ── */
+                  <div className="space-y-2 pt-1 border-t border-slate-200">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] text-slate-500 font-bold uppercase">Ano de Referência:</span>
+                      <select
+                        value={selectedYearNum}
+                        onChange={(e) => {
+                          const y = e.target.value
+                          setSelectedYearNum(y)
+                          setSelectedPeriod(`${y}-${selectedMonthNum}`)
+                        }}
+                        className="p-1 bg-white border border-slate-300 rounded text-xs font-bold text-slate-800"
+                      >
+                        <option value="2026">2026</option>
+                        <option value="2025">2025</option>
+                        <option value="2024">2024</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <span className="text-[10px] text-slate-500 font-bold block mb-1">
+                        Mês (Janeiro a Dezembro):
+                      </span>
+                      <select
+                        value={selectedMonthNum}
+                        onChange={(e) => {
+                          const m = e.target.value
+                          setSelectedMonthNum(m)
+                          setSelectedPeriod(`${selectedYearNum}-${m}`)
+                        }}
+                        className="w-full p-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:border-[#075CB5]"
+                      >
+                        {MONTHS_LIST.map((m) => (
+                          <option key={m.num} value={m.num}>
+                            {m.num} — {m.name} ({selectedYearNum})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Grelha de 12 Meses (Janeiro a Dezembro) */}
+                    <div>
+                      <span className="text-[9.5px] text-slate-500 font-bold block mb-1">
+                        Selecção Visual dos 12 Meses:
+                      </span>
+                      <div className="grid grid-cols-3 gap-1">
+                        {MONTHS_LIST.map((m) => {
+                          const isSelected = selectedMonthNum === m.num
+                          return (
+                            <button
+                              key={m.num}
+                              type="button"
+                              onClick={() => {
+                                setSelectedMonthNum(m.num)
+                                setSelectedPeriod(`${selectedYearNum}-${m.num}`)
+                              }}
+                              className={`py-1 px-1.5 text-[10.5px] font-semibold rounded text-center transition cursor-pointer flex items-center justify-between ${
+                                isSelected
+                                  ? 'bg-[#075CB5] text-white shadow-xs font-bold ring-2 ring-[#075CB5]/30'
+                                  : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                              }`}
+                            >
+                              <span>{m.name}</span>
+                              <span className={`text-[8.5px] font-mono ${isSelected ? 'text-white/80' : 'text-slate-400'}`}>
+                                {m.num}
+                              </span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>

@@ -279,9 +279,35 @@ export function getDistrictsForProvince(province) {
   }
   const cleanProv = province.trim()
   if (MOZAMBIQUE_TERRITORY[cleanProv]) return MOZAMBIQUE_TERRITORY[cleanProv]
-  if (cleanProv === 'Maputo Província') return MOZAMBIQUE_TERRITORY['Província de Maputo']
-  if (cleanProv === 'Maputo Cidade') return MOZAMBIQUE_TERRITORY['Cidade de Maputo']
+  if (cleanProv === 'Maputo Província' || cleanProv === 'Província de Maputo') return MOZAMBIQUE_TERRITORY['Província de Maputo']
+  if (cleanProv === 'Maputo Cidade' || cleanProv === 'Cidade de Maputo') return MOZAMBIQUE_TERRITORY['Cidade de Maputo']
+  if (cleanProv === 'Maputo') return [...MOZAMBIQUE_TERRITORY['Província de Maputo'], ...MOZAMBIQUE_TERRITORY['Cidade de Maputo']]
   return []
+}
+
+// Obter todos os distritos agrupados por província
+export function getAllDistrictsGrouped() {
+  return MOZAMBIQUE_TERRITORY
+}
+
+// Obter lista plana de todos os distritos
+export function getAllDistrictsList() {
+  const all = []
+  Object.entries(MOZAMBIQUE_TERRITORY).forEach(([prov, dists]) => {
+    dists.forEach((d) => all.push({ province: prov, district: d }))
+  })
+  return all
+}
+
+// Obter a província de um distrito
+export function getProvinceForDistrict(districtName) {
+  if (!districtName) return null
+  for (const [prov, dists] of Object.entries(MOZAMBIQUE_TERRITORY)) {
+    if (dists.some((d) => d.toLowerCase() === districtName.toLowerCase())) {
+      return prov
+    }
+  }
+  return null
 }
 
 // Obter esquadras da PRM ou unidades do SERNIC de um distrito

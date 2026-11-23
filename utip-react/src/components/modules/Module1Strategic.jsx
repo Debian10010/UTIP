@@ -60,6 +60,11 @@ import {
   STRATEGIC_CONFIDENCE_LEVELS,
   STRATEGIC_PRODUCTS,
 } from '../../constants'
+import {
+  getDistrictsForProvince,
+  getAllDistrictsGrouped,
+  getProvinceForDistrict,
+} from '../../constants/institutionalHierarchy'
 import { exportStrategicPDF, exportModule1XLSX, exportXLSX, exportCSV } from '../../services/exportService'
 import Module1InfographicReport from '../reports/Module1InfographicReport'
 import StrategicInlineForm from './StrategicInlineForm'
@@ -79,11 +84,13 @@ export default function Module1Strategic({
   // Filtros Globais do Dashboard Executivo
   const [selectedPeriod, setSelectedPeriod] = useState('Outubro 2026')
   const [selectedProvince, setSelectedProvince] = useState('Todas')
+  const [selectedDistrict, setSelectedDistrict] = useState('Todos')
   const [selectedStatus, setSelectedStatus] = useState('Todos')
 
   // Filtros adicionais da Tabela de Recolha Provincial
   const [recolhaSearch, setRecolhaSearch] = useState('')
   const [recolhaProv, setRecolhaProv] = useState('')
+  const [recolhaDist, setRecolhaDist] = useState('')
   const [recolhaCat, setRecolhaCat] = useState('')
   const [recolhaStatus, setRecolhaStatus] = useState('')
   const [recolhaVerification, setRecolhaVerification] = useState('')
@@ -112,13 +119,17 @@ export default function Module1Strategic({
         selectedProvince === 'Todas' || !selectedProvince
           ? true
           : r.province === selectedProvince
+      const matchDist =
+        selectedDistrict === 'Todos' || !selectedDistrict
+          ? true
+          : (r.district && r.district.toLowerCase().includes(selectedDistrict.toLowerCase()))
       const matchStatus =
         selectedStatus === 'Todos' || !selectedStatus
           ? true
           : r.status === selectedStatus
-      return matchPeriod && matchProv && matchStatus
+      return matchPeriod && matchProv && matchDist && matchStatus
     })
-  }, [records, selectedPeriod, selectedProvince, selectedStatus])
+  }, [records, selectedPeriod, selectedProvince, selectedDistrict, selectedStatus])
 
   // Registos do período anterior (para comparação temporal dinâmica; suporta period e referencePeriod)
   const previousPeriodRecords = useMemo(() => {
@@ -375,12 +386,13 @@ export default function Module1Strategic({
           .toLowerCase()
           .includes(recolhaSearch.toLowerCase())
       const matchProv = !recolhaProv || r.province === recolhaProv
+      const matchDist = !recolhaDist || (r.district && r.district.toLowerCase().includes(recolhaDist.toLowerCase()))
       const matchCat = !recolhaCat || r.category === recolhaCat
       const matchStatus = !recolhaStatus || r.status === recolhaStatus
       const matchVerif = !recolhaVerification || r.verificationStatus === recolhaVerification
-      return matchSearch && matchProv && matchCat && matchStatus && matchVerif
+      return matchSearch && matchProv && matchDist && matchCat && matchStatus && matchVerif
     })
-  }, [records, recolhaSearch, recolhaProv, recolhaCat, recolhaStatus, recolhaVerification])
+  }, [records, recolhaSearch, recolhaProv, recolhaDist, recolhaCat, recolhaStatus, recolhaVerification])
 
   // Data e hora de actualização dinâmica
   const currentFormattedTime = useMemo(() => {
@@ -573,13 +585,55 @@ export default function Module1Strategic({
               </span>
               <select
                 value={selectedProvince}
-                onChange={(e) => setSelectedProvince(e.target.value)}
+                onChange={(e) => {
+                  setSelectedProvince(e.target.value)
+                  setSelectedDistrict('Todos')
+                }}
                 className="bg-transparent font-bold text-slate-800 text-xs focus:outline-none cursor-pointer mt-0.5"
               >
                 <option value="Todas">Todas as Províncias</option>
                 {PROVINCES.map((p) => (
                   <option key={p} value={p}>{p}</option>
                 ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Distrito (Ao lado de Província) */}
+          <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+            <Building2 size={15} className="text-[#245B8F]" />
+            <div>
+              <span className="text-[10px] text-slate-400 font-bold block uppercase leading-none">
+                Distrito
+              </span>
+              <select
+                value={selectedDistrict}
+                onChange={(e) => {
+                  const d = e.target.value
+                  setSelectedDistrict(d)
+                  if (d !== 'Todos' && selectedProvince === 'Todas') {
+                    const p = getProvinceForDistrict(d)
+                    if (p) setSelectedProvince(p)
+                  }
+                }}
+                className="bg-transparent font-bold text-slate-800 text-xs focus:outline-none cursor-pointer mt-0.5 min-w-[160px]"
+              >
+                <option value="Todos">
+                  {selectedProvince === 'Todas' ? 'Todos os Distritos (Nacional)' : `Todos os Distritos (${selectedProvince})`}
+                </option>
+                {selectedProvince !== 'Todas' ? (
+                  getDistrictsForProvince(selectedProvince).map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))
+                ) : (
+                  Object.entries(getAllDistrictsGrouped()).map(([prov, dists]) => (
+                    <optgroup key={prov} label={prov}>
+                      {dists.map((d) => (
+                        <option key={`${prov}-${d}`} value={d}>{d} ({prov})</option>
+                      ))}
+                    </optgroup>
+                  ))
+                )}
               </select>
             </div>
           </div>
@@ -605,11 +659,12 @@ export default function Module1Strategic({
           </div>
 
           {/* Botão Limpar Filtros */}
-          {(selectedProvince !== 'Todas' || selectedStatus !== 'Todos' || selectedPeriod !== 'Outubro 2026') && (
+          {(selectedProvince !== 'Todas' || selectedDistrict !== 'Todos' || selectedStatus !== 'Todos' || selectedPeriod !== 'Outubro 2026') && (
             <button
               onClick={() => {
                 setSelectedPeriod('Outubro 2026')
                 setSelectedProvince('Todas')
+                setSelectedDistrict('Todos')
                 setSelectedStatus('Todos')
               }}
               className="px-2.5 py-1.5 text-xs text-rose-600 hover:bg-rose-50 rounded-lg font-bold transition cursor-pointer"
@@ -832,13 +887,21 @@ export default function Module1Strategic({
                 <div className="space-y-1.5 text-xs">
                   {provincialRiskData.map((p) => (
                     <div key={p.name} className="flex items-center justify-between gap-2">
-                      <span
-                        onClick={() => setSelectedProvince(p.name)}
-                        className="text-[10.5px] font-semibold text-slate-700 w-28 truncate hover:text-[#163A5F] hover:underline cursor-pointer"
-                        title={`Ver detalhes de ${p.name} (Risco: ${p.predominant})`}
-                      >
-                        {p.name}
-                      </span>
+                      <div className="w-36 shrink-0">
+                        <span
+                          onClick={() => setSelectedProvince(p.name)}
+                          className="text-[10.5px] font-semibold text-slate-700 block truncate hover:text-[#163A5F] hover:underline cursor-pointer"
+                          title={`Ver detalhes de ${p.name} (Risco: ${p.predominant})`}
+                        >
+                          {p.name}
+                        </span>
+                        <span
+                          className="text-[8.5px] text-slate-400 block truncate"
+                          title={`Distritos de ${p.name}: ${getDistrictsForProvince(p.name).join(', ')}`}
+                        >
+                          {getDistrictsForProvince(p.name).slice(0, 3).join(', ')}...
+                        </span>
+                      </div>
                       <div className="flex-1 h-3 bg-slate-100 rounded-full overflow-hidden flex">
                         {p.baixo > 0 && <div style={{ width: `${p.baixo}%` }} className="bg-emerald-500 h-full" title={`Baixo: ${p.baixo}%`}></div>}
                         {p.moderado > 0 && <div style={{ width: `${p.moderado}%` }} className="bg-amber-400 h-full" title={`Moderado: ${p.moderado}%`}></div>}
@@ -1197,12 +1260,27 @@ export default function Module1Strategic({
             <div className="flex flex-wrap items-center gap-2">
               <select
                 value={recolhaProv}
-                onChange={(e) => setRecolhaProv(e.target.value)}
+                onChange={(e) => {
+                  setRecolhaProv(e.target.value)
+                  setRecolhaDist('')
+                }}
                 className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#245B8F]"
               >
                 <option value="">Todas as Províncias</option>
                 {PROVINCES.map((p) => (
                   <option key={p} value={p}>{p}</option>
+                ))}
+              </select>
+
+              {/* Distrito (Ao lado de Província) */}
+              <select
+                value={recolhaDist}
+                onChange={(e) => setRecolhaDist(e.target.value)}
+                className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#245B8F]"
+              >
+                <option value="">Todos os Distritos</option>
+                {getDistrictsForProvince(recolhaProv).map((d) => (
+                  <option key={d} value={d}>{d}</option>
                 ))}
               </select>
 
@@ -1239,11 +1317,12 @@ export default function Module1Strategic({
                 ))}
               </select>
 
-              {(recolhaSearch || recolhaProv || recolhaCat || recolhaStatus || recolhaVerification) && (
+              {(recolhaSearch || recolhaProv || recolhaDist || recolhaCat || recolhaStatus || recolhaVerification) && (
                 <button
                   onClick={() => {
                     setRecolhaSearch('')
                     setRecolhaProv('')
+                    setRecolhaDist('')
                     setRecolhaCat('')
                     setRecolhaStatus('')
                     setRecolhaVerification('')
@@ -1262,7 +1341,7 @@ export default function Module1Strategic({
               <thead className="bg-[#0b213f] text-white uppercase text-[10px] tracking-wider font-bold">
                 <tr>
                   <th className="px-3 py-2.5">Código / ID</th>
-                  <th className="px-3 py-2.5">Província</th>
+                  <th className="px-3 py-2.5">Província / Distrito</th>
                   <th className="px-3 py-2.5">Período</th>
                   <th className="px-3 py-2.5">Tema Estratégico</th>
                   <th className="px-3 py-2.5">Tendência</th>
@@ -1286,8 +1365,11 @@ export default function Module1Strategic({
                       <td className="px-3 py-2.5 font-mono font-bold text-slate-800">
                         {item.code}
                       </td>
-                      <td className="px-3 py-2.5 font-bold text-[#163A5F]">
-                        {item.province}
+                      <td className="px-3 py-2.5">
+                        <div className="font-bold text-[#163A5F]">{item.province}</div>
+                        {item.district && (
+                          <div className="text-[10px] text-slate-500 font-medium">{item.district}</div>
+                        )}
                       </td>
                       <td className="px-3 py-2.5 text-slate-600 font-medium whitespace-nowrap">
                         {item.period || 'Outubro 2026'}
