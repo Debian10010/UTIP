@@ -60,7 +60,11 @@ import {
   STRATEGIC_CONFIDENCE_LEVELS,
   STRATEGIC_PRODUCTS,
 } from '../../constants'
-import { getDistrictsForProvince } from '../../constants/institutionalHierarchy'
+import {
+  getDistrictsForProvince,
+  getAllDistrictsGrouped,
+  getProvinceForDistrict,
+} from '../../constants/institutionalHierarchy'
 import { exportStrategicPDF, exportModule1XLSX, exportXLSX, exportCSV } from '../../services/exportService'
 import Module1InfographicReport from '../reports/Module1InfographicReport'
 import StrategicInlineForm from './StrategicInlineForm'
@@ -604,13 +608,32 @@ export default function Module1Strategic({
               </span>
               <select
                 value={selectedDistrict}
-                onChange={(e) => setSelectedDistrict(e.target.value)}
-                className="bg-transparent font-bold text-slate-800 text-xs focus:outline-none cursor-pointer mt-0.5 max-w-[150px]"
+                onChange={(e) => {
+                  const d = e.target.value
+                  setSelectedDistrict(d)
+                  if (d !== 'Todos' && selectedProvince === 'Todas') {
+                    const p = getProvinceForDistrict(d)
+                    if (p) setSelectedProvince(p)
+                  }
+                }}
+                className="bg-transparent font-bold text-slate-800 text-xs focus:outline-none cursor-pointer mt-0.5 min-w-[160px]"
               >
-                <option value="Todos">Todos os Distritos</option>
-                {getDistrictsForProvince(selectedProvince).map((d) => (
-                  <option key={d} value={d}>{d}</option>
-                ))}
+                <option value="Todos">
+                  {selectedProvince === 'Todas' ? 'Todos os Distritos (Nacional)' : `Todos os Distritos (${selectedProvince})`}
+                </option>
+                {selectedProvince !== 'Todas' ? (
+                  getDistrictsForProvince(selectedProvince).map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))
+                ) : (
+                  Object.entries(getAllDistrictsGrouped()).map(([prov, dists]) => (
+                    <optgroup key={prov} label={prov}>
+                      {dists.map((d) => (
+                        <option key={`${prov}-${d}`} value={d}>{d} ({prov})</option>
+                      ))}
+                    </optgroup>
+                  ))
+                )}
               </select>
             </div>
           </div>
@@ -864,13 +887,21 @@ export default function Module1Strategic({
                 <div className="space-y-1.5 text-xs">
                   {provincialRiskData.map((p) => (
                     <div key={p.name} className="flex items-center justify-between gap-2">
-                      <span
-                        onClick={() => setSelectedProvince(p.name)}
-                        className="text-[10.5px] font-semibold text-slate-700 w-28 truncate hover:text-[#163A5F] hover:underline cursor-pointer"
-                        title={`Ver detalhes de ${p.name} (Risco: ${p.predominant})`}
-                      >
-                        {p.name}
-                      </span>
+                      <div className="w-36 shrink-0">
+                        <span
+                          onClick={() => setSelectedProvince(p.name)}
+                          className="text-[10.5px] font-semibold text-slate-700 block truncate hover:text-[#163A5F] hover:underline cursor-pointer"
+                          title={`Ver detalhes de ${p.name} (Risco: ${p.predominant})`}
+                        >
+                          {p.name}
+                        </span>
+                        <span
+                          className="text-[8.5px] text-slate-400 block truncate"
+                          title={`Distritos de ${p.name}: ${getDistrictsForProvince(p.name).join(', ')}`}
+                        >
+                          {getDistrictsForProvince(p.name).slice(0, 3).join(', ')}...
+                        </span>
+                      </div>
                       <div className="flex-1 h-3 bg-slate-100 rounded-full overflow-hidden flex">
                         {p.baixo > 0 && <div style={{ width: `${p.baixo}%` }} className="bg-emerald-500 h-full" title={`Baixo: ${p.baixo}%`}></div>}
                         {p.moderado > 0 && <div style={{ width: `${p.moderado}%` }} className="bg-amber-400 h-full" title={`Moderado: ${p.moderado}%`}></div>}

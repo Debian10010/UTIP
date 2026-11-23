@@ -27,7 +27,11 @@ import {
   CRIMINAL_CONFIDENCE_LEVELS,
   CRIMINAL_REQUIRED_PRODUCTS,
 } from '../../constants'
-import { getDistrictsForProvince } from '../../constants/institutionalHierarchy'
+import {
+  getDistrictsForProvince,
+  getAllDistrictsGrouped,
+  getProvinceForDistrict,
+} from '../../constants/institutionalHierarchy'
 import { exportXLSX, exportModule2XLSX, exportCriminalPDF } from '../../services/exportService'
 import Module2InfographicReport from '../reports/Module2InfographicReport'
 import CriminalInlineForm from './CriminalInlineForm'
@@ -468,11 +472,30 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
                 <label className="text-[10px] font-bold uppercase text-slate-400 mb-1 block">Distrito</label>
                 <select
                   value={filterDistrict}
-                  onChange={e => setFilterDistrict(e.target.value)}
-                  className="bg-[#0b213f] border border-[#245B8F]/60 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-[#C6A45C]"
+                  onChange={e => {
+                    const d = e.target.value
+                    setFilterDistrict(d)
+                    if (d !== 'Todas' && filterProv === 'Todas') {
+                      const p = getProvinceForDistrict(d)
+                      if (p) setFilterProv(p)
+                    }
+                  }}
+                  className="bg-[#0b213f] border border-[#245B8F]/60 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-[#C6A45C] min-w-[160px]"
                 >
-                  <option value="Todas">Todos os Distritos</option>
-                  {getDistrictsForProvince(filterProv).map(d => <option key={d} value={d}>{d}</option>)}
+                  <option value="Todas">
+                    {filterProv === 'Todas' ? 'Todos os Distritos (Nacional)' : `Todos os Distritos (${filterProv})`}
+                  </option>
+                  {filterProv !== 'Todas' ? (
+                    getDistrictsForProvince(filterProv).map(d => <option key={d} value={d}>{d}</option>)
+                  ) : (
+                    Object.entries(getAllDistrictsGrouped()).map(([prov, dists]) => (
+                      <optgroup key={prov} label={prov}>
+                        {dists.map(d => (
+                          <option key={`${prov}-${d}`} value={d}>{d} ({prov})</option>
+                        ))}
+                      </optgroup>
+                    ))
+                  )}
                 </select>
               </div>
               <div>
@@ -610,6 +633,9 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
                       className="bg-[#0b213f]/60 rounded-lg p-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-[#245B8F]/30 transition-colors">
                       <div>
                         <div className="text-[11px] font-bold text-white">{p.name}</div>
+                        <div className="text-[9.5px] text-[#C6A45C] truncate max-w-[200px]" title={`Distritos de ${p.name}: ${getDistrictsForProvince(p.name).join(', ')}`}>
+                          Distritos: {getDistrictsForProvince(p.name).slice(0, 3).join(', ')}...
+                        </div>
                         <div className="text-[10px] text-slate-400">{p.registos} reg. • {p.ocorrencias} ocorr.</div>
                       </div>
                       <TrendBadge trend={dominantTrend || 'Estável'} />

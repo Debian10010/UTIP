@@ -49,7 +49,11 @@ import {
   Legend,
 } from 'recharts'
 import MozambiqueMap from '../common/MozambiqueMap'
-import { getDistrictsForProvince } from '../../constants/institutionalHierarchy'
+import {
+  getDistrictsForProvince,
+  getAllDistrictsGrouped,
+  getProvinceForDistrict,
+} from '../../constants/institutionalHierarchy'
 import {
   PROVINCES,
   OPERATIONAL_CATEGORIES,
@@ -465,13 +469,35 @@ export default function Module3Operational({
                   <span className="text-[10px] text-slate-400 font-bold block uppercase leading-none">Distrito</span>
                   <select
                     value={filterDistrict}
-                    onChange={e => { setFilterDistrict(e.target.value); setPage(1) }}
-                    className="bg-transparent font-bold text-white text-xs focus:outline-none cursor-pointer mt-0.5 max-w-[150px]"
+                    onChange={e => {
+                      const d = e.target.value
+                      setFilterDistrict(d)
+                      if (d !== 'Todas' && filterProv === 'Todas') {
+                        const p = getProvinceForDistrict(d)
+                        if (p) setFilterProv(p)
+                      }
+                      setPage(1)
+                    }}
+                    className="bg-transparent font-bold text-white text-xs focus:outline-none cursor-pointer mt-0.5 min-w-[160px]"
                   >
-                    <option value="Todas" className="bg-[#071527]">Todos os Distritos</option>
-                    {getDistrictsForProvince(filterProv).map(d => (
-                      <option key={d} value={d} className="bg-[#071527]">{d}</option>
-                    ))}
+                    <option value="Todas" className="bg-[#071527]">
+                      {filterProv === 'Todas' ? 'Todos os Distritos (Nacional)' : `Todos os Distritos (${filterProv})`}
+                    </option>
+                    {filterProv !== 'Todas' ? (
+                      getDistrictsForProvince(filterProv).map(d => (
+                        <option key={d} value={d} className="bg-[#071527]">{d}</option>
+                      ))
+                    ) : (
+                      Object.entries(getAllDistrictsGrouped()).map(([prov, dists]) => (
+                        <optgroup key={prov} label={prov} className="bg-[#071527] text-slate-300 font-bold">
+                          {dists.map(d => (
+                            <option key={`${prov}-${d}`} value={d} className="bg-[#071527] text-white font-normal">
+                              {d} ({prov})
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))
+                    )}
                   </select>
                 </div>
               </div>
@@ -744,7 +770,7 @@ export default function Module3Operational({
                   <table className="w-full text-left text-xs">
                     <thead>
                       <tr className="border-b border-[#0e2d54] text-slate-400 text-[10px] font-bold">
-                        <th className="py-1.5 px-2">Província</th>
+                        <th className="py-1.5 px-2">Província / Distritos</th>
                         <th className="py-1.5 px-2 text-right">Registos</th>
                         <th className="py-1.5 px-2 text-right">Activ. Planeadas</th>
                         <th className="py-1.5 px-2 text-right">Taxa Execução</th>
@@ -762,7 +788,12 @@ export default function Module3Operational({
                             filterProv === t.province ? 'bg-[#1890FF]/20 font-bold' : idx % 2 === 0 ? 'bg-[#0b213f]/20 hover:bg-[#0b213f]/50' : 'hover:bg-[#0b213f]/40'
                           }`}
                         >
-                          <td className="py-1.5 px-2 text-slate-200 font-medium">{t.province}</td>
+                          <td className="py-1.5 px-2">
+                            <div className="text-slate-200 font-medium">{t.province}</div>
+                            <div className="text-[9px] text-[#1890FF] truncate max-w-[160px]" title={`Distritos de ${t.province}: ${getDistrictsForProvince(t.province).join(', ')}`}>
+                              Distritos: {getDistrictsForProvince(t.province).slice(0, 3).join(', ')}...
+                            </div>
+                          </td>
                           <td className="py-1.5 px-2 text-right text-slate-300 font-mono">{t.records}</td>
                           <td className="py-1.5 px-2 text-right text-slate-300 font-mono">{t.planned}</td>
                           <td className="py-1.5 px-2 text-right font-bold text-emerald-400 font-mono">{t.rate}%</td>
