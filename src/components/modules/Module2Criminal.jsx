@@ -27,6 +27,7 @@ import {
   CRIMINAL_CONFIDENCE_LEVELS,
   CRIMINAL_REQUIRED_PRODUCTS,
 } from '../../constants'
+import { getDistrictsForProvince } from '../../constants/institutionalHierarchy'
 import { exportXLSX, exportModule2XLSX, exportCriminalPDF } from '../../services/exportService'
 import Module2InfographicReport from '../reports/Module2InfographicReport'
 import CriminalInlineForm from './CriminalInlineForm'
@@ -226,6 +227,7 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
   const [tab, setTab] = useState('dashboard')
   const [filterPeriod, setFilterPeriod] = useState('Todas')
   const [filterProv, setFilterProv] = useState('Todas')
+  const [filterDistrict, setFilterDistrict] = useState('Todas')
   const [filterCat, setFilterCat] = useState('Todas')
   const [filterTrend, setFilterTrend] = useState('Todas')
   const [filterStatus, setFilterStatus] = useState('Todos')
@@ -240,6 +242,7 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
     return records.filter(r => {
       if (filterPeriod !== 'Todas' && r.referencePeriod !== filterPeriod) return false
       if (filterProv !== 'Todas' && r.province !== filterProv) return false
+      if (filterDistrict !== 'Todas' && r.district && !r.district.toLowerCase().includes(filterDistrict.toLowerCase())) return false
       if (filterCat !== 'Todas' && r.category !== filterCat) return false
       if (filterTrend !== 'Todas' && r.trend !== filterTrend) return false
       if (filterStatus !== 'Todos' && r.status !== filterStatus) return false
@@ -249,11 +252,11 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
       if (search) {
         const q = search.toLowerCase()
         return (r.code?.toLowerCase().includes(q) || r.category?.toLowerCase().includes(q) ||
-          r.province?.toLowerCase().includes(q) || r.subcategory?.toLowerCase().includes(q))
+          r.province?.toLowerCase().includes(q) || r.district?.toLowerCase().includes(q) || r.subcategory?.toLowerCase().includes(q))
       }
       return true
     })
-  }, [records, filterPeriod, filterProv, filterCat, filterTrend, filterStatus, filterPriority, filterImpact, mapProvince, search])
+  }, [records, filterPeriod, filterProv, filterDistrict, filterCat, filterTrend, filterStatus, filterPriority, filterImpact, mapProvince, search])
 
   // ── KPIs Globais ─────────────────────────────────────────────────────────────
   const kpi = useMemo(() => {
@@ -350,7 +353,7 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
   }, [filtered])
 
   function clearFilters() {
-    setFilterPeriod('Todas'); setFilterProv('Todas'); setFilterCat('Todas')
+    setFilterPeriod('Todas'); setFilterProv('Todas'); setFilterDistrict('Todas'); setFilterCat('Todas')
     setFilterTrend('Todas'); setFilterStatus('Todos'); setFilterPriority('Todas')
     setFilterImpact('Todos'); setMapProvince(null); setSearch('')
   }
@@ -449,10 +452,27 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
               </div>
               <div>
                 <label className="text-[10px] font-bold uppercase text-slate-400 mb-1 block">Província</label>
-                <select value={filterProv} onChange={e => setFilterProv(e.target.value)}
-                  className="bg-[#0b213f] border border-[#245B8F]/60 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-[#C6A45C]">
+                <select
+                  value={filterProv}
+                  onChange={e => {
+                    setFilterProv(e.target.value)
+                    setFilterDistrict('Todas')
+                  }}
+                  className="bg-[#0b213f] border border-[#245B8F]/60 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-[#C6A45C]"
+                >
                   <option value="Todas">Todas</option>
                   {PROVINCES.map(p => <option key={p}>{p}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="text-[10px] font-bold uppercase text-slate-400 mb-1 block">Distrito</label>
+                <select
+                  value={filterDistrict}
+                  onChange={e => setFilterDistrict(e.target.value)}
+                  className="bg-[#0b213f] border border-[#245B8F]/60 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-[#C6A45C]"
+                >
+                  <option value="Todas">Todos os Distritos</option>
+                  {getDistrictsForProvince(filterProv).map(d => <option key={d} value={d}>{d}</option>)}
                 </select>
               </div>
               <div>
@@ -811,10 +831,24 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
                 <option value="Todas">Todos os Períodos</option>
                 {REFERENCE_PERIODS.map(p => <option key={p}>{p}</option>)}
               </select>
-              <select value={filterProv} onChange={e => setFilterProv(e.target.value)}
-                className="bg-[#0b213f] border border-[#245B8F]/60 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none">
+              <select
+                value={filterProv}
+                onChange={e => {
+                  setFilterProv(e.target.value)
+                  setFilterDistrict('Todas')
+                }}
+                className="bg-[#0b213f] border border-[#245B8F]/60 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none"
+              >
                 <option value="Todas">Todas as Províncias</option>
                 {PROVINCES.map(p => <option key={p}>{p}</option>)}
+              </select>
+              <select
+                value={filterDistrict}
+                onChange={e => setFilterDistrict(e.target.value)}
+                className="bg-[#0b213f] border border-[#245B8F]/60 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none"
+              >
+                <option value="Todas">Todos os Distritos</option>
+                {getDistrictsForProvince(filterProv).map(d => <option key={d} value={d}>{d}</option>)}
               </select>
               <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
                 className="bg-[#0b213f] border border-[#245B8F]/60 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none">
@@ -837,7 +871,7 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
               <table className="w-full text-xs">
                 <thead>
                   <tr className="bg-[#163A5F]/80 border-b border-[#245B8F]/40">
-                    {['Código', 'Período', 'Província', 'Categoria Criminal', 'Ocorr.', 'Anterior', 'Var.%', 'Tendência', 'Enc.', 'Res.', 'Alertas', 'Impacto', 'Prioridade', 'Estado', 'Acções'].map(h => (
+                    {['Código', 'Período', 'Província / Distrito', 'Categoria Criminal', 'Ocorr.', 'Anterior', 'Var.%', 'Tendência', 'Enc.', 'Res.', 'Alertas', 'Impacto', 'Prioridade', 'Estado', 'Acções'].map(h => (
                       <th key={h} className="px-3 py-2.5 text-left font-bold text-slate-300 uppercase tracking-wider whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
@@ -847,7 +881,10 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
                     <tr key={r.id || r.code} className={`border-b border-[#245B8F]/20 hover:bg-[#245B8F]/10 transition-colors ${i % 2 === 0 ? '' : 'bg-[#163A5F]/20'}`}>
                       <td className="px-3 py-2 text-[#C6A45C] font-mono font-bold whitespace-nowrap">{r.code}</td>
                       <td className="px-3 py-2 text-slate-300 whitespace-nowrap">{r.referencePeriod}</td>
-                      <td className="px-3 py-2 text-slate-200 whitespace-nowrap">{r.province}</td>
+                      <td className="px-3 py-2 text-slate-200 whitespace-nowrap">
+                        <div className="font-semibold">{r.province}</div>
+                        {r.district && <div className="text-[10px] text-slate-400 font-normal">{r.district}</div>}
+                      </td>
                       <td className="px-3 py-2 text-slate-200 max-w-[160px] truncate" title={r.category}>{r.category}</td>
                       <td className="px-3 py-2 text-white font-bold text-center">{r.occurrences}</td>
                       <td className="px-3 py-2 text-slate-400 text-center">{r.previousOccurrences ?? '—'}</td>
