@@ -158,6 +158,8 @@ function AppContent() {
     criminal: 'Módulo 2 — Inteligência Criminal (PRM e SERNIC)',
     operational: 'Módulo 3 — Inteligência Operacional (Esquadras)',
     digital: 'Módulo 4 — Inteligência Digital, Dados e Tecnologia',
+    'digital-estatisticos': 'Módulo 4 — Dados Integrados Estatísticos',
+    'digital-analiticos': 'Módulo 4 — Dados Integrados Analíticos',
     maps: 'Mapa Operacional e Criminal (Georreferenciação)',
     records: 'Ocorrências e Registos (Visão Consolidada)',
     analysis: 'Análise e Produção de Inteligência',
@@ -182,7 +184,7 @@ function AppContent() {
         <div className="text-sm font-bold tracking-wider uppercase text-[#C6A45C]">
           Inicializando Sistema UTIP...
         </div>
-        <div className="text-xs text-slate-300 mt-1">Carregando persistência IndexedDB (Modo Frontend)</div>
+        <div className="text-xs text-slate-300 mt-1">A carregar dados do sistema...</div>
       </div>
     )
   }
@@ -280,10 +282,16 @@ function AppContent() {
                 />
               )}
 
-              {currentPage === 'digital' && (
+              {(currentPage === 'digital' ||
+                currentPage === 'digital-estatisticos' ||
+                currentPage === 'digital-analiticos') && (
                 <Module4Digital
                   records={digital}
                   allData={allData}
+                  initialSubView={
+                    currentPage === 'digital-analiticos' ? 'analiticos' : 'estatisticos'
+                  }
+                  onNavigate={setCurrentPage}
                   onOpenModal={openRecordModal}
                   onEditRecord={(mod, rec) => openRecordModal(mod, rec)}
                   onDeleteRecord={handleDeleteRecord}

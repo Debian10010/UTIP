@@ -15,6 +15,24 @@ export const PROVINCES = [
   'Cidade de Maputo',
 ]
 
+// ── Lista Oficial de Meses em Português e Anos de Referência ──────────────────
+export const ALL_MONTHS_PT = [
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+]
+
+export const REFERENCE_YEARS = [2026, 2025, 2024, 2023, 2022]
+
 export const MODULES = [
   {
     id: 'strategic',

@@ -12,6 +12,7 @@ import {
   Bar, XAxis, YAxis, CartesianGrid, Legend, LineChart, Line,
 } from 'recharts'
 import MozambiqueMap from '../common/MozambiqueMap'
+import PeriodSelector, { matchesPeriod } from '../common/PeriodSelector'
 import { ValidationBadge, PriorityBadge } from '../common/Badges'
 import {
   PROVINCES,
@@ -229,7 +230,9 @@ function DetailModal({ record, onClose }) {
 export default function Module2Criminal({ records = [], onOpenModal, onEditRecord, onDeleteRecord, onUpdateStatus }) {
   const { save } = useData()
   const [tab, setTab] = useState('dashboard')
-  const [filterPeriod, setFilterPeriod] = useState('Todas')
+  const [selectedMonth, setSelectedMonth] = useState('Outubro')
+  const [selectedYear, setSelectedYear] = useState(2026)
+  const filterPeriod = selectedMonth === 'Ano completo' ? String(selectedYear) : `${selectedMonth} ${selectedYear}`
   const [filterProv, setFilterProv] = useState('Todas')
   const [filterDistrict, setFilterDistrict] = useState('Todas')
   const [filterCat, setFilterCat] = useState('Todas')
@@ -244,7 +247,7 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
   // ── Dados filtrados ──────────────────────────────────────────────────────────
   const filtered = useMemo(() => {
     return records.filter(r => {
-      if (filterPeriod !== 'Todas' && r.referencePeriod !== filterPeriod) return false
+      if (!matchesPeriod(r, selectedMonth, selectedYear)) return false
       if (filterProv !== 'Todas' && r.province !== filterProv) return false
       if (filterDistrict !== 'Todas' && r.district && !r.district.toLowerCase().includes(filterDistrict.toLowerCase())) return false
       if (filterCat !== 'Todas' && r.category !== filterCat) return false
@@ -260,7 +263,7 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
       }
       return true
     })
-  }, [records, filterPeriod, filterProv, filterDistrict, filterCat, filterTrend, filterStatus, filterPriority, filterImpact, mapProvince, search])
+  }, [records, selectedMonth, selectedYear, filterProv, filterDistrict, filterCat, filterTrend, filterStatus, filterPriority, filterImpact, mapProvince, search])
 
   // ── KPIs Globais ─────────────────────────────────────────────────────────────
   const kpi = useMemo(() => {
@@ -446,14 +449,13 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
           {/* Filtros */}
           <div className="bg-[#163A5F]/50 border border-[#245B8F]/40 rounded-2xl p-4">
             <div className="flex flex-wrap items-end gap-3">
-              <div>
-                <label className="text-[10px] font-bold uppercase text-slate-400 mb-1 block">Período</label>
-                <select value={filterPeriod} onChange={e => setFilterPeriod(e.target.value)}
-                  className="bg-[#0b213f] border border-[#245B8F]/60 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-[#C6A45C]">
-                  <option value="Todas">Todos</option>
-                  {REFERENCE_PERIODS.map(p => <option key={p}>{p}</option>)}
-                </select>
-              </div>
+              <PeriodSelector
+                selectedMonth={selectedMonth}
+                setSelectedMonth={setSelectedMonth}
+                selectedYear={selectedYear}
+                setSelectedYear={setSelectedYear}
+                theme="dark"
+              />
               <div>
                 <label className="text-[10px] font-bold uppercase text-slate-400 mb-1 block">Província</label>
                 <select

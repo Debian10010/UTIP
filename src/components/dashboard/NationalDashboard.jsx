@@ -48,6 +48,7 @@ import {
 } from 'recharts'
 import MozambiqueMap from '../common/MozambiqueMap'
 import { ValidationBadge } from '../common/Badges'
+import PeriodSelector, { matchesPeriod } from '../common/PeriodSelector'
 import { PROVINCES } from '../../constants'
 import {
   getDistrictsForProvince,
@@ -83,7 +84,9 @@ export default function NationalDashboard({
   const [selectedInstitutionFilter, setSelectedInstitutionFilter] = useState('Todas')
   const [selectedRecordDetail, setSelectedRecordDetail] = useState(null)
 
-  // ─── FILTRO TEMPORAL OFICIAL: DIAS, SEMANAS, MÊS, ANO E PERSONALIZADO ───────
+  // ─── FILTRO OFICIAL DE PERÍODO (12 MESES + ANO COMPLETO) E TEMPORAL ─────────
+  const [selectedMonth, setSelectedMonth] = useState('Outubro')
+  const [selectedYear, setSelectedYear] = useState(2026)
   const [temporalFilter, setTemporalFilter] = useState('Mês') // 'Dia' | 'Semana' | 'Mês' | 'Ano' | 'Personalizado'
   const [customStartDate, setCustomStartDate] = useState('2026-09-01')
   const [customEndDate, setCustomEndDate] = useState('2026-09-30')
@@ -133,13 +136,18 @@ export default function NationalDashboard({
       })),
     ]
 
+    // Se o filtro de período de referência estiver activo
+    let filteredList = list
+    if (selectedMonth) {
+      filteredList = filteredList.filter((r) => matchesPeriod(r, selectedMonth, selectedYear))
+    }
+
     // Se o utilizador tiver restrição provincial fixa, aplica o escopo
     if (userTerritory === 'Provincial' && userProvince) {
-      return list.filter((r) => r.province === userProvince)
+      filteredList = filteredList.filter((r) => r.province === userProvince)
     }
 
     // Se uma província for seleccionada no mapa/filtro
-    let filteredList = list
     if (selectedProvince && selectedProvince !== 'Todas') {
       filteredList = filteredList.filter((r) => r.province === selectedProvince)
     }
@@ -152,7 +160,7 @@ export default function NationalDashboard({
     }
 
     return filteredList
-  }, [sList, cList, oList, dList, selectedProvince, selectedDistrict, userTerritory, userProvince])
+  }, [sList, cList, oList, dList, selectedProvince, selectedDistrict, userTerritory, userProvince, selectedMonth, selectedYear])
 
   const totalRecords = allRecords.length
 
@@ -429,23 +437,29 @@ export default function NationalDashboard({
         </div>
       )}
 
-      {/* ─── BARRA TEMPORAL OFICIAL: DIAS, SEMANAS, MÊS, ANO E PERSONALIZADO ─── */}
-      <div className="bg-[#0f1c2e] border border-[#1e3654] rounded-xl p-3 flex flex-col md:flex-row items-center justify-between gap-3 text-xs shadow-md">
-        <div className="flex items-center gap-2 w-full md:w-auto">
-          <Calendar size={15} className="text-[#C6A45C]" />
-          <span className="text-slate-400 font-bold uppercase text-[11px]">Granularidade Temporal:</span>
+      {/* ─── BARRA TEMPORAL OFICIAL: PERÍODO DE REFERÊNCIA (12 MESES + ANO COMPLETO) E FILTROS TERRITORIAIS ─── */}
+      <div className="bg-[#0b213f] border border-[#1e3654] rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs shadow-md">
+        <div className="flex flex-wrap items-center gap-3">
+          <PeriodSelector
+            selectedMonth={selectedMonth}
+            setSelectedMonth={setSelectedMonth}
+            selectedYear={selectedYear}
+            setSelectedYear={setSelectedYear}
+            theme="dark"
+          />
+
           <div className="flex items-center gap-1 bg-[#091322] p-1 rounded-lg border border-[#1e3654]">
             {['Dia', 'Semana', 'Mês', 'Ano', 'Personalizado'].map((period) => (
               <button
                 key={period}
                 onClick={() => setTemporalFilter(period)}
-                className={`px-3 py-1 rounded-md font-bold text-xs transition cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md font-bold text-xs transition cursor-pointer ${
                   temporalFilter === period
-                    ? 'bg-[#075CB5] text-white shadow-xs'
+                    ? 'bg-[#007A3D] text-white shadow-xs'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                {period === 'Dia' ? 'Dia (24h)' : period === 'Semana' ? 'Semana (7d)' : period === 'Mês' ? 'Mês (30d)' : period}
+                {period === 'Dia' ? '24h' : period === 'Semana' ? '7d' : period === 'Mês' ? '30d' : period}
               </button>
             ))}
           </div>

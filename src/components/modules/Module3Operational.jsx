@@ -49,6 +49,7 @@ import {
   Legend,
 } from 'recharts'
 import MozambiqueMap from '../common/MozambiqueMap'
+import PeriodSelector, { matchesPeriod } from '../common/PeriodSelector'
 import {
   getDistrictsForProvince,
   getAllDistrictsGrouped,
@@ -109,8 +110,10 @@ export default function Module3Operational({
   const { save } = useData()
   const [tab, setTab] = useState('dashboard')
 
-  // Filtros
-  const [filterPeriod, setFilterPeriod] = useState('Outubro 2026')
+  // Filtros (Mês de Janeiro a Dezembro + Ano Completo e Selector de Ano)
+  const [selectedMonth, setSelectedMonth] = useState('Outubro')
+  const [selectedYear, setSelectedYear] = useState(2026)
+  const filterPeriod = selectedMonth === 'Ano completo' ? String(selectedYear) : `${selectedMonth} ${selectedYear}`
   const [filterProv, setFilterProv] = useState('Todas')
   const [filterDistrict, setFilterDistrict] = useState('Todas')
   const [filterCat, setFilterCat] = useState('Todas')
@@ -123,17 +126,10 @@ export default function Module3Operational({
   const [page, setPage] = useState(1)
   const perPage = 12
 
-  // Períodos disponíveis
-  const availablePeriods = useMemo(() => {
-    const list = Array.from(new Set(records.map(r => r.referencePeriod).filter(Boolean)))
-    if (!list.includes('Outubro 2026')) list.unshift('Outubro 2026')
-    return list
-  }, [records])
-
   // Filtragem dos registos
   const filtered = useMemo(() => {
     return records.filter(r => {
-      if (filterPeriod !== 'Todos' && r.referencePeriod && r.referencePeriod !== filterPeriod) {
+      if (!matchesPeriod(r, selectedMonth, selectedYear)) {
         return false
       }
       if (filterProv !== 'Todas' && r.province !== filterProv) return false
@@ -422,23 +418,14 @@ export default function Module3Operational({
           {/* Barra de Filtros do Dashboard Operacional */}
           <div className="bg-[#071527] border border-[#0e2d54] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-lg">
             <div className="flex flex-wrap items-center gap-2.5">
-              {/* Período */}
-              <div className="flex items-center gap-2 bg-[#0b213f] px-3 py-1.5 rounded-xl border border-[#0e2d54]">
-                <Calendar size={14} className="text-[#1890FF]" />
-                <div>
-                  <span className="text-[10px] text-slate-400 font-bold block uppercase leading-none">Período</span>
-                  <select
-                    value={filterPeriod}
-                    onChange={e => { setFilterPeriod(e.target.value); setPage(1) }}
-                    className="bg-transparent font-bold text-white text-xs focus:outline-none cursor-pointer mt-0.5"
-                  >
-                    <option value="Todos" className="bg-[#071527]">Todos os Períodos</option>
-                    {availablePeriods.map(p => (
-                      <option key={p} value={p} className="bg-[#071527]">{p}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+              {/* Período de Referência */}
+              <PeriodSelector
+                selectedMonth={selectedMonth}
+                setSelectedMonth={(m) => { setSelectedMonth(m); setPage(1); }}
+                selectedYear={selectedYear}
+                setSelectedYear={(y) => { setSelectedYear(y); setPage(1); }}
+                theme="dark"
+              />
 
               {/* Província */}
               <div className="flex items-center gap-2 bg-[#0b213f] px-3 py-1.5 rounded-xl border border-[#0e2d54]">
