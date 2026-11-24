@@ -1,0 +1,624 @@
+/* ==========================================================================
+   UTIP / SIIP — FOLHA DE ESTILOS DEDICADA AO PAINEL DE LOGIN
+   Prefixos: .lg-* (independente do reset global do Tailwind)
+   ========================================================================== */
+
+/* ── Contentor Geral da Página ── */
+.lg-page {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  min-height: 100vh;
+  background-color: #071B36;
+  background: radial-gradient(circle at 75% 50%, #0A2447 0%, #071B36 50%, #04112A 100%);
+  color: #EEF3F9;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow-x: hidden;
+  user-select: none;
+}
+
+/* ── Cabeçalho Superior Esquerdo ── */
+.lg-header {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 32px 0 0 40px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 10;
+  position: relative;
+}
+
+.lg-flag-box {
+  box-sizing: border-box;
+  width: 38px;
+  height: 25px;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lg-flag-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.lg-header-text {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lg-header-country {
+  color: #F5C400;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.lg-header-sub {
+  color: #EEF3F9;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* ── Decoração com Fitas Nacionais no Canto Inferior Esquerdo ── */
+.lg-bg-waves {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 520px;
+  height: 260px;
+  pointer-events: none;
+  z-index: 1;
+  mask-image: linear-gradient(to top right, rgba(0, 0, 0, 1) 30%, rgba(0, 0, 0, 0) 80%);
+  -webkit-mask-image: linear-gradient(to top right, rgba(0, 0, 0, 1) 30%, rgba(0, 0, 0, 0) 80%);
+}
+
+/* ── Conteúdo Central (2 Colunas) ── */
+.lg-main-container {
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 40px 40px;
+  width: 100%;
+  max-width: 1200px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 48px;
+  flex: 1;
+  position: relative;
+  z-index: 5;
+}
+
+/* ── Coluna Esquerda: Identidade ── */
+.lg-identity-col {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  width: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.lg-emblem-wrap {
+  box-sizing: border-box;
+  margin: 0 0 24px 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.lg-emblem-img {
+  width: 136px;
+  height: 136px;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.45));
+  display: block;
+}
+
+.lg-title-main {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-size: 30px;
+  font-weight: 700;
+  color: #EEF3F9;
+  line-height: 1.2;
+}
+
+.lg-title-highlight {
+  box-sizing: border-box;
+  margin: 0 0 12px 0;
+  padding: 0;
+  font-size: 30px;
+  font-weight: 700;
+  color: #F5C400;
+  line-height: 1.2;
+}
+
+.lg-subtitle {
+  box-sizing: border-box;
+  margin: 0 0 32px 0;
+  padding: 0;
+  font-size: 14px;
+  color: #9FB3C8;
+  line-height: 1.4;
+}
+
+.lg-motto {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  color: #9FB3C8;
+  letter-spacing: 0.5px;
+}
+
+/* ── Coluna Direita: Cartão de Autenticação ── */
+.lg-card-col {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  width: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.lg-card {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 440px;
+  background-color: #0B2342;
+  border: 1px solid #1F3F66;
+  border-radius: 16px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(31, 63, 102, 0.3);
+}
+
+.lg-card-stripe {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  height: 4px;
+  width: 100%;
+  border-radius: 16px 16px 0 0;
+  background: linear-gradient(
+    to right,
+    #007A3D 0%,
+    #007A3D 33.333%,
+    #F5C400 33.333%,
+    #F5C400 66.666%,
+    #D71920 66.666%,
+    #D71920 100%
+  );
+}
+
+.lg-card-body {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 36px 32px;
+}
+
+.lg-card-title {
+  box-sizing: border-box;
+  margin: 0 0 8px 0;
+  padding: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #EEF3F9;
+  line-height: 1.2;
+}
+
+.lg-card-subtitle {
+  box-sizing: border-box;
+  margin: 0 0 24px 0;
+  padding: 0;
+  font-size: 13px;
+  color: #9FB3C8;
+  line-height: 1.4;
+}
+
+/* ── Notificação de Erro ── */
+.lg-error-alert {
+  box-sizing: border-box;
+  margin: 0 0 20px 0;
+  padding: 10px 14px;
+  background-color: rgba(215, 25, 32, 0.15);
+  border: 1px solid rgba(215, 25, 32, 0.45);
+  border-radius: 8px;
+  color: #ffb4b6;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: lgShake 0.4s ease-in-out;
+}
+
+.lg-error-icon {
+  flex-shrink: 0;
+  color: #ff6b6e;
+}
+
+.lg-error-text {
+  line-height: 1.35;
+  font-weight: 500;
+}
+
+@keyframes lgShake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
+
+/* ── Formulário e Campos ── */
+.lg-form {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lg-field-group {
+  box-sizing: border-box;
+  margin: 0 0 20px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lg-label {
+  box-sizing: border-box;
+  margin: 0 0 8px 0;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #EEF3F9;
+  display: block;
+}
+
+.lg-input-wrapper {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.lg-input-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9FB3C8;
+  pointer-events: none;
+}
+
+.lg-input {
+  box-sizing: border-box;
+  margin: 0;
+  width: 100%;
+  height: 48px;
+  padding: 0 16px 0 44px;
+  background-color: rgba(7, 27, 54, 0.7);
+  border: 1px solid #1F3F66;
+  border-radius: 10px;
+  color: #EEF3F9;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.lg-input-password {
+  padding-right: 44px;
+}
+
+.lg-input::placeholder {
+  color: #5c7795;
+  font-size: 14px;
+}
+
+.lg-input:focus {
+  border-color: #007A3D;
+  box-shadow: 0 0 0 3px rgba(0, 122, 61, 0.35);
+}
+
+/* Neutralizar autopreenchimento amarelo/azul do browser */
+.lg-input:-webkit-autofill,
+.lg-input:-webkit-autofill:hover,
+.lg-input:-webkit-autofill:focus,
+.lg-input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #0b2342 inset !important;
+  -webkit-text-fill-color: #EEF3F9 !important;
+  caret-color: #EEF3F9 !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+.lg-password-toggle {
+  box-sizing: border-box;
+  margin: 0;
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: #9FB3C8;
+  padding: 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s;
+}
+
+.lg-password-toggle:hover {
+  color: #EEF3F9;
+}
+
+.lg-password-toggle:focus-visible {
+  outline: 2px solid #007A3D;
+}
+
+/* ── Botão Principal ── */
+.lg-btn-submit {
+  box-sizing: border-box;
+  margin: 4px 0 0 0;
+  width: 100%;
+  height: 50px;
+  background-color: #007A3D;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 122, 61, 0.3);
+  transition: background-color 0.2s, box-shadow 0.2s, transform 0.1s;
+}
+
+.lg-btn-submit:hover:not(:disabled) {
+  background-color: #00904A;
+  box-shadow: 0 6px 16px rgba(0, 122, 61, 0.45);
+}
+
+.lg-btn-submit:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.lg-btn-submit:focus-visible {
+  outline: 2px solid #F5C400;
+  outline-offset: 2px;
+}
+
+.lg-btn-submit:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.lg-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #FFFFFF;
+  border-radius: 50%;
+  animation: lgSpin 0.7s linear infinite;
+}
+
+@keyframes lgSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Área de Demonstração (Discreta) ── */
+.lg-demo-section {
+  box-sizing: border-box;
+  margin: 20px 0 0 0;
+  padding: 0;
+  text-align: center;
+}
+
+.lg-demo-link {
+  background: transparent;
+  border: none;
+  color: #9FB3C8;
+  font-size: 13px;
+  font-weight: 400;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-family: inherit;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: color 0.2s;
+}
+
+.lg-demo-link:hover {
+  color: #EEF3F9;
+}
+
+.lg-demo-link:focus-visible {
+  outline: 2px solid #007A3D;
+}
+
+.lg-demo-list {
+  box-sizing: border-box;
+  margin: 16px 0 0 0;
+  padding: 4px 4px 0 0;
+  max-height: 180px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lg-demo-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.lg-demo-list::-webkit-scrollbar-track {
+  background: rgba(7, 27, 54, 0.4);
+}
+
+.lg-demo-list::-webkit-scrollbar-thumb {
+  background: #1F3F66;
+  border-radius: 4px;
+}
+
+.lg-demo-card {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 8px 12px;
+  background-color: rgba(7, 27, 54, 0.6);
+  border: 1px solid #1F3F66;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+
+.lg-demo-card:hover {
+  border-color: #007A3D;
+  background-color: rgba(7, 27, 54, 0.95);
+}
+
+.lg-demo-card:focus-visible {
+  outline: 2px solid #007A3D;
+}
+
+.lg-demo-card-title {
+  color: #EEF3F9;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.lg-demo-card-user {
+  color: #9FB3C8;
+  font-size: 11px;
+  font-family: monospace;
+  line-height: 1.2;
+  margin-top: 2px;
+}
+
+/* ── Rodapé ── */
+.lg-footer {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 24px 20px;
+  text-align: center;
+  color: #5c7795;
+  font-size: 12px;
+  line-height: 1.4;
+  z-index: 5;
+  position: relative;
+}
+
+/* ── Responsividade (Layout abaixo de 900px) ── */
+@media (max-width: 900px) {
+  .lg-header {
+    padding: 20px 20px 0 20px;
+  }
+
+  .lg-main-container {
+    flex-direction: column;
+    padding: 24px 20px 32px 20px;
+    gap: 32px;
+  }
+
+  .lg-identity-col {
+    width: 100%;
+  }
+
+  .lg-emblem-wrap {
+    margin-bottom: 16px;
+  }
+
+  .lg-emblem-img {
+    width: 84px;
+    height: 84px;
+  }
+
+  .lg-title-main {
+    font-size: 22px;
+  }
+
+  .lg-title-highlight {
+    font-size: 22px;
+    margin-bottom: 8px;
+  }
+
+  .lg-subtitle {
+    font-size: 13px;
+    margin-bottom: 0;
+  }
+
+  .lg-motto {
+    display: none;
+  }
+
+  .lg-card-col {
+    width: 100%;
+  }
+
+  .lg-card {
+    max-width: 100%;
+  }
+
+  .lg-card-body {
+    padding: 28px 20px;
+  }
+
+  .lg-bg-waves {
+    display: none;
+  }
+
+  .lg-footer {
+    padding: 16px;
+    font-size: 11px;
+  }
+}
+
+/* ── Acessibilidade: prefers-reduced-motion ── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
