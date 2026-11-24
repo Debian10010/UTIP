@@ -114,7 +114,7 @@ export default function Sidebar({
     {
       id: 'strategic',
       label: '2. Módulo 1 — Estratégico',
-      tooltip: 'Inteligência Estratégica (Comando Distrital, Prov. e Nac.)',
+      tooltip: 'Inteligência Estratégica (Comandos Distrital, Provincial e Nacional)',
       icon: Globe2,
       color: '#3b82f6',
       activeColor: 'bg-[#0A2E5C] text-white border-l-4 border-[#3b82f6]',
@@ -124,7 +124,7 @@ export default function Sidebar({
     {
       id: 'criminal',
       label: '3. Módulo 2 — Criminal',
-      tooltip: 'Inteligência Criminal (PRM Esquadras e SERNIC)',
+      tooltip: 'Inteligência Criminal (SERNIC)',
       icon: ShieldAlert,
       color: '#ef4444',
       activeColor: 'bg-[#7f1d1d] text-white border-l-4 border-[#ef4444]',
@@ -134,7 +134,7 @@ export default function Sidebar({
     {
       id: 'operational',
       label: '4. Módulo 3 — Operacional',
-      tooltip: 'Inteligência Operacional (Esquadras da PRM e Supervisão)',
+      tooltip: 'Inteligência Operacional (PRM)',
       icon: ShieldCheck,
       color: '#10b981',
       activeColor: 'bg-[#064e3b] text-white border-l-4 border-[#10b981]',

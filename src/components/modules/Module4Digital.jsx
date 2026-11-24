@@ -84,7 +84,6 @@ import * as XLSX from 'xlsx'
 import { saveRecord, STORES } from '../../services/db'
 import SIIPNationalReportView from '../reports/SIIPNationalReportView'
 import Module4InfographicReport from '../reports/Module4InfographicReport'
-import PeriodSelector, { matchesPeriod } from '../common/PeriodSelector'
 
 // ─── Paleta de Cores Institucional UTIP ─────────────────────────────────────────
 const COLORS = {
@@ -441,15 +440,7 @@ export default function Module4Digital({
   onUpdateStatus,
   onDataUpdated,
 }) {
-  // ── SELECÇÃO ENTRE SUB-MENU A (ESTATÍSTICO) E SUB-MENU B (ANALÍTICO) ──
   const [subView, setSubView] = useState(initialSubView || 'estatisticos')
-
-  // Actualizar quando initialSubView muda
-  React.useEffect(() => {
-    if (initialSubView) {
-      setSubView(initialSubView)
-    }
-  }, [initialSubView])
 
   // ── ESTADO DO UPLOAD E PROCESSAMENTO IA DOS MÓDULOS 1, 2 E 3 ──
   const [uploadModuleStates, setUploadModuleStates] = useState({
@@ -643,7 +634,21 @@ export default function Module4Digital({
 
   // ── Sub-separadores da Área B (Central de Inteligência) ──
   // 'b_geral_infografico', 'b_cruzamento', 'b_estatistica_padroes', 'b_validacao_auditoria', 'b_recomendacoes_ia'
-  const [areaBTab, setAreaBTab] = useState('b_geral_infografico')
+  const [areaBTab, setAreaBTab] = useState(
+    initialSubView === 'analiticos' ? 'b_cruzamento' : 'b_geral_infografico'
+  )
+
+  React.useEffect(() => {
+    if (initialSubView) {
+      setSubView(initialSubView)
+      setActiveArea('areaB')
+      if (initialSubView === 'analiticos') {
+        setAreaBTab('b_cruzamento')
+      } else {
+        setAreaBTab('b_geral_infografico')
+      }
+    }
+  }, [initialSubView])
 
   // ── Sub-separadores da Área A (Gestão Digital) ──
   // 'a_sistemas_ciber', 'a_inventario_activos', 'a_governacao_ia', 'a_normas_instrucoes'
@@ -979,16 +984,11 @@ export default function Module4Digital({
               <Brain className="w-6 h-6" />
             </div>
             <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl md:text-2xl font-black tracking-tight text-white flex items-center gap-2">
-                  MÓDULO 4 — DIGITAL E IA
-                </h1>
-                <span className="text-[10px] bg-[#C6A45C]/20 text-[#C6A45C] border border-[#C6A45C]/40 px-2.5 py-0.5 rounded-full font-bold">
-                  Dados de demonstração
-                </span>
-              </div>
+              <h1 className="text-xl md:text-2xl font-black tracking-tight text-white flex items-center gap-2">
+                MÓDULO 4 — INTELIGÊNCIA INTEGRADA, DADOS E IA
+              </h1>
               <p className="text-xs md:text-sm text-slate-300">
-                Integração analítica dos Módulos 1, 2 e 3 por processamento estatístico e inteligência artificial
+                Integração analítica dos Módulos 1, 2 e 3 por processamento estatístico e inteligência artificial & Gestão Digital
               </p>
             </div>
           </div>
@@ -1032,18 +1032,17 @@ export default function Module4Digital({
         </div>
       </div>
 
-      {/* ── SELETOR PRINCIPAL DAS DUAS VISTAS INTEGRADAS (SECÇÃO 5 DO PROMPT) ────────────────────── */}
+      {/* ── SELETOR PRINCIPAL DO MÓDULO 4: DADOS ESTATÍSTICOS vs DADOS ANALÍTICOS ────────────────────── */}
       <div className="bg-[#0A1628] border-2 border-[#1E3A5F] rounded-2xl p-2 grid grid-cols-1 md:grid-cols-2 gap-2 shadow-lg">
         {/* a) Dados integrados estatísticos */}
         <button
           onClick={() => {
             setSubView('estatisticos')
             setActiveArea('areaB')
-            setAreaBTab('b_estatistica_padroes')
-            if (onNavigate) onNavigate('digital-estatisticos')
+            setAreaBTab('b_geral_infografico')
           }}
           className={`flex items-center gap-3.5 p-3.5 rounded-xl text-left transition-all cursor-pointer ${
-            subView === 'estatisticos'
+            subView === 'estatisticos' && activeArea === 'areaB' && areaBTab !== 'b_cruzamento' && areaBTab !== 'b_validacao_auditoria' && areaBTab !== 'b_recomendacoes_ia'
               ? 'bg-gradient-to-r from-[#003B78] to-[#1E60AA] text-white shadow-xl border border-[#C6A45C]/60 ring-2 ring-[#C6A45C]/30'
               : 'bg-[#0D1F3C]/60 text-slate-300 hover:bg-[#0D1F3C] border border-[#1E3A5F]/50 hover:text-white'
           }`}
@@ -1058,13 +1057,13 @@ export default function Module4Digital({
               <span className="text-xs uppercase font-extrabold tracking-wider px-2 py-0.5 rounded bg-black/30 text-[#C6A45C]">
                 SUB-MENU A
               </span>
-              {subView === 'estatisticos' && <span className="text-[10px] text-emerald-300 font-bold">● Activa</span>}
+              <span className="text-[10px] text-slate-400 bg-white/5 px-1.5 py-0.5 rounded border border-white/10">Dados de demonstração</span>
             </div>
             <div className="font-black text-sm md:text-base mt-0.5 truncate">
               a) Dados integrados estatísticos
             </div>
             <div className="text-[11px] text-slate-300 line-clamp-1">
-              Indicadores quantitativos consolidados dos módulos 1, 2 e 3 (totais, taxas, séries, território)
+              Indicadores quantitativos consolidados dos Módulos 1, 2 e 3
             </div>
           </div>
         </button>
@@ -1075,31 +1074,30 @@ export default function Module4Digital({
             setSubView('analiticos')
             setActiveArea('areaB')
             setAreaBTab('b_cruzamento')
-            if (onNavigate) onNavigate('digital-analiticos')
           }}
           className={`flex items-center gap-3.5 p-3.5 rounded-xl text-left transition-all cursor-pointer ${
-            subView === 'analiticos'
-              ? 'bg-gradient-to-r from-[#4a1d75] to-[#7c3aed] text-white shadow-xl border border-[#d8b4fe]/60 ring-2 ring-[#d8b4fe]/30'
+            subView === 'analiticos' || areaBTab === 'b_cruzamento' || areaBTab === 'b_validacao_auditoria' || areaBTab === 'b_recomendacoes_ia'
+              ? 'bg-gradient-to-r from-[#003B78] to-[#1E60AA] text-white shadow-xl border border-[#C6A45C]/60 ring-2 ring-[#C6A45C]/30'
               : 'bg-[#0D1F3C]/60 text-slate-300 hover:bg-[#0D1F3C] border border-[#1E3A5F]/50 hover:text-white'
           }`}
         >
           <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
-            subView === 'analiticos' ? 'bg-[#d8b4fe] text-[#4a1d75] font-bold' : 'bg-[#a855f7]/20 text-[#a855f7]'
+            subView === 'analiticos' ? 'bg-[#C6A45C] text-[#003B78] font-bold' : 'bg-[#1E60AA]/20 text-[#1E60AA]'
           }`}>
-            <TrendingUp className="w-5 h-5" />
+            <BrainCircuit className="w-5 h-5" />
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-xs uppercase font-extrabold tracking-wider px-2 py-0.5 rounded bg-black/30 text-purple-300">
+              <span className="text-xs uppercase font-extrabold tracking-wider px-2 py-0.5 rounded bg-black/30 text-amber-300">
                 SUB-MENU B
               </span>
-              {subView === 'analiticos' && <span className="text-[10px] text-emerald-300 font-bold">● Activa</span>}
+              <span className="text-[10px] text-slate-400 bg-white/5 px-1.5 py-0.5 rounded border border-white/10">Dados de demonstração</span>
             </div>
             <div className="font-black text-sm md:text-base mt-0.5 truncate">
               b) Dados integrados analíticos
             </div>
             <div className="text-[11px] text-slate-300 line-clamp-1">
-              Leitura analítica, tendências, correlações entre módulos, níveis de risco, alertas e IA
+              Leitura analítica, tendências, correlações e conclusões IA
             </div>
           </div>
         </button>

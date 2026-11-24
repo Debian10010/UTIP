@@ -46,7 +46,6 @@ import {
   Tooltip,
 } from 'recharts'
 import MozambiqueMap from '../common/MozambiqueMap'
-import PeriodSelector, { matchesPeriod } from '../common/PeriodSelector'
 import { ValidationBadge, PriorityBadge } from '../common/Badges'
 import {
   PROVINCES,
@@ -82,10 +81,8 @@ export default function Module1Strategic({
   // Navegação interna do Módulo 1 (Dashboard, Nova Recolha, Recolha Provincial, Instruções, Relatórios, Configurações)
   const [activeTab, setActiveTab] = useState('dashboard') // 'dashboard' | 'nova_recolha' | 'recolha' | 'instrucoes' | 'relatorios' | 'infografico' | 'configuracoes'
 
-  // Filtros Globais do Dashboard Executivo (Meses de Janeiro a Dezembro + Ano Completo e Selector de Ano)
-  const [selectedMonth, setSelectedMonth] = useState('Outubro')
-  const [selectedYear, setSelectedYear] = useState(2026)
-  const selectedPeriod = selectedMonth === 'Ano completo' ? String(selectedYear) : `${selectedMonth} ${selectedYear}`
+  // Filtros Globais do Dashboard Executivo
+  const [selectedPeriod, setSelectedPeriod] = useState('Outubro 2026')
   const [selectedProvince, setSelectedProvince] = useState('Todas')
   const [selectedDistrict, setSelectedDistrict] = useState('Todos')
   const [selectedStatus, setSelectedStatus] = useState('Todos')
@@ -101,10 +98,39 @@ export default function Module1Strategic({
   // Modal de inspecção detalhada dos 29 campos
   const [detailRecord, setDetailRecord] = useState(null)
 
-  // Filtragem dinâmica para o Dashboard (suporta mês/ano, província, distrito e estado)
+  // Períodos de referência oficiais (12 Meses de Janeiro a Dezembro + Ano Completo)
+  const availablePeriods = useMemo(() => {
+    return [
+      'Outubro 2026',
+      'Novembro 2026',
+      'Dezembro 2026',
+      'Janeiro 2026',
+      'Fevereiro 2026',
+      'Março 2026',
+      'Abril 2026',
+      'Maio 2026',
+      'Junho 2026',
+      'Julho 2026',
+      'Agosto 2026',
+      'Setembro 2026',
+      'Ano completo 2026',
+    ]
+  }, [])
+
+  // Filtragem dinâmica para o Dashboard (suporta period e referencePeriod)
   const filteredDashboardRecords = useMemo(() => {
     return records.filter((r) => {
-      const matchPeriod = matchesPeriod(r, selectedMonth, selectedYear)
+      const recPeriod = (r.period || r.referencePeriod || '').toLowerCase()
+      const sel = (selectedPeriod || '').toLowerCase()
+      let matchPeriod = true
+      if (sel === 'todos' || !sel) {
+        matchPeriod = true
+      } else if (sel.includes('ano completo')) {
+        matchPeriod = recPeriod.includes('2026') || !recPeriod
+      } else {
+        const monthWord = sel.split(' ')[0]
+        matchPeriod = recPeriod.includes(monthWord) || recPeriod === sel
+      }
       const matchProv =
         selectedProvince === 'Todas' || !selectedProvince
           ? true
@@ -119,12 +145,18 @@ export default function Module1Strategic({
           : r.status === selectedStatus
       return matchPeriod && matchProv && matchDist && matchStatus
     })
-  }, [records, selectedMonth, selectedYear, selectedProvince, selectedDistrict, selectedStatus])
+  }, [records, selectedPeriod, selectedProvince, selectedDistrict, selectedStatus])
 
-  // Registos do período anterior (para comparação temporal dinâmica)
+  // Registos do período anterior (para comparação temporal dinâmica; suporta period e referencePeriod)
   const previousPeriodRecords = useMemo(() => {
-    return records.filter((r) => matchesPeriod(r, 'Setembro', selectedYear))
-  }, [records, selectedYear])
+    if (selectedPeriod === 'Outubro 2026') {
+      return records.filter((r) => (r.period || r.referencePeriod || '').toLowerCase() === 'setembro 2026')
+    }
+    if (selectedPeriod === 'Setembro 2026') {
+      return records.filter((r) => (r.period || r.referencePeriod || '').toLowerCase() === 'agosto 2026')
+    }
+    return []
+  }, [records, selectedPeriod])
 
   // ── INDICADORES DINÂMICOS DA BARRA SUPERIOR E SECÇÃO 1 ──────────────────────
   const kpiTotal = filteredDashboardRecords.length
@@ -399,18 +431,40 @@ export default function Module1Strategic({
         </div>
 
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative z-10 border-b border-white/10 pb-4">
-          {/* Lado Esquerdo: Identidade Módulo 1 (Limpo, sem lemas repetidos) */}
+          {/* Lado Esquerdo: Identidade UTIP & Módulo 1 */}
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#0f2747] border-2 border-[#C6A45C] flex items-center justify-center shadow-xl shrink-0">
-              <Globe2 size={26} className="text-[#C6A45C]" />
+            <div className="w-14 h-14 rounded-2xl bg-[#0f2747] border-2 border-[#C6A45C] flex items-center justify-center shadow-xl shrink-0">
+              <Globe2 size={32} className="text-[#C6A45C]" />
             </div>
             <div className="border-l border-white/20 pl-4">
-              <div className="text-[11px] font-black uppercase tracking-widest text-[#C6A45C]">
-                MÓDULO 1
+              <div className="flex items-center gap-2 mb-0.5">
+                <span className="text-[11px] font-black uppercase tracking-widest text-[#C6A45C]">
+                  MÓDULO 1
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#245B8F]/50 text-blue-200 border border-[#245B8F]/80">
+                  Comandos Distrital, Provincial e Nacional
+                </span>
               </div>
-              <h1 className="text-xl md:text-2xl font-black text-white tracking-tight">
+              <h1 className="text-xl md:text-2xl font-black text-white tracking-tight flex items-center gap-2">
                 Inteligência Estratégica
               </h1>
+            </div>
+          </div>
+
+          {/* Lado Direito: Lema Institucional de Moçambique */}
+          <div className="flex items-center gap-4">
+            <div className="text-right hidden sm:block pr-3 border-r border-white/15">
+              <div className="text-[11px] font-bold text-white tracking-wide">
+                Informação Estratégica para uma Moçambique
+              </div>
+              <div className="text-[10px] text-[#C6A45C] font-semibold">
+                mais Segura e Resiliente
+              </div>
+            </div>
+
+            {/* Bandeira e Identidade de Moçambique */}
+            <div className="w-12 h-8 rounded-lg overflow-hidden border border-white/20 shadow-md shrink-0 flex items-center justify-center bg-black/40">
+              <span className="text-lg">🇲🇿</span>
             </div>
           </div>
         </div>
@@ -490,7 +544,7 @@ export default function Module1Strategic({
             </button>
           </div>
 
-          {/* Acções Rápidas (Sem botão duplicado de Nova Recolha) */}
+          {/* Acções Rápidas */}
           <div className="flex items-center gap-2">
             <button
               onClick={() => exportStrategicPDF(records, selectedPeriod)}
@@ -500,7 +554,7 @@ export default function Module1Strategic({
               <Download size={14} /> PDF
             </button>
             <button
-              onClick={() => exportModule1XLSX(records, selectedPeriod, 'UTIP_Modulo1_Inteligencia_Estrategica.xlsx')}
+              onClick={() => exportModule1XLSX(records, 'Outubro 2026', 'UTIP_Modulo1_Inteligencia_Estrategica.xlsx')}
               className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition cursor-pointer"
               title="Exportar Base de Dados Excel"
             >
@@ -510,22 +564,33 @@ export default function Module1Strategic({
         </div>
       </div>
 
-      {/* ── BARRA DE FILTROS SUPERIORES E KPIS DINÂMICOS ─────── */}
-      <div className="bg-[#0b213f] p-3.5 rounded-2xl border border-[#1b395b] shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        {/* Filtros Dropdown Funcionais */}
+      {/* ── BARRA DE FILTROS SUPERIORES E KPIS DINÂMICOS (EXACTA À IMAGEM) ─────── */}
+      <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        {/* 3 Filtros Dropdown Funcionais */}
         <div className="flex flex-wrap items-center gap-3 text-xs">
-          {/* Período de Referência (Janeiro a Dezembro + Ano Completo e Selector de Ano) */}
-          <PeriodSelector
-            selectedMonth={selectedMonth}
-            setSelectedMonth={setSelectedMonth}
-            selectedYear={selectedYear}
-            setSelectedYear={setSelectedYear}
-            theme="dark"
-          />
+          {/* Período de Referência */}
+          <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+            <Calendar size={15} className="text-[#245B8F]" />
+            <div>
+              <span className="text-[10px] text-slate-400 font-bold block uppercase leading-none">
+                Período de Referência
+              </span>
+              <select
+                value={selectedPeriod}
+                onChange={(e) => setSelectedPeriod(e.target.value)}
+                className="bg-transparent font-bold text-slate-800 text-xs focus:outline-none cursor-pointer mt-0.5"
+              >
+                {availablePeriods.map((p) => (
+                  <option key={p} value={p}>{p}</option>
+                ))}
+                <option value="Todos">Todos os Períodos</option>
+              </select>
+            </div>
+          </div>
 
           {/* Província */}
-          <div className="flex items-center gap-2 bg-[#071322] px-3 py-1.5 rounded-xl border border-[#1a3a60]">
-            <MapPin size={15} className="text-[#38bdf8]" />
+          <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+            <MapPin size={15} className="text-[#245B8F]" />
             <div>
               <span className="text-[10px] text-slate-400 font-bold block uppercase leading-none">
                 Província
@@ -536,19 +601,19 @@ export default function Module1Strategic({
                   setSelectedProvince(e.target.value)
                   setSelectedDistrict('Todos')
                 }}
-                className="bg-transparent font-bold text-white text-xs focus:outline-none cursor-pointer mt-0.5"
+                className="bg-transparent font-bold text-slate-800 text-xs focus:outline-none cursor-pointer mt-0.5"
               >
-                <option value="Todas" className="bg-[#071322]">Todas as Províncias</option>
+                <option value="Todas">Todas as Províncias</option>
                 {PROVINCES.map((p) => (
-                  <option key={p} value={p} className="bg-[#071322]">{p}</option>
+                  <option key={p} value={p}>{p}</option>
                 ))}
               </select>
             </div>
           </div>
 
           {/* Distrito (Ao lado de Província) */}
-          <div className="flex items-center gap-2 bg-[#071322] px-3 py-1.5 rounded-xl border border-[#1a3a60]">
-            <Building2 size={15} className="text-[#38bdf8]" />
+          <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+            <Building2 size={15} className="text-[#245B8F]" />
             <div>
               <span className="text-[10px] text-slate-400 font-bold block uppercase leading-none">
                 Distrito
@@ -563,22 +628,20 @@ export default function Module1Strategic({
                     if (p) setSelectedProvince(p)
                   }
                 }}
-                className="bg-transparent font-bold text-white text-xs focus:outline-none cursor-pointer mt-0.5 min-w-[160px]"
+                className="bg-transparent font-bold text-slate-800 text-xs focus:outline-none cursor-pointer mt-0.5 min-w-[160px]"
               >
-                <option value="Todos" className="bg-[#071322]">
+                <option value="Todos">
                   {selectedProvince === 'Todas' ? 'Todos os Distritos (Nacional)' : `Todos os Distritos (${selectedProvince})`}
                 </option>
                 {selectedProvince !== 'Todas' ? (
                   getDistrictsForProvince(selectedProvince).map((d) => (
-                    <option key={d} value={d} className="bg-[#071322]">{d}</option>
+                    <option key={d} value={d}>{d}</option>
                   ))
                 ) : (
                   Object.entries(getAllDistrictsGrouped()).map(([prov, dists]) => (
-                    <optgroup key={prov} label={prov} className="bg-[#071322] text-slate-300 font-bold">
+                    <optgroup key={prov} label={prov}>
                       {dists.map((d) => (
-                        <option key={`${prov}-${d}`} value={d} className="bg-[#071322] text-white">
-                          {d} ({prov})
-                        </option>
+                        <option key={`${prov}-${d}`} value={d}>{d} ({prov})</option>
                       ))}
                     </optgroup>
                   ))
@@ -588,8 +651,8 @@ export default function Module1Strategic({
           </div>
 
           {/* Estado do Registo */}
-          <div className="flex items-center gap-2 bg-[#071322] px-3 py-1.5 rounded-xl border border-[#1a3a60]">
-            <Shield size={15} className="text-[#38bdf8]" />
+          <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+            <Shield size={15} className="text-[#245B8F]" />
             <div>
               <span className="text-[10px] text-slate-400 font-bold block uppercase leading-none">
                 Estado do Registo
@@ -597,76 +660,75 @@ export default function Module1Strategic({
               <select
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value)}
-                className="bg-transparent font-bold text-white text-xs focus:outline-none cursor-pointer mt-0.5"
+                className="bg-transparent font-bold text-slate-800 text-xs focus:outline-none cursor-pointer mt-0.5"
               >
-                <option value="Todos" className="bg-[#071322]">Todos os Estados</option>
+                <option value="Todos">Todos os Estados</option>
                 {STRATEGIC_RECORD_STATES.map((s) => (
-                  <option key={s} value={s} className="bg-[#071322]">{s}</option>
+                  <option key={s} value={s}>{s}</option>
                 ))}
               </select>
             </div>
           </div>
 
           {/* Botão Limpar Filtros */}
-          {(selectedProvince !== 'Todas' || selectedDistrict !== 'Todos' || selectedStatus !== 'Todos' || selectedMonth !== 'Outubro' || selectedYear !== 2026) && (
+          {(selectedProvince !== 'Todas' || selectedDistrict !== 'Todos' || selectedStatus !== 'Todos' || selectedPeriod !== 'Outubro 2026') && (
             <button
               onClick={() => {
-                setSelectedMonth('Outubro')
-                setSelectedYear(2026)
+                setSelectedPeriod('Outubro 2026')
                 setSelectedProvince('Todas')
                 setSelectedDistrict('Todos')
                 setSelectedStatus('Todos')
               }}
-              className="px-2.5 py-1.5 text-xs text-rose-400 hover:bg-rose-950/40 rounded-lg font-bold transition cursor-pointer"
+              className="px-2.5 py-1.5 text-xs text-rose-600 hover:bg-rose-50 rounded-lg font-bold transition cursor-pointer"
             >
-              Limpar filtros
+              Limpar Filtros
             </button>
           )}
         </div>
 
-        {/* 4 Cards de Resumo Executivo */}
+        {/* 4 Cards de Resumo Executivo (Calculados Dinamicamente da Imagem) */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           {/* N Registos */}
-          <div className="bg-[#071322] border border-[#1b395b] px-3 py-2 rounded-xl flex items-center gap-2.5 min-w-[110px]">
-            <div className="w-8 h-8 rounded-lg bg-blue-900/40 text-sky-400 flex items-center justify-center shrink-0">
+          <div className="bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl flex items-center gap-2.5 min-w-[110px]">
+            <div className="w-8 h-8 rounded-lg bg-blue-100 text-[#163A5F] flex items-center justify-center shrink-0">
               <FileText size={16} />
             </div>
             <div>
-              <div className="text-base font-black text-white leading-none">{kpiTotal}</div>
-              <div className="text-[10px] text-slate-400 font-semibold uppercase mt-0.5">Registos</div>
+              <div className="text-base font-black text-slate-900 leading-none">{kpiTotal}</div>
+              <div className="text-[10px] text-slate-500 font-semibold uppercase mt-0.5">Registos</div>
             </div>
           </div>
 
           {/* Risco Alto */}
-          <div className="bg-[#071322] border border-amber-500/30 px-3 py-2 rounded-xl flex items-center gap-2.5 min-w-[110px]">
-            <div className="w-8 h-8 rounded-lg bg-amber-900/40 text-amber-400 flex items-center justify-center shrink-0">
+          <div className="bg-amber-50/70 border border-amber-200 px-3 py-2 rounded-xl flex items-center gap-2.5 min-w-[110px]">
+            <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
               <AlertTriangle size={16} />
             </div>
             <div>
-              <div className="text-base font-black text-amber-400 leading-none">{kpiHighRisk}</div>
-              <div className="text-[10px] text-amber-300 font-semibold uppercase mt-0.5">Risco Alto</div>
+              <div className="text-base font-black text-amber-900 leading-none">{kpiHighRisk}</div>
+              <div className="text-[10px] text-amber-800 font-semibold uppercase mt-0.5">Risco Alto</div>
             </div>
           </div>
 
           {/* Urgente */}
-          <div className="bg-[#071322] border border-rose-500/30 px-3 py-2 rounded-xl flex items-center gap-2.5 min-w-[110px]">
-            <div className="w-8 h-8 rounded-lg bg-rose-900/40 text-rose-400 flex items-center justify-center shrink-0">
+          <div className="bg-rose-50/70 border border-rose-200 px-3 py-2 rounded-xl flex items-center gap-2.5 min-w-[110px]">
+            <div className="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
               <AlertCircle size={16} />
             </div>
             <div>
-              <div className="text-base font-black text-rose-400 leading-none">{kpiUrgent}</div>
-              <div className="text-[10px] text-rose-300 font-semibold uppercase mt-0.5">Urgente</div>
+              <div className="text-base font-black text-rose-900 leading-none">{kpiUrgent}</div>
+              <div className="text-[10px] text-rose-800 font-semibold uppercase mt-0.5">Urgente</div>
             </div>
           </div>
 
           {/* Validados */}
-          <div className="bg-[#071322] border border-emerald-500/30 px-3 py-2 rounded-xl flex items-center gap-2.5 min-w-[110px]">
-            <div className="w-8 h-8 rounded-lg bg-emerald-900/40 text-emerald-400 flex items-center justify-center shrink-0">
+          <div className="bg-emerald-50/70 border border-emerald-200 px-3 py-2 rounded-xl flex items-center gap-2.5 min-w-[110px]">
+            <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
               <CheckCircle2 size={16} />
             </div>
             <div>
-              <div className="text-base font-black text-emerald-400 leading-none">{kpiValidated}</div>
-              <div className="text-[10px] text-emerald-300 font-semibold uppercase mt-0.5">Validados</div>
+              <div className="text-base font-black text-emerald-900 leading-none">{kpiValidated}</div>
+              <div className="text-[10px] text-emerald-800 font-semibold uppercase mt-0.5">Validados</div>
             </div>
           </div>
         </div>
@@ -696,13 +758,14 @@ export default function Module1Strategic({
           {/* ── LINHA 1: SECÇÕES 1, 2, 3 ────────────────────────────────────────── */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             {/* 1. VISÃO GERAL (5 cols) */}
-            <div className="lg:col-span-5 bg-[#0b213f] p-4 rounded-2xl border border-[#1b395b] shadow-xs flex flex-col justify-between text-slate-100">
+            <div className="lg:col-span-5 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
               <div>
-                <div className="border-b border-white/10 pb-2 mb-2">
-                  <div className="text-sm font-bold text-[#EEF3F9] flex items-center justify-between">
+                <div className="border-b border-slate-100 pb-2 mb-2">
+                  <div className="text-xs font-black text-[#163A5F] uppercase flex items-center justify-between">
                     <span>1. Visão Geral</span>
-                    <span className="text-[10px] font-bold text-[#C6A45C]">República de Moçambique</span>
+                    <span className="text-[10px] font-bold text-[#C6A45C]">REPÚBLICA DE MOÇAMBIQUE</span>
                   </div>
+                  <p className="text-[10.5px] text-slate-500">Síntese da situação estratégica nacional.</p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
@@ -711,7 +774,7 @@ export default function Module1Strategic({
                     <MozambiqueMap
                       selectedProvince={selectedProvince === 'Todas' ? null : selectedProvince}
                       onSelectProvince={(prov) => setSelectedProvince(prov || 'Todas')}
-                      theme="dark"
+                      theme="light"
                       height={260}
                     />
                   </div>
@@ -726,27 +789,27 @@ export default function Module1Strategic({
                       </div>
                     </div>
 
-                    <div className="p-2.5 rounded-xl bg-[#C6A45C]/15 border border-[#C6A45C]/40 text-[#f1d28a] flex items-center gap-2.5">
+                    <div className="p-2.5 rounded-xl bg-[#C6A45C]/15 border border-[#C6A45C]/40 text-[#6d5117] flex items-center gap-2.5">
                       <FileText size={18} className="text-[#C6A45C]" />
                       <div>
-                        <div className="text-base font-black leading-none text-[#f1d28a]">{records.length}</div>
+                        <div className="text-base font-black leading-none text-[#5c4412]">{records.length}</div>
                         <div className="text-[9.5px] font-bold mt-0.5">Registos recebidos</div>
                       </div>
                     </div>
 
-                    <div className="p-2.5 rounded-xl bg-blue-950/60 border border-blue-500/30 text-sky-300 flex items-center gap-2.5">
-                      <CheckSquare size={18} className="text-sky-400" />
+                    <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-[#163A5F] flex items-center gap-2.5">
+                      <CheckSquare size={18} className="text-[#1d64c2]" />
                       <div>
-                        <div className="text-base font-black leading-none text-sky-400">{kpiValidated}</div>
-                        <div className="text-[9.5px] text-slate-300 font-semibold mt-0.5">Registos validados</div>
+                        <div className="text-base font-black leading-none text-[#1d64c2]">{kpiValidated}</div>
+                        <div className="text-[9.5px] text-slate-700 font-semibold mt-0.5">Registos validados</div>
                       </div>
                     </div>
 
-                    <div className="p-2.5 rounded-xl bg-[#071322] border border-[#1b395b] text-slate-200 flex items-center gap-2.5">
-                      <Clock size={18} className="text-slate-400" />
+                    <div className="p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 flex items-center gap-2.5">
+                      <Clock size={18} className="text-slate-600" />
                       <div>
-                        <div className="text-base font-black leading-none text-white">{kpiInAnalysis}</div>
-                        <div className="text-[9.5px] text-slate-400 font-semibold mt-0.5">Em análise</div>
+                        <div className="text-base font-black leading-none text-slate-800">{kpiInAnalysis}</div>
+                        <div className="text-[9.5px] text-slate-600 font-semibold mt-0.5">Em análise</div>
                       </div>
                     </div>
 
@@ -761,16 +824,18 @@ export default function Module1Strategic({
                 </div>
               </div>
 
-              <div className="text-[10px] text-slate-400 pt-2 border-t border-white/5 flex items-center justify-between mt-1">
+              <div className="text-[9.5px] text-slate-400 pt-2 border-t border-slate-100 flex items-center justify-between mt-1">
                 <span>Clique numa província no mapa para filtrar</span>
+                <span className="text-[#163A5F] font-bold">{filteredDashboardRecords.length} registos no filtro</span>
               </div>
             </div>
 
             {/* 2. TENDÊNCIA GERAL DA SITUAÇÃO (3 cols) */}
-            <div className="lg:col-span-3 bg-[#0b213f] p-4 rounded-2xl border border-[#1b395b] shadow-xs flex flex-col justify-between text-slate-100">
+            <div className="lg:col-span-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
               <div>
-                <div className="border-b border-white/10 pb-2 mb-2">
-                  <div className="text-sm font-bold text-[#EEF3F9]">2. Tendência Geral da Situação</div>
+                <div className="border-b border-slate-100 pb-2 mb-2">
+                  <div className="text-xs font-black text-[#163A5F] uppercase">2. Tendência Geral da Situação</div>
+                  <p className="text-[10px] text-slate-500">Comparação com o período anterior.</p>
                 </div>
 
                 {/* Donut Chart com Total de Registos ao Centro */}
@@ -790,36 +855,44 @@ export default function Module1Strategic({
                           <Cell key={`trend-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
-                      <Tooltip contentStyle={{ backgroundColor: '#071322', borderColor: '#1b395b', color: '#fff', borderRadius: '12px' }} />
+                      <Tooltip />
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                     <span className="text-[9px] text-slate-400 font-bold uppercase">Total de</span>
-                    <span className="text-lg font-black text-white leading-none">{kpiTotal}</span>
-                    <span className="text-[9px] text-slate-400 font-medium">Registos</span>
+                    <span className="text-lg font-black text-slate-900 leading-none">{kpiTotal}</span>
+                    <span className="text-[9px] text-slate-500 font-medium">Registos</span>
                   </div>
                 </div>
 
                 {/* Legenda com Cores e Contagens Exactas */}
-                <div className="space-y-1.5 pt-2 border-t border-white/10 text-xs">
+                <div className="space-y-1.5 pt-2 border-t border-slate-100 text-xs">
                   {trendData.map((t) => (
                     <div key={t.name} className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: t.color }}></span>
-                        <span className="text-slate-300 text-[11px] font-medium">{t.name}</span>
+                        <span className="text-slate-600 text-[11px] font-medium">{t.name}</span>
                       </div>
-                      <span className="font-bold text-white text-xs">{t.value}</span>
+                      <span className="font-bold text-slate-800 text-xs">{t.value}</span>
                     </div>
                   ))}
                 </div>
               </div>
+
+              <div className="text-[9.5px] text-slate-400 pt-2 border-t border-slate-100 mt-2 flex items-center justify-between">
+                <span>Variação analítica temporal</span>
+                {previousPeriodRecords.length > 0 && (
+                  <span className="text-emerald-600 font-bold text-[10px]">Dados históricos activos</span>
+                )}
+              </div>
             </div>
 
             {/* 3. NÍVEL DE RISCO ESTRATÉGICO (4 cols) */}
-            <div className="lg:col-span-4 bg-[#0b213f] p-4 rounded-2xl border border-[#1b395b] shadow-xs flex flex-col justify-between text-slate-100">
+            <div className="lg:col-span-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
               <div>
-                <div className="border-b border-white/10 pb-2 mb-2">
-                  <div className="text-sm font-bold text-[#EEF3F9]">3. Nível de Risco Estratégico</div>
+                <div className="border-b border-slate-100 pb-2 mb-2">
+                  <div className="text-xs font-black text-[#163A5F] uppercase">3. Nível de Risco Estratégico</div>
+                  <p className="text-[10px] text-slate-500">Classificação do risco predominante por província.</p>
                 </div>
 
                 {/* Barras Horizontais Empilhadas das 11 Províncias */}
@@ -829,8 +902,8 @@ export default function Module1Strategic({
                       <div className="w-36 shrink-0">
                         <span
                           onClick={() => setSelectedProvince(p.name)}
-                          className="text-[10.5px] font-semibold text-slate-300 block truncate hover:text-[#38bdf8] hover:underline cursor-pointer"
-                          title={`Ver detalhes de ${p.name}`}
+                          className="text-[10.5px] font-semibold text-slate-700 block truncate hover:text-[#163A5F] hover:underline cursor-pointer"
+                          title={`Ver detalhes de ${p.name} (Risco: ${p.predominant})`}
                         >
                           {p.name}
                         </span>
@@ -841,24 +914,25 @@ export default function Module1Strategic({
                           {getDistrictsForProvince(p.name).slice(0, 3).join(', ')}...
                         </span>
                       </div>
-                      <div className="flex-1 h-3 bg-[#071322] border border-[#1b395b] rounded-full overflow-hidden flex">
+                      <div className="flex-1 h-3 bg-slate-100 rounded-full overflow-hidden flex">
                         {p.baixo > 0 && <div style={{ width: `${p.baixo}%` }} className="bg-emerald-500 h-full" title={`Baixo: ${p.baixo}%`}></div>}
                         {p.moderado > 0 && <div style={{ width: `${p.moderado}%` }} className="bg-amber-400 h-full" title={`Moderado: ${p.moderado}%`}></div>}
                         {p.alto > 0 && <div style={{ width: `${p.alto}%` }} className="bg-orange-500 h-full" title={`Alto: ${p.alto}%`}></div>}
                         {p.critico > 0 && <div style={{ width: `${p.critico}%` }} className="bg-red-600 h-full" title={`Crítico: ${p.critico}%`}></div>}
-                        {p.naoAvaliado > 0 && <div style={{ width: `${p.naoAvaliado}%` }} className="bg-slate-700 h-full" title={`Não avaliado: ${p.naoAvaliado}%`}></div>}
+                        {p.naoAvaliado > 0 && <div style={{ width: `${p.naoAvaliado}%` }} className="bg-slate-300 h-full" title={`Não avaliado: ${p.naoAvaliado}%`}></div>}
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
 
-              {/* Legenda de Risco em Linha */}
-              <div className="flex flex-wrap items-center justify-between text-[9px] text-slate-400 pt-2 border-t border-white/10 mt-2">
+              {/* Legenda de Nível de Risco */}
+              <div className="flex flex-wrap items-center justify-between text-[9.5px] text-slate-600 pt-2 border-t border-slate-100 mt-2">
                 <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500"></span> Baixo</span>
                 <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-400"></span> Moderado</span>
                 <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-orange-500"></span> Alto</span>
                 <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-600"></span> Crítico</span>
+                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-slate-300"></span> Não avaliado</span>
               </div>
             </div>
           </div>
@@ -866,10 +940,11 @@ export default function Module1Strategic({
           {/* ── LINHA 2: SECÇÕES 4, 5, 6 ────────────────────────────────────────── */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             {/* 4. PRINCIPAIS TEMAS ESTRATÉGICOS (4 cols) */}
-            <div className="lg:col-span-4 bg-[#0b213f] p-4 rounded-2xl border border-[#1b395b] shadow-xs flex flex-col justify-between text-slate-100">
+            <div className="lg:col-span-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
               <div>
-                <div className="border-b border-white/10 pb-2 mb-3">
-                  <div className="text-sm font-bold text-[#EEF3F9]">4. Principais Temas Estratégicos</div>
+                <div className="border-b border-slate-100 pb-2 mb-3">
+                  <div className="text-xs font-black text-[#163A5F] uppercase">4. Principais Temas Estratégicos</div>
+                  <p className="text-[10px] text-slate-500">Número de registos por tema.</p>
                 </div>
 
                 <div className="space-y-2">
@@ -878,28 +953,33 @@ export default function Module1Strategic({
                     return (
                       <div key={th.name} className="flex items-center justify-between text-xs gap-2">
                         <div className="flex items-center gap-1.5 w-48 truncate">
-                          <IconComponent size={13} className="text-[#38bdf8] shrink-0" />
-                          <span className="text-slate-300 font-medium text-[10.5px] truncate">{th.name}</span>
+                          <IconComponent size={13} className="text-[#163A5F] shrink-0" />
+                          <span className="text-slate-700 font-medium text-[10.5px] truncate">{th.name}</span>
                         </div>
-                        <div className="flex-1 h-3 bg-[#071322] border border-[#1b395b] rounded overflow-hidden">
+                        <div className="flex-1 h-3 bg-slate-100 rounded overflow-hidden">
                           <div
-                            className="h-full bg-[#38bdf8] rounded transition-all duration-500"
+                            className="h-full bg-[#163A5F] rounded transition-all duration-500"
                             style={{ width: `${(th.count / maxThemeCount) * 100}%` }}
                           ></div>
                         </div>
-                        <span className="font-bold text-white text-xs w-5 text-right">{th.count}</span>
+                        <span className="font-bold text-slate-800 text-xs w-5 text-right">{th.count}</span>
                       </div>
                     )
                   })}
                 </div>
               </div>
+
+              <div className="text-[9.5px] text-slate-400 pt-2 border-t border-slate-100 mt-2">
+                Temas prioritários identificados nas províncias
+              </div>
             </div>
 
             {/* 5. IMPACTO POTENCIAL (4 cols) */}
-            <div className="lg:col-span-4 bg-[#0b213f] p-4 rounded-2xl border border-[#1b395b] shadow-xs flex flex-col justify-between text-slate-100">
+            <div className="lg:col-span-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
               <div>
-                <div className="border-b border-white/10 pb-2 mb-2">
-                  <div className="text-sm font-bold text-[#EEF3F9]">5. Impacto Potencial</div>
+                <div className="border-b border-slate-100 pb-2 mb-2">
+                  <div className="text-xs font-black text-[#163A5F] uppercase">5. Impacto Potencial</div>
+                  <p className="text-[10px] text-slate-500">Perspectiva do período de maior relevância.</p>
                 </div>
 
                 <div className="h-44 relative flex items-center justify-center">
@@ -918,50 +998,59 @@ export default function Module1Strategic({
                           <Cell key={`impact-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
-                      <Tooltip contentStyle={{ backgroundColor: '#071322', borderColor: '#1b395b', color: '#fff', borderRadius: '12px' }} />
+                      <Tooltip />
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                     <span className="text-[9px] text-slate-400 font-bold uppercase">Total de</span>
-                    <span className="text-lg font-black text-white leading-none">{kpiTotal}</span>
+                    <span className="text-lg font-black text-slate-900 leading-none">{kpiTotal}</span>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/10 text-xs">
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
                   {impactData.map((imp) => (
-                    <div key={imp.name} className="flex items-center justify-between p-1 bg-[#071322] border border-[#1b395b] rounded">
+                    <div key={imp.name} className="flex items-center justify-between p-1 bg-slate-50 rounded">
                       <div className="flex items-center gap-1.5 truncate">
                         <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: imp.color }}></span>
-                        <span className="text-[10.5px] text-slate-300 truncate">{imp.name}</span>
+                        <span className="text-[10.5px] text-slate-700 truncate">{imp.name}</span>
                       </div>
-                      <span className="font-bold text-white text-xs">{imp.value}</span>
+                      <span className="font-bold text-slate-800 text-xs">{imp.value}</span>
                     </div>
                   ))}
                 </div>
               </div>
+
+              <div className="text-[9.5px] text-slate-400 pt-2 border-t border-slate-100 mt-2">
+                Escala de severidade analítica agregada
+              </div>
             </div>
 
             {/* 6. PRINCIPAIS RISCOS E AMEAÇAS (4 cols) */}
-            <div className="lg:col-span-4 bg-[#0b213f] p-4 rounded-2xl border border-[#1b395b] shadow-xs flex flex-col justify-between text-slate-100">
+            <div className="lg:col-span-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
               <div>
-                <div className="border-b border-white/10 pb-2 mb-3">
-                  <div className="text-sm font-bold text-[#EEF3F9]">6. Principais Riscos e Ameaças</div>
+                <div className="border-b border-slate-100 pb-2 mb-3">
+                  <div className="text-xs font-black text-[#163A5F] uppercase">6. Principais Riscos e Ameaças</div>
+                  <p className="text-[10px] text-slate-500">Categorias mais referidas pelos respondentes.</p>
                 </div>
 
                 <div className="space-y-2">
                   {risksAndThreatsData.map((rt) => (
                     <div key={rt.name} className="flex items-center justify-between text-xs gap-2">
-                      <span className="text-slate-300 font-medium text-[10.5px] truncate w-48">{rt.name}</span>
-                      <div className="flex-1 h-3 bg-[#071322] border border-[#1b395b] rounded overflow-hidden">
+                      <span className="text-slate-700 font-medium text-[10.5px] truncate w-48">{rt.name}</span>
+                      <div className="flex-1 h-3 bg-slate-100 rounded overflow-hidden">
                         <div
-                          className="h-full bg-red-500 rounded transition-all duration-500"
+                          className="h-full bg-[#1d64c2] rounded transition-all duration-500"
                           style={{ width: `${(rt.count / maxThreatCount) * 100}%` }}
                         ></div>
                       </div>
-                      <span className="font-bold text-white text-xs w-4 text-right">{rt.count}</span>
+                      <span className="font-bold text-slate-800 text-xs w-4 text-right">{rt.count}</span>
                     </div>
                   ))}
                 </div>
+              </div>
+
+              <div className="text-[9.5px] text-slate-400 pt-2 border-t border-slate-100 mt-2">
+                Ameaças prioritárias de segurança e vulnerabilidade
               </div>
             </div>
           </div>
@@ -969,65 +1058,75 @@ export default function Module1Strategic({
           {/* ── LINHA 3: SECÇÕES 7, 8 ───────────────────────────────────────────── */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             {/* 7. CENÁRIOS PROSPECTIVOS (6 cols) */}
-            <div className="lg:col-span-6 bg-[#0b213f] p-4 rounded-2xl border border-[#1b395b] shadow-xs flex flex-col justify-between text-slate-100">
+            <div className="lg:col-span-6 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
               <div>
-                <div className="border-b border-white/10 pb-2 mb-3">
-                  <div className="text-sm font-bold text-[#EEF3F9]">7. Cenários Prospectivos</div>
+                <div className="border-b border-slate-100 pb-2 mb-3">
+                  <div className="text-xs font-black text-[#163A5F] uppercase">7. Cenários Prospectivos</div>
+                  <p className="text-[10px] text-slate-500">Síntese dos cenários para o próximo período.</p>
                 </div>
 
                 <div className="space-y-2.5">
                   {/* Cenário Mais Provável */}
-                  <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-xs">
-                    <div className="font-bold text-emerald-400 flex items-center gap-1.5 uppercase text-[10.5px]">
-                      <TrendingUp size={14} className="text-emerald-400" /> Cenário Mais Provável
+                  <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs">
+                    <div className="font-black text-emerald-800 flex items-center gap-1.5 uppercase text-[10.5px]">
+                      <TrendingUp size={14} className="text-emerald-700" /> CENÁRIO MAIS PROVÁVEL
                     </div>
-                    <p className="text-[11px] text-slate-200 mt-1 leading-relaxed">
+                    <p className="text-[11px] text-emerald-950 mt-1 leading-relaxed">
                       {scenariosSummary.likely}
                     </p>
                   </div>
 
                   {/* Cenário Alternativo */}
-                  <div className="p-3 rounded-xl bg-amber-950/40 border border-amber-500/30 text-xs">
-                    <div className="font-bold text-amber-400 flex items-center gap-1.5 uppercase text-[10.5px]">
-                      <Radio size={14} className="text-amber-400" /> Cenário Alternativo
+                  <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-xs">
+                    <div className="font-black text-amber-800 flex items-center gap-1.5 uppercase text-[10.5px]">
+                      <Radio size={14} className="text-amber-700" /> CENÁRIO ALTERNATIVO
                     </div>
-                    <p className="text-[11px] text-slate-200 mt-1 leading-relaxed">
+                    <p className="text-[11px] text-amber-950 mt-1 leading-relaxed">
                       {scenariosSummary.alternative}
                     </p>
                   </div>
 
                   {/* Principais Incertezas */}
-                  <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 text-xs">
-                    <div className="font-bold text-rose-400 flex items-center gap-1.5 uppercase text-[10.5px]">
-                      <AlertTriangle size={14} className="text-rose-400" /> Principais Incertezas
+                  <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-200 text-xs">
+                    <div className="font-black text-rose-800 flex items-center gap-1.5 uppercase text-[10.5px]">
+                      <AlertTriangle size={14} className="text-rose-700" /> PRINCIPAIS INCERTEZAS
                     </div>
-                    <p className="text-[11px] text-slate-200 mt-1 leading-relaxed">
+                    <p className="text-[11px] text-rose-950 mt-1 leading-relaxed">
                       {scenariosSummary.uncertainties}
                     </p>
                   </div>
                 </div>
               </div>
+
+              <div className="text-[9.5px] text-slate-400 pt-2 border-t border-slate-100 mt-2">
+                Projecção prospectiva para tomada de decisão fundamentada
+              </div>
             </div>
 
             {/* 8. RECOMENDAÇÕES ESTRATÉGICAS (6 cols) */}
-            <div className="lg:col-span-6 bg-[#0b213f] p-4 rounded-2xl border border-[#1b395b] shadow-xs flex flex-col justify-between text-slate-100">
+            <div className="lg:col-span-6 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
               <div>
-                <div className="border-b border-white/10 pb-2 mb-3">
-                  <div className="text-sm font-bold text-[#EEF3F9]">8. Recomendações Estratégicas</div>
+                <div className="border-b border-slate-100 pb-2 mb-3">
+                  <div className="text-xs font-black text-[#163A5F] uppercase">8. Recomendações Estratégicas</div>
+                  <p className="text-[10px] text-slate-500">Medidas propostas com base na análise dos dados.</p>
                 </div>
 
                 <div className="space-y-2 text-xs">
                   {prioritizedRecommendations.map((rec, idx) => (
-                    <div key={idx} className="flex items-start gap-2.5 p-2 rounded-lg bg-[#071322] border border-[#1b395b]">
-                      <span className="w-5 h-5 rounded-full bg-[#1b395b] text-[#38bdf8] flex items-center justify-center font-bold text-[11px] shrink-0 mt-0.5">
+                    <div key={idx} className="flex items-start gap-2.5 p-2 rounded-lg bg-slate-50 hover:bg-slate-100 transition border border-slate-100">
+                      <span className="w-5 h-5 rounded-full bg-[#163A5F] text-white flex items-center justify-center font-black text-[11px] shrink-0 mt-0.5">
                         {idx + 1}
                       </span>
-                      <span className="text-[11px] text-slate-200 leading-snug font-medium">
+                      <span className="text-[11px] text-slate-800 leading-snug font-medium">
                         {rec}
                       </span>
                     </div>
                   ))}
                 </div>
+              </div>
+
+              <div className="text-[9.5px] text-slate-400 pt-2 border-t border-slate-100 mt-2">
+                Directrizes de apoio à decisão do Comando Geral da PRM / UTIP
               </div>
             </div>
           </div>

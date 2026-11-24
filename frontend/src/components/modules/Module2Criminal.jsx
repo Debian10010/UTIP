@@ -12,7 +12,6 @@ import {
   Bar, XAxis, YAxis, CartesianGrid, Legend, LineChart, Line,
 } from 'recharts'
 import MozambiqueMap from '../common/MozambiqueMap'
-import PeriodSelector, { matchesPeriod } from '../common/PeriodSelector'
 import { ValidationBadge, PriorityBadge } from '../common/Badges'
 import {
   PROVINCES,
@@ -76,7 +75,21 @@ const STATUS_COLORS = {
   'Rejeitado':   '#ef4444',
 }
 
-const REFERENCE_PERIODS = ['Outubro 2026', 'Setembro 2026', 'Agosto 2026', 'Julho 2026', 'Junho 2026']
+const REFERENCE_PERIODS = [
+  'Outubro 2026',
+  'Novembro 2026',
+  'Dezembro 2026',
+  'Janeiro 2026',
+  'Fevereiro 2026',
+  'Março 2026',
+  'Abril 2026',
+  'Maio 2026',
+  'Junho 2026',
+  'Julho 2026',
+  'Agosto 2026',
+  'Setembro 2026',
+  'Ano completo 2026',
+]
 
 // ── Componentes auxiliares ────────────────────────────────────────────────────
 function KpiCard({ icon: Icon, label, value, sub, color = C.gold, dark = true }) {
@@ -230,9 +243,7 @@ function DetailModal({ record, onClose }) {
 export default function Module2Criminal({ records = [], onOpenModal, onEditRecord, onDeleteRecord, onUpdateStatus }) {
   const { save } = useData()
   const [tab, setTab] = useState('dashboard')
-  const [selectedMonth, setSelectedMonth] = useState('Outubro')
-  const [selectedYear, setSelectedYear] = useState(2026)
-  const filterPeriod = selectedMonth === 'Ano completo' ? String(selectedYear) : `${selectedMonth} ${selectedYear}`
+  const [filterPeriod, setFilterPeriod] = useState('Todas')
   const [filterProv, setFilterProv] = useState('Todas')
   const [filterDistrict, setFilterDistrict] = useState('Todas')
   const [filterCat, setFilterCat] = useState('Todas')
@@ -247,7 +258,16 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
   // ── Dados filtrados ──────────────────────────────────────────────────────────
   const filtered = useMemo(() => {
     return records.filter(r => {
-      if (!matchesPeriod(r, selectedMonth, selectedYear)) return false
+      if (filterPeriod !== 'Todas') {
+        const sel = filterPeriod.toLowerCase()
+        const recP = (r.referencePeriod || r.period || '').toLowerCase()
+        if (sel.includes('ano completo')) {
+          if (!recP.includes('2026') && recP !== '') return false
+        } else {
+          const monthWord = sel.split(' ')[0]
+          if (!recP.includes(monthWord) && recP !== sel) return false
+        }
+      }
       if (filterProv !== 'Todas' && r.province !== filterProv) return false
       if (filterDistrict !== 'Todas' && r.district && !r.district.toLowerCase().includes(filterDistrict.toLowerCase())) return false
       if (filterCat !== 'Todas' && r.category !== filterCat) return false
@@ -263,7 +283,7 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
       }
       return true
     })
-  }, [records, selectedMonth, selectedYear, filterProv, filterDistrict, filterCat, filterTrend, filterStatus, filterPriority, filterImpact, mapProvince, search])
+  }, [records, filterPeriod, filterProv, filterDistrict, filterCat, filterTrend, filterStatus, filterPriority, filterImpact, mapProvince, search])
 
   // ── KPIs Globais ─────────────────────────────────────────────────────────────
   const kpi = useMemo(() => {
@@ -384,11 +404,15 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
       <div className="bg-[#163A5F] border-b border-[#245B8F]/60 px-6 py-4 rounded-2xl shadow-xl">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-widest text-[#C6A45C]">
-              SISTEMA INTEGRADO DE INTELIGÊNCIA POLICIAL — MONGODB ATLAS
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-[11px] font-black uppercase tracking-widest text-[#C6A45C]">
+                MÓDULO 2
+              </span>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                SERNIC — Serviço Nacional de Investigação Criminal
+              </span>
             </div>
-            <h1 className="text-2xl font-bold text-white">MÓDULO 2 — INTELIGÊNCIA CRIMINAL</h1>
-            <p className="text-slate-300 text-sm">Recolha • Análise • Tendências • Apoio à Decisão</p>
+            <h1 className="text-2xl font-bold text-white">Inteligência Criminal</h1>
           </div>
           <div className="flex items-center gap-3">
             <div className="text-right">
@@ -449,13 +473,14 @@ export default function Module2Criminal({ records = [], onOpenModal, onEditRecor
           {/* Filtros */}
           <div className="bg-[#163A5F]/50 border border-[#245B8F]/40 rounded-2xl p-4">
             <div className="flex flex-wrap items-end gap-3">
-              <PeriodSelector
-                selectedMonth={selectedMonth}
-                setSelectedMonth={setSelectedMonth}
-                selectedYear={selectedYear}
-                setSelectedYear={setSelectedYear}
-                theme="dark"
-              />
+              <div>
+                <label className="text-[10px] font-bold uppercase text-slate-400 mb-1 block">Período</label>
+                <select value={filterPeriod} onChange={e => setFilterPeriod(e.target.value)}
+                  className="bg-[#0b213f] border border-[#245B8F]/60 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-[#C6A45C]">
+                  <option value="Todas">Todos</option>
+                  {REFERENCE_PERIODS.map(p => <option key={p}>{p}</option>)}
+                </select>
+              </div>
               <div>
                 <label className="text-[10px] font-bold uppercase text-slate-400 mb-1 block">Província</label>
                 <select
